@@ -45,37 +45,35 @@ func check(directory string) error {
 	grafana := make(map[string]int)
 	for _, file := range files {
 		isGrafana := strings.HasSuffix(file.Name(), "grafana-alerts.yaml")
-		if !isGrafana && !strings.HasSuffix(file.Name(), "-rules.yaml") {
-			continue
-		}
-		path := filepath.Join(directory, file.Name())
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		var rules ruleFile
-		if err := yaml.Unmarshal(data, &rules); err != nil {
-			return fmt.Errorf("%s: %w", path, err)
-		}
-		for _, group := range rules.Groups {
-			for _, rule := range group.Rules {
-				if rule.Record.Kind != 0 {
-					continue
-				}
-				name, counts := rule.Alert, prometheus
-				if isGrafana {
-					name, counts = rule.Labels["prometheus_alertname"], grafana
-					if name == "" {
-						return fmt.Errorf("%s: Grafana alert %q is missing the prometheus_alertname label", path, rule.Title)
+		if isGrafana || strings.HasSuffix(file.Name(), "-rules.yaml") {
+			path := filepath.Join(directory, file.Name())
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			var rules ruleFile
+			if err := yaml.Unmarshal(data, &rules); err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+			for _, group := range rules.Groups {
+				for _, rule := range group.Rules {
+					if rule.Record.Kind == 0 {
+						name, counts := rule.Alert, prometheus
+						if isGrafana {
+							name, counts = rule.Labels["prometheus_alertname"], grafana
+							if name == "" {
+								return fmt.Errorf("%s: Grafana alert %q is missing the prometheus_alertname label", path, rule.Title)
+							}
+							delete(rule.Labels, "prometheus_alertname")
+						}
+						delete(rule.Labels, "owner")
+						labels, err := json.Marshal(rule.Labels)
+						if err != nil {
+							return err
+						}
+						counts[fmt.Sprintf("%s/%s %s", group.Name, name, labels)]++
 					}
-					delete(rule.Labels, "prometheus_alertname")
 				}
-				delete(rule.Labels, "owner")
-				labels, err := json.Marshal(rule.Labels)
-				if err != nil {
-					return err
-				}
-				counts[fmt.Sprintf("%s/%s %s", group.Name, name, labels)]++
 			}
 		}
 	}
