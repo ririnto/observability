@@ -11,7 +11,7 @@ Install Java.
 Run this command from the repository root to use the TLC jar bundled with `tla-chaos-loop`.
 
 ```sh
-pnpm --filter @observability/formal-verification run check:node-textfile
+pnpm --filter @observability/formal-verification check:node-textfile
 ```
 
 Set `TLA2TOOLS` to an alternate jar path to override the bundled jar.
