@@ -86,7 +86,7 @@ const style = `<style>
 </style>`;
 
 const source = new URL(
-  "../references/node-textfile/statechart.mmd",
+  "../../references/node-textfile/statechart.mmd",
   import.meta.url
 );
 const output = new URL("statechart.svg", source);

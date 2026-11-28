@@ -56,9 +56,9 @@ const isRegular = (file: string): boolean => {
   return mode === "100644" || mode === "100755";
 };
 
-const scriptSource = (file: string): string | undefined => {
+const linkTarget = (file: string): string | undefined => {
   if (modes.get(file) !== "120000") {
-    return isRegular(file) ? file : undefined;
+    return undefined;
   }
   const target = readSource(file);
   if (target === "" || isAbsolute(target) || target.includes("\0")) {
@@ -81,12 +81,22 @@ const scriptSource = (file: string): string | undefined => {
       }
     }
   }
-  const path = resolved.join("/");
-  return isRegular(path) ? path : undefined;
+  return resolved.join("/");
+};
+const scriptSource = (file: string): string | undefined => {
+  if (isRegular(file)) {
+    return file;
+  }
+  const target = linkTarget(file);
+  return target !== undefined && isRegular(target) ? target : undefined;
 };
 const inSkill = (file: string): boolean => file.startsWith(`${root}/`);
 const models = paths.filter((file) => extname(file) === ".tla");
 const modelDirectories = new Set(models.map((file) => dirname(file)));
+const modelPath = new RegExp(
+  String.raw`(?<quote>["'\x60])(?:\.\./)+(?:assets|references)/(?<model>${modelName})(?:/[^"'\x60\r\n]+)?\k<quote>`,
+  "gu"
+);
 const normalizeName = (name: string): string =>
   name.toLowerCase().replaceAll(/[-_]/gu, "");
 const normalizedStem = (file: string): string =>
@@ -227,6 +237,15 @@ const report = (path: string, expected: string): void => {
   invalid = true;
 };
 
+for (const name of ["SKILL.md", "package.json"]) {
+  if (!isRegular(`${root}/${name}`)) {
+    report(`${root}/${name}`, "a tracked regular file at the skill root");
+  }
+}
+if (linkTarget(".agents/skills") !== ".claude/skills") {
+  report(".agents/skills", "a symlink to .claude/skills");
+}
+
 for (const path of paths) {
   const directory = dirname(path);
   const extension = extname(path);
@@ -241,6 +260,7 @@ for (const path of paths) {
       report(path, `${root}/assets/<model>/${basename(path)}`);
     }
   } else if (
+    (inside && basename(path) === "README.md") ||
     formalCharts.has(path) ||
     (extension === ".svg" &&
       (inside ||
@@ -263,6 +283,25 @@ for (const path of paths) {
       path,
       `${root}/scripts/${name}.ts or ${root}/scripts/<model>/${name}.ts`
     );
+  } else if (
+    directory === `${root}/scripts` &&
+    extension === ".ts" &&
+    source !== undefined
+  ) {
+    const owners = new Set<string>();
+    for (const { groups } of readSource(source).matchAll(modelPath)) {
+      const model = groups?.model;
+      if (
+        model !== undefined &&
+        modelDirectories.has(`${root}/assets/${model}`)
+      ) {
+        owners.add(model);
+      }
+    }
+    const [owner] = owners;
+    if (owner !== undefined && owners.size === 1) {
+      report(path, `${root}/scripts/${owner}/${basename(path)}`);
+    }
   }
 }
 

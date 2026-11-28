@@ -49,6 +49,51 @@ const checkerSource =
       );
 const cases = [
   {
+    name: "misplaced-readme",
+    path: `${skill}/references/README.md`,
+    source: "# Model reference\n",
+    status: 1,
+    diagnostic: `${skill}/references/<model>/README.md`
+  },
+  {
+    name: "misplaced-model-script",
+    path: `${skill}/scripts/render-probe.ts`,
+    source: 'export const source = "../references/foo-bar/statechart.mmd";\n',
+    status: 1,
+    diagnostic: `${skill}/scripts/foo-bar/render-probe.ts`
+  },
+  {
+    name: "placed-model-script",
+    path: `${skill}/scripts/foo-bar/render-probe.ts`,
+    source:
+      'export const source = "../../references/foo-bar/statechart.mmd";\n',
+    status: 0
+  },
+  {
+    name: "misplaced-skill-entry",
+    path: `${skill}/references/foo-bar/SKILL.md`,
+    source: "# Formal verification\n",
+    status: 1,
+    diagnostic: "a tracked regular file at the skill root",
+    replaces: `${skill}/SKILL.md`
+  },
+  {
+    name: "misplaced-skill-manifest",
+    path: `${skill}/references/foo-bar/package.json`,
+    source: '{"type":"module"}\n',
+    status: 1,
+    diagnostic: "a tracked regular file at the skill root",
+    replaces: `${skill}/package.json`
+  },
+  {
+    name: "wrong-agent-link",
+    path: ".agents/skills",
+    source: "",
+    status: 1,
+    diagnostic: "a symlink to .claude/skills",
+    target: "../.claude"
+  },
+  {
     name: "normalized-model",
     path: "probe.ts",
     source: 'export const model = "foo-bar.tla";\n',
@@ -195,6 +240,8 @@ for (const {
   path: file,
   source,
   status: expectedStatus,
+  diagnostic,
+  replaces,
   target: linkTarget
 } of selectedCases) {
   void test(name, (context) => {
@@ -216,7 +263,23 @@ for (const {
       path.join(cwd, modelDirectory, "Foo_Bar.tla"),
       "---- MODULE Foo_Bar ----\n====\n"
     );
+    mkdirSync(path.join(cwd, path.dirname(file)), { recursive: true });
+    mkdirSync(path.join(cwd, ".agents"), { recursive: true });
     const tracked = [modelDirectory, file];
+    for (const [entry, content] of [
+      ["SKILL.md", "# Formal verification\n"],
+      ["package.json", '{"type":"module"}\n']
+    ] as const) {
+      const rootFile = `${skill}/${entry}`;
+      if (rootFile !== replaces) {
+        writeFileSync(path.join(cwd, rootFile), content);
+        tracked.push(rootFile);
+      }
+    }
+    if (file !== ".agents/skills") {
+      symlinkSync("../.claude/skills", path.join(cwd, ".agents/skills"));
+      tracked.push(".agents/skills");
+    }
     const notes =
       name === "tracked-link-with-shebang"
         ? `${skill}/scripts/notes.ts`
@@ -263,7 +326,7 @@ for (const {
     const expectedDiagnostic =
       expectedStatus === 0
         ? ""
-        : `${file}: expected ${skill}/scripts/${scriptName} or ${skill}/scripts/<model>/${scriptName}\n`;
+        : `${replaces ?? file}: expected ${diagnostic ?? `${skill}/scripts/${scriptName} or ${skill}/scripts/<model>/${scriptName}`}\n`;
     context.diagnostic(
       `checker exit status: index=${indexed.status}, tree=${fromTree.status}`
     );
