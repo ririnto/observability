@@ -276,7 +276,7 @@ for (const {
 }
 
 if (selectedCase === undefined || selectedCase === environmentCase) {
-  void test(environmentCase, (context) => {
+  await test(environmentCase, (context) => {
     const cwd = mkdtempSync(path.join(tmpdir(), "observability-git-sentinel-"));
     context.after(() => {
       rmSync(cwd, { force: true, recursive: true });
