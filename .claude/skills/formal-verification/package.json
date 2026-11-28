@@ -6,10 +6,10 @@
     "check": "run-p check:*",
     "check:formal-layout": "node scripts/check-layout.ts",
     "check:node-textfile": "node scripts/node-textfile/check.ts",
-    "check:statecharts": "node scripts/render-statecharts.ts --check",
+    "check:statecharts": "node scripts/node-textfile/render-statechart.ts --check",
     "check:typescript": "tsc",
     "render:statechart": "run-p render:statechart:*",
-    "render:statechart:node-textfile": "node scripts/render-statecharts.ts"
+    "render:statechart:node-textfile": "node scripts/node-textfile/render-statechart.ts"
   },
   "devDependencies": {
     "@tsconfig/node-lts": "catalog:",
