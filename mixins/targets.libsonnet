@@ -64,5 +64,5 @@ local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}
     },
   ],
   nodeTextfileError: '(node_textfile_scrape_error{job="node-exporter"} == 1) ' + nodeReachable,
-  vectorErrors: rate('vector_component_errors_total', 'vector'),
+  vectorErrors: 'sum by (job, instance, component_id) (rate(vector_component_errors_total{job="vector"}[5m]))',
 }
