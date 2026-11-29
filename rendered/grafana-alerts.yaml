@@ -153,7 +153,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: sum(rate(vector_component_errors_total{job="vector"}[5m]))
+              expr: sum by (job, instance, component_id) (rate(vector_component_errors_total{job="vector"}[5m]))
               instant: true
               range: false
               refId: A
