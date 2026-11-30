@@ -187,7 +187,7 @@ tests:
         alertname: IstioGalleyValidationFailuresWarning
       - eval_time: 9m
         alertname: IstioXDSConfigRejectionsWarning
-  - name: listener conflict gauges stay active during persistent conflicts and clear when both gauges report zero
+  - name: listener conflicts fire after one minute with either or both gauges and clear at zero
     interval: 1m
     input_series:
       - series: pilot_conflict_inbound_listener{job="integrations/istio",cluster="test",pod="istiod-1"}
@@ -195,7 +195,11 @@ tests:
       - series: pilot_conflict_outbound_listener_tcp_over_current_tcp{job="integrations/istio",cluster="test",pod="istiod-1"}
         values: 2x6 0
       - series: pilot_conflict_inbound_listener{job="integrations/istio",cluster="other",pod="istiod-1"}
-        values: 10x7
+        values: 10x6 0
+      - series: pilot_conflict_outbound_listener_tcp_over_current_tcp{job="integrations/istio",cluster="test",pod="istiod-2"}
+        values: 7x6 0
+      - series: pilot_conflict_inbound_listener{job="other",cluster="test",pod="istiod-1"}
+        values: 11x7
       - series: pilot_conflict_inbound_listener{job="integrations/istio",cluster="test",pod="envoy-1"}
         values: 9x7
       - series: pilot_conflict_outbound_listener_tcp_over_current_tcp{job="integrations/istio",cluster="test",pod="envoy-1"}
@@ -210,9 +214,29 @@ tests:
               <<: *istiod
               severity: critical
             exp_annotations:
-              summary: Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.
+              summary: &listenerConflictSummary Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.
               description: |
                 istiod-1 on cluster test reports 5 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
+          - exp_labels:
+              job: integrations/istio
+              cluster: other
+              pod: istiod-1
+              owner: prometheus
+              severity: critical
+            exp_annotations:
+              summary: *listenerConflictSummary
+              description: |
+                istiod-1 on cluster other reports 10 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
+          - exp_labels:
+              job: integrations/istio
+              cluster: test
+              pod: istiod-2
+              owner: prometheus
+              severity: critical
+            exp_annotations:
+              summary: *listenerConflictSummary
+              description: |
+                istiod-2 on cluster test reports 7 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
       - eval_time: 6m
         alertname: IstioListenerConfigConflictsCritical
         exp_alerts: *listenerConflict

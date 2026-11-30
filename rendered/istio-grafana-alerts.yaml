@@ -88,7 +88,9 @@ groups:
           - datasourceUid: prometheus
             model:
               expr: |
-                sum by (job, cluster, pod) (pilot_conflict_inbound_listener{pod=~"istiod.*", job="integrations/istio"}) + sum by (job, cluster, pod) (pilot_conflict_outbound_listener_tcp_over_current_tcp{pod=~"istiod.*", job="integrations/istio"}) > 0
+                sum by (job, cluster, pod) (
+                  {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
+                ) > 0
               instant: true
               range: false
               refId: A
