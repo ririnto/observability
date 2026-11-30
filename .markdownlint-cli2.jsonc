@@ -3,8 +3,11 @@
   "config": {
     "MD013": false,
     "MD053": { "ignored_definitions": [] },
-    "MD060": { "style": "compact" }
+    "MD060": { "style": "compact" },
+    "docs/no-box-drawing": true,
+    "docs/no-em-dash": true
   },
+  "customRules": ["rules/no-box-drawing.ts", "rules/no-em-dash.ts"],
   "gitignore": true,
   "globs": ["**/*.md"]
 }
