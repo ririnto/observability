@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/prometheus/prometheus/promql/parser"
@@ -12,65 +14,104 @@ import (
 
 func main() {
 	stripComments := flag.Bool("strip-promql-comments", false, "strip comments from rule expressions")
+	check := flag.Bool("check", false, "check rule YAML style without rewriting files")
 	flag.Parse()
 	if flag.NArg() == 0 {
-		fmt.Fprintln(os.Stderr, "Usage: formatyaml [-strip-promql-comments] FILE.yaml [FILE.yaml ...]")
+		fmt.Fprintln(os.Stderr, "Usage: formatyaml [-check] [-strip-promql-comments] FILE.yaml [FILE.yaml ...]")
 		os.Exit(2)
 	}
+	failed := false
 	for _, path := range flag.Args() {
-		if err := format(path, *stripComments); err != nil {
+		if err := format(path, *stripComments, *check); err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %v\n", path, err)
-			os.Exit(1)
+			failed = true
 		}
+	}
+	if failed {
+		os.Exit(1)
 	}
 }
 
-func format(path string, stripComments bool) error {
+func format(path string, stripComments, check bool) error {
 	input, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
-	var document map[string]any
-	if err := yaml.Unmarshal(input, &document); err != nil {
+	var document yaml.Node
+	if check {
+		if err := yaml.Unmarshal(input, &document); err != nil {
+			return err
+		}
+		return applyStyle(&document, strings.Split(string(input), "\n"), false)
+	}
+	var mapping map[string]any
+	if err := yaml.Unmarshal(input, &mapping); err != nil {
 		return err
 	}
-	if stripComments {
-		for _, group := range mappings(document["groups"]) {
-			for _, rule := range mappings(group["rules"]) {
-				if err := stripExpressionComments(rule); err != nil {
-					return err
-				}
-				for _, query := range mappings(rule["data"]) {
-					if model, ok := query["model"].(map[string]any); ok && query["datasourceUid"] == "prometheus" {
-						if err := stripExpressionComments(model); err != nil {
-							return err
-						}
-					}
-				}
-			}
-		}
+	if err := document.Encode(mapping); err != nil {
+		return err
 	}
-	output, err := yaml.Marshal(document)
+	if err := applyStyle(&document, nil, stripComments); err != nil {
+		return err
+	}
+	output, err := yaml.Marshal(&document)
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(path, output, 0o644)
 }
 
-func mappings(value any) []map[string]any {
-	items, _ := value.([]any)
-	mappings := make([]map[string]any, 0, len(items))
-	for _, item := range items {
-		if mapping, ok := item.(map[string]any); ok {
-			mappings = append(mappings, mapping)
+func applyStyle(node *yaml.Node, lines []string, stripComments bool) error {
+	var findings []error
+	if node.Kind == yaml.ScalarNode {
+		block := node.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0 || strings.Contains(node.Value, "\n")
+		if lines == nil && block {
+			node.Value = strings.TrimRight(node.Value, "\n")
+			node.Style = yaml.LiteralStyle
+		}
+		if lines != nil {
+			if node.Anchor != "" {
+				findings = append(findings, fmt.Errorf("line %d: use an anchor on a mapping with a merge key", node.Line))
+			}
+			if block && (node.Style&yaml.LiteralStyle == 0 ||
+				!slices.Contains(strings.Fields(strings.SplitN(lines[node.Line-1], "#", 2)[0]), "|-")) {
+				findings = append(findings, fmt.Errorf("line %d: use |- for a multiline scalar", node.Line))
+			}
 		}
 	}
-	return mappings
+	if node.Kind == yaml.MappingNode {
+		math := false
+		for i := 0; i < len(node.Content); i += 2 {
+			if node.Content[i].Value == "type" && node.Content[i+1].Value == "math" {
+				math = true
+			}
+		}
+		for i := 0; i < len(node.Content); i += 2 {
+			key, value := node.Content[i].Value, node.Content[i+1]
+			if value.Kind == yaml.ScalarNode && (key == "expr" || math && key == "expression") {
+				if stripComments && key == "expr" {
+					findings = append(findings, stripExpressionComments(value))
+				}
+				normalized, err := literalFirst(value.Value, key == "expression")
+				if err != nil {
+					findings = append(findings, fmt.Errorf("line %d: parse %s: %w", value.Line, key, err))
+				} else if lines == nil {
+					value.Value = normalized
+				} else if normalized != value.Value {
+					findings = append(findings, fmt.Errorf("line %d: put numeric literals on the left of ordering comparisons", value.Line))
+				}
+			}
+		}
+	}
+	for _, child := range node.Content {
+		findings = append(findings, applyStyle(child, lines, stripComments))
+	}
+	return errors.Join(findings...)
 }
 
-func stripExpressionComments(model map[string]any) error {
-	expr, ok := model["expr"].(string)
-	if !ok || !strings.Contains(expr, "#") {
+func stripExpressionComments(node *yaml.Node) error {
+	expr := node.Value
+	if !strings.Contains(expr, "#") {
 		return nil
 	}
 	lexer := parser.Lex(expr)
@@ -83,7 +124,7 @@ func stripExpressionComments(model map[string]any) error {
 		case parser.EOF:
 			if from > 0 {
 				stripped.WriteString(expr[from:])
-				model["expr"] = stripped.String()
+				node.Value = stripped.String()
 			}
 			return nil
 		case parser.ERROR:

@@ -1,24 +1,24 @@
 groups:
   - name: node-exporter.rules
     rules:
-      - expr: |
+      - expr: |-
           count without (cpu, mode) (
             node_cpu_seconds_total{job="node-exporter",mode="idle"}
           )
         record: instance:node_num_cpu:sum
-      - expr: |
+      - expr: |-
           1 - avg without (cpu) (
             sum without (mode) (rate(node_cpu_seconds_total{job="node-exporter", mode=~"idle|iowait|steal"}[5m]))
           )
         record: instance:node_cpu_utilisation:rate5m
-      - expr: |
+      - expr: |-
           (
             node_load1{job="node-exporter"}
           /
             instance:node_num_cpu:sum{job="node-exporter"}
           )
         record: instance:node_load1_per_cpu:ratio
-      - expr: |
+      - expr: |-
           1 - (
             (
               node_memory_MemAvailable_bytes{job="node-exporter"}
@@ -37,51 +37,51 @@ groups:
             node_memory_MemTotal_bytes{job="node-exporter"}
           )
         record: instance:node_memory_utilisation:ratio
-      - expr: |
+      - expr: |-
           rate(node_vmstat_pgmajfault{job="node-exporter"}[5m])
         record: instance:node_vmstat_pgmajfault:rate5m
-      - expr: |
+      - expr: |-
           rate(node_disk_io_time_seconds_total{job="node-exporter", device!=""}[5m])
         record: instance_device:node_disk_io_time_seconds:rate5m
-      - expr: |
+      - expr: |-
           rate(node_disk_io_time_weighted_seconds_total{job="node-exporter", device!=""}[5m])
         record: instance_device:node_disk_io_time_weighted_seconds:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_receive_bytes_total{job="node-exporter", device!="lo"}[5m])
           )
         record: instance:node_network_receive_bytes_excluding_lo:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_transmit_bytes_total{job="node-exporter", device!="lo"}[5m])
           )
         record: instance:node_network_transmit_bytes_excluding_lo:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_receive_drop_total{job="node-exporter", device!="lo"}[5m])
           )
         record: instance:node_network_receive_drop_excluding_lo:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_transmit_drop_total{job="node-exporter", device!="lo"}[5m])
           )
         record: instance:node_network_transmit_drop_excluding_lo:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_receive_bytes_total{job="node-exporter", device!~"lo|veth.+"}[5m])
           )
         record: instance:node_network_receive_bytes_physical:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_transmit_bytes_total{job="node-exporter", device!~"lo|veth.+"}[5m])
           )
         record: instance:node_network_transmit_bytes_physical:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_receive_drop_total{job="node-exporter", device!~"lo|veth.+"}[5m])
           )
         record: instance:node_network_receive_drop_physical:rate5m
-      - expr: |
+      - expr: |-
           sum without (device) (
             rate(node_network_transmit_drop_total{job="node-exporter", device!~"lo|veth.+"}[5m])
           )

@@ -6,8 +6,8 @@ groups:
         annotations:
           description: CoreDNS 99th percentile latency is {{ $value | humanizeDuration }} for server {{ $labels.server }} in zone "{{ $labels.zone }}".
           summary: CoreDNS is experiencing high 99th percentile latency.
-        expr: |
-          histogram_quantile(0.99, sum(rate(coredns_dns_request_duration_seconds_bucket{job="coredns"}[5m])) without (instance,pod)) > 4
+        expr: |-
+          4 < histogram_quantile(0.99, sum(rate(coredns_dns_request_duration_seconds_bucket{job="coredns"}[5m])) without (instance,pod))
         for: 10m
         labels:
           owner: prometheus
@@ -16,10 +16,10 @@ groups:
         annotations:
           description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests.
           summary: CoreDNS is returning SERVFAIL.
-        expr: |
-          sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
+        expr: |-
+          0.03 < sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
             /
-          sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m])) > 0.03
+          sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m]))
         for: 10m
         labels:
           owner: prometheus
@@ -28,10 +28,10 @@ groups:
         annotations:
           description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of requests.
           summary: CoreDNS is returning SERVFAIL.
-        expr: |
-          sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
+        expr: |-
+          0.01 < sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
             /
-          sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m])) > 0.01
+          sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m]))
         for: 10m
         labels:
           owner: prometheus
@@ -43,8 +43,8 @@ groups:
         annotations:
           description: CoreDNS has 99th percentile latency of {{ $value | humanizeDuration }} forwarding requests to {{ $labels.to }}.
           summary: CoreDNS is experiencing high latency forwarding requests.
-        expr: |
-          histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward",job="coredns"}[5m])) without (pod, instance, rcode)) > 4
+        expr: |-
+          4 < histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward",job="coredns"}[5m])) without (pod, instance, rcode))
         for: 10m
         labels:
           owner: prometheus
@@ -53,10 +53,10 @@ groups:
         annotations:
           description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of forward requests to {{ $labels.to }}.
           summary: CoreDNS is returning SERVFAIL for forward requests.
-        expr: |
-          sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
+        expr: |-
+          0.03 < sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
             /
-          sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m])) > 0.03
+          sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m]))
         for: 10m
         labels:
           owner: prometheus
@@ -65,10 +65,10 @@ groups:
         annotations:
           description: CoreDNS is returning SERVFAIL for {{ $value | humanizePercentage }} of forward requests to {{ $labels.to }}.
           summary: CoreDNS is returning SERVFAIL for forward requests.
-        expr: |
-          sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
+        expr: |-
+          0.01 < sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
             /
-          sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m])) > 0.01
+          sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m]))
         for: 10m
         labels:
           owner: prometheus
@@ -77,8 +77,8 @@ groups:
         annotations:
           description: CoreDNS health checks have failed to upstream server {{ $labels.to }}.
           summary: CoreDNS health checks have failed to upstream server.
-        expr: |
-          sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward",job="coredns"}[5m])) > 0
+        expr: |-
+          0 < sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward",job="coredns"}[5m]))
         for: 10m
         labels:
           owner: prometheus
@@ -87,8 +87,8 @@ groups:
         annotations:
           description: CoreDNS received requests while all forwarding upstreams were unhealthy.
           summary: CoreDNS health checks have failed for all upstream servers.
-        expr: |
-          sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total{job="coredns"}[5m])) > 0
+        expr: |-
+          0 < sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total{job="coredns"}[5m]))
         for: 10m
         labels:
           owner: prometheus

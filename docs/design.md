@@ -113,7 +113,7 @@ The mixin supplies no recording rules.
 Grafana evaluates the Prometheus alert expression as an instant query and triggers for each returned sample, including a zero-valued sample.
 For example, `NodeClockNotSynchronising` returns zero when the clock is unsynchronised.
 `IstioMetricsDown` likewise returns zero for a failed scrape.
-The Vector rule keeps its existing Grafana query and `> 0` Math condition.
+The Vector rule uses its existing Grafana query with the `0 < $A` Math condition.
 Prometheus applies the same comparison in PromQL.
 The Grafana adapter rewrites the Prometheus annotation variable `$value` to `$values.A.Value`.
 It keeps `$labels` references, rule labels such as `severity`, pending durations, and group intervals.

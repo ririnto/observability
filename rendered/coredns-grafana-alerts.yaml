@@ -12,8 +12,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                histogram_quantile(0.99, sum(rate(coredns_dns_request_duration_seconds_bucket{job="coredns"}[5m])) without (instance,pod)) > 4
+              expr: |-
+                4 < histogram_quantile(0.99, sum(rate(coredns_dns_request_duration_seconds_bucket{job="coredns"}[5m])) without (instance,pod))
               instant: true
               range: false
               refId: A
@@ -47,10 +47,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
+              expr: |-
+                0.03 < sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
                   /
-                sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m])) > 0.03
+                sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m]))
               instant: true
               range: false
               refId: A
@@ -84,10 +84,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
+              expr: |-
+                0.01 < sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns",rcode="SERVFAIL"}[5m]))
                   /
-                sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m])) > 0.01
+                sum without (pod, instance, server, zone, view, rcode, plugin) (rate(coredns_dns_responses_total{job="coredns"}[5m]))
               instant: true
               range: false
               refId: A
@@ -126,8 +126,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward",job="coredns"}[5m])) without (pod, instance, rcode)) > 4
+              expr: |-
+                4 < histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward",job="coredns"}[5m])) without (pod, instance, rcode))
               instant: true
               range: false
               refId: A
@@ -161,10 +161,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
+              expr: |-
+                0.03 < sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
                   /
-                sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m])) > 0.03
+                sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m]))
               instant: true
               range: false
               refId: A
@@ -198,10 +198,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
+              expr: |-
+                0.01 < sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns",rcode="SERVFAIL"}[5m]))
                   /
-                sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m])) > 0.01
+                sum without (pod, instance, rcode) (rate(coredns_proxy_request_duration_seconds_count{proxy_name="forward",job="coredns"}[5m]))
               instant: true
               range: false
               refId: A
@@ -235,8 +235,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward",job="coredns"}[5m])) > 0
+              expr: |-
+                0 < sum without (pod, instance) (rate(coredns_proxy_healthcheck_failures_total{proxy_name="forward",job="coredns"}[5m]))
               instant: true
               range: false
               refId: A
@@ -270,8 +270,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total{job="coredns"}[5m])) > 0
+              expr: |-
+                0 < sum without (pod, instance) (rate(coredns_forward_healthcheck_broken_total{job="coredns"}[5m]))
               instant: true
               range: false
               refId: A

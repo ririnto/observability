@@ -24,7 +24,7 @@ local nodeExporter = import 'node-exporter.libsonnet';
       uid: 'static-vector-component-errors',
       title: 'Vector component errors',
       query: targets.vectorErrors,
-      math: '$A > 0',
+      math: '0 < $A',
     },
   })) + '\n',
   'prometheus-rules.yaml': std.manifestYamlDoc({ groups: [alerts.static] }) + '\n',

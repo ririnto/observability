@@ -31,7 +31,8 @@ tests:
               severity: critical
             exp_annotations: &eastAnnotations
               description: The NGINX VTS request success rate for nginx is 0%. Check 4xx and 5xx responses.
-              summary: &summary NGINX VTS request success rate is low.
+              <<: &summary
+                summary: NGINX VTS request success rate is low.
           - exp_labels:
               <<: *nginxLabels
               cluster: east
@@ -43,7 +44,7 @@ tests:
               severity: warning
             exp_annotations:
               description: The NGINX VTS request success rate for nginx is 90%. Check 4xx and 5xx responses.
-              summary: *summary
+              <<: *summary
       - eval_time: 13m
         alertname: NginxVTSSuccessRateLow
   - name: both thresholds are strict and idle targets stay quiet
@@ -69,4 +70,4 @@ tests:
               severity: warning
             exp_annotations:
               description: The NGINX VTS request success rate for at-critical is 85%. Check 4xx and 5xx responses.
-              summary: *summary
+              <<: *summary
