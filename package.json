@@ -12,6 +12,7 @@
     "check:generated": "run-s generated:check-files generated:check-node-textfile",
     "check:golangci-lint": "go tool task check:go",
     "check:jsonnetfmt": "go tool task check:jsonnet",
+    "check:markdown-rules": "vitest run tests/markdown",
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:rule-style": "CGO_ENABLED=0 go run ./cmd/formatyaml -check rendered/*.yaml tests/prometheus/*.yaml && bash tests/check-rule-style.sh",
     "check:rules": "go tool task check:rules",
@@ -45,7 +46,8 @@
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:",
-    "ultracite": "catalog:"
+    "ultracite": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": "^24.0.0"
