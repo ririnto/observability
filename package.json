@@ -19,6 +19,7 @@
     "check:shfmt": "go tool task check:shell",
     "check:statecharts": "pnpm --filter @observability/formal-verification check:statecharts",
     "check:typescript": "tsc --noEmit",
+    "check:typescript-scripts": "node scripts/check-typescript-scripts.ts",
     "check:typescript-formal-verification": "pnpm --filter @observability/formal-verification check:typescript",
     "check:ultracite": "ultracite check",
     "check:workflow-input-defaults": "go tool task check:workflow-input-defaults",
