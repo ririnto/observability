@@ -152,6 +152,39 @@ tests:
         alertname: VectorComponentErrors
       - eval_time: 15m
         alertname: VectorComponentErrors
+  - name: Vector stays quiet when short error bursts alternate across clusters
+    interval: 1m
+    input_series:
+      - series: vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}
+        values: 0 1+0x7 2+0x7
+      - series: vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="west"}
+        values: 0+0x4 1+0x7 2+0x3
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: VectorComponentErrors
+      - eval_time: 15m
+        alertname: VectorComponentErrors
+  - name: Vector reports the cluster with sustained component errors
+    interval: 1m
+    input_series:
+      - series: vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}
+        values: 0+1x11
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: VectorComponentErrors
+      - eval_time: 11m
+        alertname: VectorComponentErrors
+        exp_alerts:
+          - exp_labels:
+              job: vector
+              instance: vector-a
+              component_id: ingest
+              cluster: east
+              severity: warning
+              owner: prometheus
+            exp_annotations:
+              summary: Vector records sustained component errors.
+              description: Inspect the error type, component logs, and pipeline inputs before enabling notifications.
   - name: Kubernetes reports a crash looping container after fifteen minutes and clears on recovery
     interval: 1m
     input_series:
