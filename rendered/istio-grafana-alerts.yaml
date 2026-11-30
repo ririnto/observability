@@ -14,9 +14,9 @@ groups:
           - datasourceUid: prometheus
             model:
               expr: |
-                sum by (job, cluster, source_canonical_service, destination_canonical_service) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]))
+                sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]))
                 /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])), 1) > 4000
+                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])), 1) > 4000
               instant: true
               range: false
               refId: A
@@ -160,9 +160,9 @@ groups:
           - datasourceUid: prometheus
             model:
               expr: |
-                100 * sum by (job, cluster, source_canonical_service, destination_canonical_service) (increase(istio_requests_total{reporter="source", request_protocol="http", response_code=~"[45].+", job="integrations/istio"}[5m]))
+                100 * sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol="http", response_code=~"[45].+", job="integrations/istio"}[5m]))
                 /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service) (increase(istio_requests_total{reporter="source", request_protocol="http", job="integrations/istio"}[5m])), 1) > 5
+                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol="http", job="integrations/istio"}[5m])), 1) > 5
               instant: true
               range: false
               refId: A
@@ -198,9 +198,9 @@ groups:
           - datasourceUid: prometheus
             model:
               expr: |
-                100 * sum by (job, cluster, source_canonical_service, destination_canonical_service) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[1-9]\\d*", job="integrations/istio"}[5m]))
+                100 * sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[1-9]\\d*", job="integrations/istio"}[5m]))
                 /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[0-9]\\d*", job="integrations/istio"}[5m])), 1) > 5
+                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[0-9]\\d*", job="integrations/istio"}[5m])), 1) > 5
               instant: true
               range: false
               refId: A
