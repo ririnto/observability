@@ -368,7 +368,7 @@
             "uid": "${prometheus_datasource}"
           },
           "exemplar": false,
-          "expr": "rate(apache_sent_kilobytes_total{job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]) * 1000",
+          "expr": "rate(apache_sent_kilobytes_total{job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]) * 1024",
           "hide": false,
           "interval": "",
           "legendFormat": "Bytes sent",
