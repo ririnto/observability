@@ -7,8 +7,8 @@ groups:
           description: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is in waiting state (reason: "CrashLoopBackOff").'
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepodcrashlooping
           summary: Pod is crash looping.
-        expr: |
-          max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", job="kube-state-metrics"}[5m]) >= 1
+        expr: |-
+          1 <= max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", job="kube-state-metrics"}[5m])
         for: 15m
         labels:
           owner: prometheus
@@ -18,8 +18,8 @@ groups:
           description: Pod {{ $labels.namespace }}/{{ $labels.pod }} has been in a non-ready state for longer than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepodnotready
           summary: Pod has been in a non-ready state for more than 15 minutes.
-        expr: |
-          sum by (namespace, pod, job, cluster) (
+        expr: |-
+          0 < sum by (namespace, pod, job, cluster) (
             max by(namespace, pod, job, cluster) (
               kube_pod_status_phase{job="kube-state-metrics", phase=~"Pending|Unknown"}
               or
@@ -31,7 +31,7 @@ groups:
             ) * on(namespace, pod, cluster) group_left() topk by(namespace, pod, cluster) (
               1, max by(namespace, pod, owner_kind, cluster) (kube_pod_owner{owner_kind!="Job"})
             )
-          ) > 0
+          )
           unless on(namespace, pod, cluster)
           kube_pod_status_reason{job="kube-state-metrics", reason="SchedulingGated"} == 1
         for: 15m
@@ -43,7 +43,7 @@ groups:
           description: Deployment generation for {{ $labels.namespace }}/{{ $labels.deployment }} does not match, this indicates that the Deployment has failed but has not been rolled back.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedeploymentgenerationmismatch
           summary: Deployment generation mismatch due to possible roll-back
-        expr: |
+        expr: |-
           kube_deployment_status_observed_generation{job="kube-state-metrics"}
             !=
           kube_deployment_metadata_generation{job="kube-state-metrics"}
@@ -56,7 +56,7 @@ groups:
           description: Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has not matched the expected number of replicas for longer than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedeploymentreplicasmismatch
           summary: Deployment has not matched the expected number of replicas.
-        expr: |
+        expr: |-
           (
             kube_deployment_spec_replicas{job="kube-state-metrics"}
               >
@@ -75,7 +75,7 @@ groups:
           description: Rollout of deployment {{ $labels.namespace }}/{{ $labels.deployment }} is not progressing for longer than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedeploymentrolloutstuck
           summary: Deployment rollout is not progressing.
-        expr: |
+        expr: |-
           kube_deployment_status_condition{condition="Progressing", status="false",job="kube-state-metrics"}
           != 0
         for: 15m
@@ -87,7 +87,7 @@ groups:
           description: StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has not matched the expected number of replicas for longer than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubestatefulsetreplicasmismatch
           summary: StatefulSet has not matched the expected number of replicas.
-        expr: |
+        expr: |-
           (
             kube_statefulset_status_replicas_ready{job="kube-state-metrics"}
               !=
@@ -106,7 +106,7 @@ groups:
           description: StatefulSet generation for {{ $labels.namespace }}/{{ $labels.statefulset }} does not match, this indicates that the StatefulSet has failed but has not been rolled back.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubestatefulsetgenerationmismatch
           summary: StatefulSet generation mismatch due to possible roll-back
-        expr: |
+        expr: |-
           kube_statefulset_status_observed_generation{job="kube-state-metrics"}
             !=
           kube_statefulset_metadata_generation{job="kube-state-metrics"}
@@ -119,7 +119,7 @@ groups:
           description: StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} update has not been rolled out.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubestatefulsetupdatenotrolledout
           summary: StatefulSet update has not been rolled out.
-        expr: |
+        expr: |-
           (
             max by(namespace, statefulset, job, cluster) (
               kube_statefulset_status_current_revision{job="kube-state-metrics"}
@@ -146,7 +146,7 @@ groups:
           description: DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} has not finished or progressed for at least 15m.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetrolloutstuck
           summary: DaemonSet rollout is stuck.
-        expr: |
+        expr: |-
           (
             (
               kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"}
@@ -179,8 +179,8 @@ groups:
           description: 'pod/{{ $labels.pod }} in namespace {{ $labels.namespace }} on container {{ $labels.container}} has been in waiting state for longer than 1 hour. (reason: "{{ $labels.reason }}").'
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubecontainerwaiting
           summary: Pod container waiting longer than 1 hour
-        expr: |
-          kube_pod_container_status_waiting_reason{reason!="CrashLoopBackOff", job="kube-state-metrics"} > 0
+        expr: |-
+          0 < kube_pod_container_status_waiting_reason{reason!="CrashLoopBackOff", job="kube-state-metrics"}
         for: 1h
         labels:
           owner: prometheus
@@ -190,10 +190,10 @@ groups:
           description: "{{ $value }} Pods of DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} are not scheduled."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetnotscheduled
           summary: DaemonSet pods are not scheduled.
-        expr: |
-          kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"}
+        expr: |-
+          0 < kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"}
             -
-          kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"} > 0
+          kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"}
         for: 10m
         labels:
           owner: prometheus
@@ -203,8 +203,8 @@ groups:
           description: "{{ $value }} Pods of DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} are running where they are not supposed to run."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubedaemonsetmisscheduled
           summary: DaemonSet pods are misscheduled.
-        expr: |
-          kube_daemonset_status_number_misscheduled{job="kube-state-metrics"} > 0
+        expr: |-
+          0 < kube_daemonset_status_number_misscheduled{job="kube-state-metrics"}
         for: 15m
         labels:
           owner: prometheus
@@ -214,10 +214,10 @@ groups:
           description: Job {{ $labels.namespace }}/{{ $labels.job_name }} is taking more than {{ "43200" | humanizeDuration }} to complete.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubejobnotcompleted
           summary: Job did not complete in time
-        expr: |
-          time() - max by(namespace, job_name, cluster) (kube_job_status_start_time{job="kube-state-metrics"}
+        expr: |-
+          43200 < time() - max by(namespace, job_name, cluster) (kube_job_status_start_time{job="kube-state-metrics"}
             and
-          kube_job_status_active{job="kube-state-metrics"} > 0) > 43200
+          0 < kube_job_status_active{job="kube-state-metrics"})
         labels:
           owner: prometheus
           severity: warning
@@ -226,8 +226,8 @@ groups:
           description: Job {{ $labels.namespace }}/{{ $labels.job_name }} failed to complete. Removing failed job after investigation should clear this alert.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubejobfailed
           summary: Job failed to complete.
-        expr: |
-          kube_job_failed{job="kube-state-metrics"}  > 0
+        expr: |-
+          0  < kube_job_failed{job="kube-state-metrics"}
         for: 15m
         labels:
           owner: prometheus
@@ -237,7 +237,7 @@ groups:
           description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler  }} has not matched the desired number of replicas for longer than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubehpareplicasmismatch
           summary: HPA has not matched desired number of replicas.
-        expr: |
+        expr: |-
           (kube_horizontalpodautoscaler_status_desired_replicas{job="kube-state-metrics"}
             !=
           kube_horizontalpodautoscaler_status_current_replicas{job="kube-state-metrics"})
@@ -260,7 +260,7 @@ groups:
           description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler  }} has been running at max replicas for longer than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubehpamaxedout
           summary: HPA is running at max replicas
-        expr: |
+        expr: |-
           (
             kube_horizontalpodautoscaler_status_current_replicas{job="kube-state-metrics"}
               ==
@@ -280,13 +280,13 @@ groups:
           description: PDB {{ $labels.namespace }}/{{ $labels.poddisruptionbudget }} expects {{ $value }} more healthy pods. The desired number of healthy pods has not been met for at least 15m.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepdbnotenoughhealthypods
           summary: PDB does not have enough healthy pods.
-        expr: |
-          (
+        expr: |-
+          0
+          < (
             kube_poddisruptionbudget_status_desired_healthy{job="kube-state-metrics"}
             -
             kube_poddisruptionbudget_status_current_healthy{job="kube-state-metrics"}
           )
-          > 0
         for: 15m
         labels:
           owner: prometheus
@@ -299,27 +299,27 @@ groups:
           description: Cluster has overcommitted CPU resource requests for Pods by {{ printf "%.2f" $value }} CPU shares and cannot tolerate node failure.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubecpuovercommit
           summary: Cluster has overcommitted CPU resource requests.
-        expr: |
+        expr: |-
           (
             (
-              sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
+              0 < sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
               -
-              sum(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"}) > 0
+              sum(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"})
             )
             and
-            count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"})) < 3
+            3 > count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"}))
           )
           or
           (
-            sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
+            0 < sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
             -
             (
-              (
+              0 < (
                 sum(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"})
                 -
                 max(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"})
-              ) > 0
-            ) > 0
+              )
+            )
           )
         for: 10m
         labels:
@@ -330,27 +330,27 @@ groups:
           description: Cluster has overcommitted memory resource requests for Pods by {{ $value | humanize }} bytes and cannot tolerate node failure.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubememoryovercommit
           summary: Cluster has overcommitted memory resource requests.
-        expr: |
+        expr: |-
           (
             (
-              sum(namespace_memory:kube_pod_container_resource_requests:sum{})
+              0 < sum(namespace_memory:kube_pod_container_resource_requests:sum{})
               -
-              sum(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"}) > 0
+              sum(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"})
             )
             and
-            count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"})) < 3
+            3 > count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"}))
           )
           or
           (
-            sum(namespace_memory:kube_pod_container_resource_requests:sum{})
+            0 < sum(namespace_memory:kube_pod_container_resource_requests:sum{})
             -
             (
-              (
+              0 < (
                 sum(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"})
                 -
                 max(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"})
-              ) > 0
-            ) > 0
+              )
+            )
           )
         for: 10m
         labels:
@@ -361,14 +361,14 @@ groups:
           description: Cluster has overcommitted CPU resource requests for Namespaces.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubecpuquotaovercommit
           summary: Cluster has overcommitted CPU resource requests.
-        expr: |
-          sum (
+        expr: |-
+          1.5 < sum (
             min without(resource) (kube_resourcequota{job="kube-state-metrics", type="hard", resource=~"(cpu|requests.cpu)"})
           )
           /
           sum (
             kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"}
-          ) > 1.5
+          )
         for: 5m
         labels:
           owner: prometheus
@@ -378,14 +378,14 @@ groups:
           description: Cluster has overcommitted memory resource requests for Namespaces.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubememoryquotaovercommit
           summary: Cluster has overcommitted memory resource requests.
-        expr: |
-          sum (
+        expr: |-
+          1.5 < sum (
             min without(resource) (kube_resourcequota{job="kube-state-metrics", type="hard", resource=~"(memory|requests.memory)"})
           )
           /
           sum (
             kube_node_status_allocatable{resource="memory", job="kube-state-metrics"}
-          ) > 1.5
+          )
         for: 5m
         labels:
           owner: prometheus
@@ -395,19 +395,19 @@ groups:
           description: Namespace {{ $labels.namespace }} is using {{ $value | humanizePercentage }} of its {{ $labels.resource }} quota.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubequotaalmostfull
           summary: Namespace quota is going to be full.
-        expr: |
-          topk by (cluster, namespace, resource, resourcequota) (1,
+        expr: |-
+          1 > (0.9
+          < topk by (cluster, namespace, resource, resourcequota) (1,
             max without (instance, job, type) (
               kube_resourcequota{job="kube-state-metrics", type="used"}
             )
           )
           / on (cluster, namespace, resource, resourcequota) group_left()
           topk by (cluster, namespace, resource, resourcequota) (1,
-            max without (instance, job, type) (
+            0 < max without (instance, job, type) (
               kube_resourcequota{job="kube-state-metrics", type="hard"}
-            ) > 0
-          )
-          > 0.9 < 1
+            )
+          ))
         for: 15m
         labels:
           owner: prometheus
@@ -417,7 +417,7 @@ groups:
           description: Namespace {{ $labels.namespace }} is using {{ $value | humanizePercentage }} of its {{ $labels.resource }} quota.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubequotafullyused
           summary: Namespace quota is fully used.
-        expr: |
+        expr: |-
           topk by (cluster, namespace, resource, resourcequota) (1,
             max without (instance, job, type) (
               kube_resourcequota{job="kube-state-metrics", type="used"}
@@ -425,9 +425,9 @@ groups:
           )
           / on (cluster, namespace, resource, resourcequota) group_left()
           topk by (cluster, namespace, resource, resourcequota) (1,
-            max without (instance, job, type) (
+            0 < max without (instance, job, type) (
               kube_resourcequota{job="kube-state-metrics", type="hard"}
-            ) > 0
+            )
           )
           == 1
         for: 15m
@@ -439,18 +439,18 @@ groups:
           description: Namespace {{ $labels.namespace }} is using {{ $value | humanizePercentage }} of its {{ $labels.resource }} quota.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubequotaexceeded
           summary: Namespace quota has exceeded the limits.
-        expr: |
-          topk by (cluster, namespace, resource, resourcequota) (1,
+        expr: |-
+          1 < topk by (cluster, namespace, resource, resourcequota) (1,
             max without (instance, job, type) (
               kube_resourcequota{job="kube-state-metrics", type="used"}
             )
           )
           / on (cluster, namespace, resource, resourcequota) group_left()
           topk by (cluster, namespace, resource, resourcequota) (1,
-            max without (instance, job, type) (
+            0 < max without (instance, job, type) (
               kube_resourcequota{job="kube-state-metrics", type="hard"}
-            ) > 0
-          ) > 1
+            )
+          )
         for: 15m
         labels:
           owner: prometheus
@@ -460,7 +460,7 @@ groups:
           description: "{{ $value | humanizePercentage }} throttling of CPU in namespace {{ $labels.namespace }} for container {{ $labels.container }} in pod {{ $labels.pod }}."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-cputhrottlinghigh
           summary: Processes experience elevated CPU throttling.
-        expr: |
+        expr: |-
           sum without (id, metrics_path, name, image, endpoint, job, node) (
             topk by (cluster, namespace, pod, container, instance) (1,
               increase(
@@ -489,14 +489,14 @@ groups:
           description: The PersistentVolume claimed by {{ $labels.persistentvolumeclaim }} in Namespace {{ $labels.namespace }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} is only {{ $value | humanizePercentage }} free.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumefillingup
           summary: PersistentVolume is filling up.
-        expr: |
-          (
+        expr: |-
+          0.03 > (
             kubelet_volume_stats_available_bytes{job="kubelet"}
               /
             kubelet_volume_stats_capacity_bytes{job="kubelet"}
-          ) < 0.03
+          )
           and
-          kubelet_volume_stats_used_bytes{job="kubelet"} > 0
+          0 < kubelet_volume_stats_used_bytes{job="kubelet"}
           unless on(cluster, namespace, persistentvolumeclaim)
           kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
           unless on(cluster, namespace, persistentvolumeclaim)
@@ -510,16 +510,16 @@ groups:
           description: Based on recent sampling, the PersistentVolume claimed by {{ $labels.persistentvolumeclaim }} in Namespace {{ $labels.namespace }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} is expected to fill up within four days. Currently {{ $value | humanizePercentage }} is available.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumefillingup
           summary: PersistentVolume is filling up.
-        expr: |
-          (
+        expr: |-
+          0.15 > (
             kubelet_volume_stats_available_bytes{job="kubelet"}
               /
             kubelet_volume_stats_capacity_bytes{job="kubelet"}
-          ) < 0.15
+          )
           and
-          kubelet_volume_stats_used_bytes{job="kubelet"} > 0
+          0 < kubelet_volume_stats_used_bytes{job="kubelet"}
           and
-          predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 24 * 3600) < 0
+          0 > predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 24 * 3600)
           unless on(cluster, namespace, persistentvolumeclaim)
           kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
           unless on(cluster, namespace, persistentvolumeclaim)
@@ -533,14 +533,14 @@ groups:
           description: The PersistentVolume claimed by {{ $labels.persistentvolumeclaim }} in Namespace {{ $labels.namespace }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} only has {{ $value | humanizePercentage }} free inodes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumeinodesfillingup
           summary: PersistentVolumeInodes are filling up.
-        expr: |
-          (
+        expr: |-
+          0.03 > (
             kubelet_volume_stats_inodes_free{job="kubelet"}
               /
             kubelet_volume_stats_inodes{job="kubelet"}
-          ) < 0.03
+          )
           and
-          kubelet_volume_stats_inodes_used{job="kubelet"} > 0
+          0 < kubelet_volume_stats_inodes_used{job="kubelet"}
           unless on(cluster, namespace, persistentvolumeclaim)
           kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
           unless on(cluster, namespace, persistentvolumeclaim)
@@ -554,16 +554,16 @@ groups:
           description: Based on recent sampling, the PersistentVolume claimed by {{ $labels.persistentvolumeclaim }} in Namespace {{ $labels.namespace }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} is expected to run out of inodes within four days. Currently {{ $value | humanizePercentage }} of its inodes are free.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumeinodesfillingup
           summary: PersistentVolumeInodes are filling up.
-        expr: |
-          (
+        expr: |-
+          0.15 > (
             kubelet_volume_stats_inodes_free{job="kubelet"}
               /
             kubelet_volume_stats_inodes{job="kubelet"}
-          ) < 0.15
+          )
           and
-          kubelet_volume_stats_inodes_used{job="kubelet"} > 0
+          0 < kubelet_volume_stats_inodes_used{job="kubelet"}
           and
-          predict_linear(kubelet_volume_stats_inodes_free{job="kubelet"}[6h], 4 * 24 * 3600) < 0
+          0 > predict_linear(kubelet_volume_stats_inodes_free{job="kubelet"}[6h], 4 * 24 * 3600)
           unless on(cluster, namespace, persistentvolumeclaim)
           kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
           unless on(cluster, namespace, persistentvolumeclaim)
@@ -577,8 +577,8 @@ groups:
           description: The persistent volume {{ $labels.persistentvolume }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} has status {{ $labels.phase }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumeerrors
           summary: PersistentVolume is having issues with provisioning.
-        expr: |
-          kube_persistentvolume_status_phase{phase=~"Failed|Pending",job="kube-state-metrics"} > 0
+        expr: |-
+          0 < kube_persistentvolume_status_phase{phase=~"Failed|Pending",job="kube-state-metrics"}
         for: 5m
         labels:
           owner: prometheus
@@ -591,8 +591,8 @@ groups:
           description: There are {{ $value }} different semantic versions of Kubernetes components running.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeversionmismatch
           summary: Different semantic versions of Kubernetes components running.
-        expr: |
-          count by (cluster) (count by (git_version, cluster) (label_replace(kubernetes_build_info{job!~"kube-dns|coredns"},"git_version","$1","git_version","(v[0-9]*.[0-9]*).*"))) > 1
+        expr: |-
+          1 < count by (cluster) (count by (git_version, cluster) (label_replace(kubernetes_build_info{job!~"kube-dns|coredns"},"git_version","$1","git_version","(v[0-9]*.[0-9]*).*")))
         for: 15m
         labels:
           owner: prometheus
@@ -602,11 +602,11 @@ groups:
           description: Kubernetes API server client '{{ $labels.job }}/{{ $labels.instance }}' is experiencing {{ $value | humanizePercentage }} errors.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeclienterrors
           summary: Kubernetes API server client is experiencing errors.
-        expr: |
-          (sum(rate(rest_client_requests_total{job="kube-apiserver",code=~"5.."}[5m])) by (cluster, instance, job, namespace)
+        expr: |-
+          0.01
+          < (sum(rate(rest_client_requests_total{job="kube-apiserver",code=~"5.."}[5m])) by (cluster, instance, job, namespace)
             /
           sum(rate(rest_client_requests_total{job="kube-apiserver"}[5m])) by (cluster, instance, job, namespace))
-          > 0.01
         for: 15m
         labels:
           owner: prometheus
@@ -619,7 +619,7 @@ groups:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
           summary: The Kube API server is burning too much error budget.
-        expr: |
+        expr: |-
           sum by(cluster) (apiserver_request:burnrate1h) > (14.40 * 0.01000)
           and on(cluster)
           sum by(cluster) (apiserver_request:burnrate5m) > (14.40 * 0.01000)
@@ -634,7 +634,7 @@ groups:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
           summary: The Kube API server is burning too much error budget.
-        expr: |
+        expr: |-
           sum by(cluster) (apiserver_request:burnrate6h) > (6.00 * 0.01000)
           and on(cluster)
           sum by(cluster) (apiserver_request:burnrate30m) > (6.00 * 0.01000)
@@ -649,7 +649,7 @@ groups:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
           summary: The Kube API server is burning too much error budget.
-        expr: |
+        expr: |-
           sum by(cluster) (apiserver_request:burnrate1d) > (3.00 * 0.01000)
           and on(cluster)
           sum by(cluster) (apiserver_request:burnrate2h) > (3.00 * 0.01000)
@@ -664,7 +664,7 @@ groups:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
           summary: The Kube API server is burning too much error budget.
-        expr: |
+        expr: |-
           sum by(cluster) (apiserver_request:burnrate3d) > (1.00 * 0.01000)
           and on(cluster)
           sum by(cluster) (apiserver_request:burnrate6h) > (1.00 * 0.01000)
@@ -682,10 +682,10 @@ groups:
           description: A client certificate used to authenticate to kubernetes apiserver is expiring in less than 7.0 days.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeclientcertificateexpiration
           summary: Client certificate is about to expire.
-        expr: |
-          histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m]))) < 604800
+        expr: |-
+          604800 > histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m])))
           and
-          on(job, cluster, instance) apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"} > 0
+          on(job, cluster, instance) 0 < apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"}
         for: 5m
         labels:
           owner: prometheus
@@ -695,10 +695,10 @@ groups:
           description: A client certificate used to authenticate to kubernetes apiserver is expiring in less than 24.0 hours.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeclientcertificateexpiration
           summary: Client certificate is about to expire.
-        expr: |
-          histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m]))) < 86400
+        expr: |-
+          86400 > histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m])))
           and
-          on(job, cluster, instance) apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"} > 0
+          on(job, cluster, instance) 0 < apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"}
         for: 5m
         labels:
           owner: prometheus
@@ -708,8 +708,8 @@ groups:
           description: Kubernetes aggregated API {{ $labels.instance }}/{{ $labels.name }} has reported {{ $labels.reason }} errors.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeaggregatedapierrors
           summary: Kubernetes aggregated API has reported errors.
-        expr: |
-          sum by(cluster, instance, name, reason)(increase(aggregator_unavailable_apiservice_total{job="kube-apiserver"}[1m])) > 0
+        expr: |-
+          0 < sum by(cluster, instance, name, reason)(increase(aggregator_unavailable_apiservice_total{job="kube-apiserver"}[1m]))
         for: 10m
         labels:
           owner: prometheus
@@ -719,8 +719,8 @@ groups:
           description: Kubernetes aggregated API {{ $labels.name }}/{{ $labels.namespace }} has been only {{ $value | humanize }}% available over the last 10m.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeaggregatedapidown
           summary: Kubernetes aggregated API is down.
-        expr: |
-          (1 - max by(name, namespace, cluster)(avg_over_time(aggregator_unavailable_apiservice{job="kube-apiserver"}[10m]))) * 100 < 85
+        expr: |-
+          85 > (1 - max by(name, namespace, cluster)(avg_over_time(aggregator_unavailable_apiservice{job="kube-apiserver"}[10m]))) * 100
         for: 5m
         labels:
           owner: prometheus
@@ -730,7 +730,7 @@ groups:
           description: KubeAPI has disappeared from Prometheus target discovery.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapidown
           summary: Target disappeared from Prometheus target discovery.
-        expr: |
+        expr: |-
           absent(up{job="kube-apiserver"})
         for: 15m
         labels:
@@ -741,7 +741,7 @@ groups:
           description: A KubeAPI instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapiinstanceunreachable
           summary: KubeAPI instance is unreachable.
-        expr: |
+        expr: |-
           up{job="kube-apiserver"} == 0
         for: 15m
         labels:
@@ -752,8 +752,8 @@ groups:
           description: The kubernetes apiserver has terminated {{ $value | humanizePercentage }} of its incoming requests.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapiterminatedrequests
           summary: The kubernetes apiserver has terminated {{ $value | humanizePercentage }} of its incoming requests.
-        expr: |
-          sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) / ( sum by(cluster) (rate(apiserver_request_total{job="kube-apiserver"}[10m])) + sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) ) > 0.20
+        expr: |-
+          0.20 < sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) / ( sum by(cluster) (rate(apiserver_request_total{job="kube-apiserver"}[10m])) + sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) )
         for: 5m
         labels:
           owner: prometheus
@@ -766,7 +766,7 @@ groups:
           description: "{{ $labels.node }} has been unready for more than 15 minutes."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodenotready
           summary: Node is not ready.
-        expr: |
+        expr: |-
           kube_node_status_condition{job="kube-state-metrics",condition="Ready",status="true"} == 0
           and on (cluster, node)
           kube_node_spec_unschedulable{job="kube-state-metrics"} == 0
@@ -779,7 +779,7 @@ groups:
           description: "{{ $labels.node }} has active Condition {{ $labels.condition }}. This is caused by resource usage exceeding eviction thresholds."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodepressure
           summary: Node has as active Condition.
-        expr: |
+        expr: |-
           kube_node_status_condition{job="kube-state-metrics",condition=~"(MemoryPressure|DiskPressure|PIDPressure)",status="true"} == 1
           and on (cluster, node)
           kube_node_spec_unschedulable{job="kube-state-metrics"} == 0
@@ -792,7 +792,7 @@ groups:
           description: "{{ $labels.node }} is unreachable and some workloads may be rescheduled."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodeunreachable
           summary: Node is unreachable.
-        expr: |
+        expr: |-
           (kube_node_spec_taint{job="kube-state-metrics",key="node.kubernetes.io/unreachable",effect="NoSchedule"} unless ignoring(key,value) kube_node_spec_taint{job="kube-state-metrics",key=~"ToBeDeletedByClusterAutoscaler|cloud.google.com/impending-node-termination|aws-node-termination-handler/spot-itn"}) == 1
         for: 15m
         labels:
@@ -803,10 +803,10 @@ groups:
           description: Kubelet '{{ $labels.node }}' is running at {{ $value | humanizePercentage }} of its Pod capacity.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubelettoomanypods
           summary: Kubelet is running at capacity.
-        expr: |
-          (
+        expr: |-
+          0.95 < (
             max by (cluster, instance) (
-              kubelet_running_pods{job="kubelet"} > 1
+              1 < kubelet_running_pods{job="kubelet"}
             )
             * on (cluster, instance) group_left(node)
             max by (cluster, instance, node) (
@@ -816,7 +816,7 @@ groups:
           / on (cluster, node) group_left()
           max by (cluster, node) (
             kube_node_status_capacity{job="kube-state-metrics", resource="pods"} != 1
-          ) > 0.95
+          )
         for: 15m
         labels:
           owner: prometheus
@@ -826,8 +826,8 @@ groups:
           description: The readiness status of node {{ $labels.node }} has changed {{ $value }} times in the last 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodereadinessflapping
           summary: Node readiness status is flapping.
-        expr: |
-          sum(changes(kube_node_status_condition{job="kube-state-metrics",status="true",condition="Ready"}[15m])) by (cluster, node) > 2
+        expr: |-
+          2 < sum(changes(kube_node_status_condition{job="kube-state-metrics",status="true",condition="Ready"}[15m])) by (cluster, node)
           and on (cluster, node)
           kube_node_spec_unschedulable{job="kube-state-metrics"} == 0
         for: 15m
@@ -839,13 +839,13 @@ groups:
           description: Node {{ $labels.node }} is evicting Pods due to {{ $labels.eviction_signal }}.  Eviction occurs when eviction thresholds are crossed, typically caused by Pods exceeding RAM/ephemeral-storage limits.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodeeviction
           summary: Node is evicting pods.
-        expr: |
-          sum(rate(kubelet_evictions{job="kubelet"}[15m])) by(cluster, eviction_signal, instance)
+        expr: |-
+          0
+          < sum(rate(kubelet_evictions{job="kubelet"}[15m])) by(cluster, eviction_signal, instance)
           * on (cluster, instance) group_left(node)
           max by (cluster, instance, node) (
             kubelet_node_name{job="kubelet"}
           )
-          > 0
         for: 0s
         labels:
           owner: prometheus
@@ -855,8 +855,8 @@ groups:
           description: The Kubelet Pod Lifecycle Event Generator has a 99th percentile duration of {{ $value }} seconds on node {{ $labels.node }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletplegdurationhigh
           summary: Kubelet Pod Lifecycle Event Generator is taking too long to relist.
-        expr: |
-          node_quantile:kubelet_pleg_relist_duration_seconds:histogram_quantile{quantile="0.99"} >= 10
+        expr: |-
+          10 <= node_quantile:kubelet_pleg_relist_duration_seconds:histogram_quantile{quantile="0.99"}
         for: 5m
         labels:
           owner: prometheus
@@ -866,8 +866,9 @@ groups:
           description: Kubelet Pod startup 99th percentile latency is {{ $value }} seconds on node {{ $labels.node }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletpodstartuplatencyhigh
           summary: Kubelet Pod startup latency is too high.
-        expr: |
-          histogram_quantile(0.99,
+        expr: |-
+          60
+          < histogram_quantile(0.99,
             sum by (cluster, instance, le) (
               topk by (cluster, instance, le, operation_type) (1,
                 rate(kubelet_pod_worker_duration_seconds_bucket{job="kubelet"}[5m])
@@ -878,7 +879,6 @@ groups:
           topk by (cluster, instance, node) (1,
             kubelet_node_name{job="kubelet"}
           )
-          > 60
         for: 15m
         labels:
           owner: prometheus
@@ -888,8 +888,8 @@ groups:
           description: Client certificate for Kubelet on node {{ $labels.node }} expires in {{ $value | humanizeDuration }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletclientcertificateexpiration
           summary: Kubelet client certificate is about to expire.
-        expr: |
-          kubelet_certificate_manager_client_ttl_seconds < 604800
+        expr: |-
+          604800 > kubelet_certificate_manager_client_ttl_seconds
         labels:
           owner: prometheus
           severity: warning
@@ -898,8 +898,8 @@ groups:
           description: Client certificate for Kubelet on node {{ $labels.node }} expires in {{ $value | humanizeDuration }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletclientcertificateexpiration
           summary: Kubelet client certificate is about to expire.
-        expr: |
-          kubelet_certificate_manager_client_ttl_seconds < 86400
+        expr: |-
+          86400 > kubelet_certificate_manager_client_ttl_seconds
         labels:
           owner: prometheus
           severity: critical
@@ -908,8 +908,8 @@ groups:
           description: Server certificate for Kubelet on node {{ $labels.node }} expires in {{ $value | humanizeDuration }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletservercertificateexpiration
           summary: Kubelet server certificate is about to expire.
-        expr: |
-          kubelet_certificate_manager_server_ttl_seconds < 604800
+        expr: |-
+          604800 > kubelet_certificate_manager_server_ttl_seconds
         labels:
           owner: prometheus
           severity: warning
@@ -918,8 +918,8 @@ groups:
           description: Server certificate for Kubelet on node {{ $labels.node }} expires in {{ $value | humanizeDuration }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletservercertificateexpiration
           summary: Kubelet server certificate is about to expire.
-        expr: |
-          kubelet_certificate_manager_server_ttl_seconds < 86400
+        expr: |-
+          86400 > kubelet_certificate_manager_server_ttl_seconds
         labels:
           owner: prometheus
           severity: critical
@@ -928,8 +928,8 @@ groups:
           description: Kubelet on node {{ $labels.node }} has failed to renew its client certificate ({{ $value | humanize }} errors in the last 5 minutes).
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletclientcertificaterenewalerrors
           summary: Kubelet has failed to renew its client certificate.
-        expr: |
-          increase(kubelet_certificate_manager_client_expiration_renew_errors[5m]) > 0
+        expr: |-
+          0 < increase(kubelet_certificate_manager_client_expiration_renew_errors[5m])
         for: 15m
         labels:
           owner: prometheus
@@ -939,8 +939,8 @@ groups:
           description: Kubelet on node {{ $labels.node }} has failed to renew its server certificate ({{ $value | humanize }} errors in the last 5 minutes).
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletservercertificaterenewalerrors
           summary: Kubelet has failed to renew its server certificate.
-        expr: |
-          increase(kubelet_server_expiration_renew_errors[5m]) > 0
+        expr: |-
+          0 < increase(kubelet_server_expiration_renew_errors[5m])
         for: 15m
         labels:
           owner: prometheus
@@ -950,7 +950,7 @@ groups:
           description: A Kubelet instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletinstanceunreachable
           summary: Kubelet instance is unreachable.
-        expr: |
+        expr: |-
           up{job="kubelet"} == 0
         for: 15m
         labels:
@@ -961,7 +961,7 @@ groups:
           description: Kubelet has disappeared from Prometheus target discovery.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletdown
           summary: Target disappeared from Prometheus target discovery.
-        expr: |
+        expr: |-
           count by (cluster) (kube_node_info{job="kube-state-metrics"})
           unless on (cluster)
           count by (cluster) (up{job="kubelet"} == 1)
@@ -977,7 +977,7 @@ groups:
           description: KubeScheduler has disappeared from Prometheus target discovery.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeschedulerdown
           summary: Target disappeared from Prometheus target discovery.
-        expr: |
+        expr: |-
           absent(up{job="kube-scheduler"})
         for: 15m
         labels:
@@ -988,7 +988,7 @@ groups:
           description: A KubeScheduler instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeschedulerinstanceunreachable
           summary: KubeScheduler instance is unreachable.
-        expr: |
+        expr: |-
           up{job="kube-scheduler"} == 0
         for: 15m
         labels:
@@ -1002,7 +1002,7 @@ groups:
           description: KubeControllerManager has disappeared from Prometheus target discovery.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubecontrollermanagerdown
           summary: Target disappeared from Prometheus target discovery.
-        expr: |
+        expr: |-
           absent(up{job="kube-controller-manager"})
         for: 15m
         labels:
@@ -1013,7 +1013,7 @@ groups:
           description: A KubeControllerManager instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubecontrollermanagerinstanceunreachable
           summary: KubeControllerManager instance is unreachable.
-        expr: |
+        expr: |-
           up{job="kube-controller-manager"} == 0
         for: 15m
         labels:
@@ -1027,7 +1027,7 @@ groups:
           description: KubeProxy has disappeared from Prometheus target discovery.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeproxydown
           summary: Target disappeared from Prometheus target discovery.
-        expr: |
+        expr: |-
           absent(up{job="kube-proxy"})
         for: 15m
         labels:
@@ -1038,7 +1038,7 @@ groups:
           description: A KubeProxy instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeproxyinstanceunreachable
           summary: KubeProxy instance is unreachable.
-        expr: |
+        expr: |-
           up{job="kube-proxy"} == 0
         for: 15m
         labels:

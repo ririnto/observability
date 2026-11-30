@@ -60,7 +60,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Apache workers load is too high.
-              description: |
+              description: |-
                 Apache workers in busy state approach the max workers count 80% workers busy on apache:9117.
                 The current value is 90%.
       - eval_time: 16m
@@ -97,7 +97,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Apache response time is too high.
-              description: |
+              description: |-
                 Apache average response time is above the threshold of 5000 ms on apache:9117.
                 The current value is 6000 ms.
       - eval_time: 21m

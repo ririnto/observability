@@ -37,7 +37,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: High request latency between pods can indicate that there are performance issues within the k8s environment.
-              description: |
+              description: |-
                 Requests from Istio service client to service backend on cluster test has an average latency of 5000ms, which is above the threshold of 4000.
       - eval_time: 6m
         alertname: IstioHighHTTPRequestErrorsCritical
@@ -47,7 +47,7 @@ tests:
               severity: critical
             exp_annotations:
               summary: There are a high number of HTTP request errors in the Istio system.
-              description: |
+              description: |-
                 HTTP requests from Istio service client to service backend on cluster test have an error rate above 10%, which is above the threshold of 5%.
       - eval_time: 6m
         alertname: IstioHighGRPCRequestErrorsCritical
@@ -55,7 +55,7 @@ tests:
           - exp_labels: *trafficCritical
             exp_annotations:
               summary: There are a high number of GRPC request errors in the Istio system.
-              description: |
+              description: |-
                 GRPC requests from Istio service client to service backend on cluster test have an error rate above 20%, which is above the threshold of 5%.
       - eval_time: 13m
         alertname: IstioHighRequestLatencyWarning
@@ -101,7 +101,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: High request latency between pods can indicate that there are performance issues within the k8s environment.
-              description: |
+              description: |-
                 Requests from Istio service client to service backend on cluster test has an average latency of 5000ms, which is above the threshold of 4000.
       - eval_time: 6m
         alertname: IstioHighHTTPRequestErrorsCritical
@@ -111,7 +111,7 @@ tests:
               severity: critical
             exp_annotations:
               summary: There are a high number of HTTP request errors in the Istio system.
-              description: |
+              description: |-
                 HTTP requests from Istio service client to service backend on cluster test have an error rate above 100%, which is above the threshold of 5%.
       - eval_time: 6m
         alertname: IstioHighGRPCRequestErrorsCritical
@@ -119,7 +119,7 @@ tests:
           - exp_labels: *namespacedTrafficCritical
             exp_annotations:
               summary: There are a high number of GRPC request errors in the Istio system.
-              description: |
+              description: |-
                 GRPC requests from Istio service client to service backend on cluster test have an error rate above 100%, which is above the threshold of 5%.
   - name: healthy high-volume traffic in another destination namespace does not mask traffic alerts
     input_series:
@@ -173,7 +173,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: Istio Galley is reporting failures for a number of configurations.
-              description: |
+              description: |-
                 istiod-1 on cluster test has had 4 Galley validation failures, which is above the thresold of 0.
       - eval_time: 2m
         alertname: IstioXDSConfigRejectionsWarning
@@ -181,7 +181,7 @@ tests:
           - exp_labels: *istiodWarning
             exp_annotations:
               summary: Istio Pilot is seeing a number of xDS rejections from envoy proxies.
-              description: |
+              description: |-
                 istiod-1 on cluster test has had 8 xDS rejections from envoy proxies, which is above the threshold of 0.
       - eval_time: 9m
         alertname: IstioGalleyValidationFailuresWarning
@@ -214,8 +214,9 @@ tests:
               <<: *istiod
               severity: critical
             exp_annotations:
-              summary: &listenerConflictSummary Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.
-              description: |
+              <<: &listenerConflictSummary
+                summary: Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.
+              description: |-
                 istiod-1 on cluster test reports 5 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
           - exp_labels:
               job: integrations/istio
@@ -224,8 +225,8 @@ tests:
               owner: prometheus
               severity: critical
             exp_annotations:
-              summary: *listenerConflictSummary
-              description: |
+              <<: *listenerConflictSummary
+              description: |-
                 istiod-1 on cluster other reports 10 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
           - exp_labels:
               job: integrations/istio
@@ -234,8 +235,8 @@ tests:
               owner: prometheus
               severity: critical
             exp_annotations:
-              summary: *listenerConflictSummary
-              description: |
+              <<: *listenerConflictSummary
+              description: |-
                 istiod-2 on cluster test reports 7 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
       - eval_time: 6m
         alertname: IstioListenerConfigConflictsCritical

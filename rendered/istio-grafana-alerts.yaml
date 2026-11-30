@@ -6,17 +6,17 @@ groups:
     orgId: 1
     rules:
       - annotations:
-          description: |
+          description: |-
             Requests from Istio service {{$labels.source_canonical_service}} to service {{$labels.destination_canonical_service}} on cluster {{$labels.cluster}} has an average latency of {{ printf "%.0f" $values.A.Value }}ms, which is above the threshold of 4000.
           summary: High request latency between pods can indicate that there are performance issues within the k8s environment.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]))
+              expr: |-
+                4000 < sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]))
                 /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])), 1) > 4000
+                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])), 1)
               instant: true
               range: false
               refId: A
@@ -44,15 +44,15 @@ groups:
         title: IstioHighRequestLatencyWarning
         uid: obs-f546e915ea3971bd7cfdf24d4dcaf3fe
       - annotations:
-          description: |
+          description: |-
             {{$labels.pod}} on cluster {{$labels.cluster}} has had {{ printf "%.0f" $values.A.Value }} Galley validation failures, which is above the thresold of 0.
           summary: Istio Galley is reporting failures for a number of configurations.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by (job, cluster, pod) (increase(galley_validation_failed{pod=~"istiod.*", job="integrations/istio"}[5m])) > 0
+              expr: |-
+                0 < sum by (job, cluster, pod) (increase(galley_validation_failed{pod=~"istiod.*", job="integrations/istio"}[5m]))
               instant: true
               range: false
               refId: A
@@ -80,17 +80,17 @@ groups:
         title: IstioGalleyValidationFailuresWarning
         uid: obs-dc17df0e27635b7eece50a71a0241077
       - annotations:
-          description: |
+          description: |-
             {{$labels.pod}} on cluster {{$labels.cluster}} reports {{ printf "%.0f" $values.A.Value }} inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
           summary: Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by (job, cluster, pod) (
+              expr: |-
+                0 < sum by (job, cluster, pod) (
                   {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
-                ) > 0
+                )
               instant: true
               range: false
               refId: A
@@ -118,15 +118,15 @@ groups:
         title: IstioListenerConfigConflictsCritical
         uid: obs-ceb4c17c47cedf4682d01f1fe98b5fed
       - annotations:
-          description: |
+          description: |-
             {{$labels.pod}} on cluster {{$labels.cluster}} has had {{ printf "%.0f" $values.A.Value }} xDS rejections from envoy proxies, which is above the threshold of 0.
           summary: Istio Pilot is seeing a number of xDS rejections from envoy proxies.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by (job, cluster, pod) (increase(pilot_total_xds_rejects{pod=~"istiod.*", job="integrations/istio"}[5m])) > 0
+              expr: |-
+                0 < sum by (job, cluster, pod) (increase(pilot_total_xds_rejects{pod=~"istiod.*", job="integrations/istio"}[5m]))
               instant: true
               range: false
               refId: A
@@ -154,17 +154,17 @@ groups:
         title: IstioXDSConfigRejectionsWarning
         uid: obs-555838ea10ac9258f336e08311d88c83
       - annotations:
-          description: |
+          description: |-
             HTTP requests from Istio service {{$labels.source_canonical_service}} to service {{$labels.destination_canonical_service}} on cluster {{$labels.cluster}} have an error rate above {{ printf "%.0f" $values.A.Value }}%, which is above the threshold of 5%.
           summary: There are a high number of HTTP request errors in the Istio system.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                100 * sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol="http", response_code=~"[45].+", job="integrations/istio"}[5m]))
+              expr: |-
+                5 < 100 * sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol="http", response_code=~"[45].+", job="integrations/istio"}[5m]))
                 /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol="http", job="integrations/istio"}[5m])), 1) > 5
+                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol="http", job="integrations/istio"}[5m])), 1)
               instant: true
               range: false
               refId: A
@@ -192,17 +192,17 @@ groups:
         title: IstioHighHTTPRequestErrorsCritical
         uid: obs-fa4a40f6fe4f3467493495e9fae34bb3
       - annotations:
-          description: |
+          description: |-
             GRPC requests from Istio service {{$labels.source_canonical_service}} to service {{$labels.destination_canonical_service}} on cluster {{$labels.cluster}} have an error rate above {{ printf "%.0f" $values.A.Value }}%, which is above the threshold of 5%.
           summary: There are a high number of GRPC request errors in the Istio system.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                100 * sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[1-9]\\d*", job="integrations/istio"}[5m]))
+              expr: |-
+                5 < 100 * sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[1-9]\\d*", job="integrations/istio"}[5m]))
                 /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[0-9]\\d*", job="integrations/istio"}[5m])), 1) > 5
+                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", grpc_response_status=~"[0-9]\\d*", job="integrations/istio"}[5m])), 1)
               instant: true
               range: false
               refId: A
@@ -236,7 +236,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 up{job="integrations/istio"} == 0
               instant: true
               range: false

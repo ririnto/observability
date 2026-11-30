@@ -163,7 +163,7 @@ groups:
               to: 0
           - datasourceUid: __expr__
             model:
-              expression: $A > 0
+              expression: 0 < $A
               refId: B
               type: math
             refId: B

@@ -356,7 +356,7 @@ tests:
               severity: info
             exp_annotations:
               summary: High CPU usage.
-              description: |
+              description: |-
                 CPU usage at fixture has been above 90% for the last 15 minutes, is currently at 95.00%.
       - eval_time: 18m
         alertname: NodeCPUHighUsage
@@ -378,7 +378,7 @@ tests:
           - exp_labels: *hostWarning
             exp_annotations:
               summary: System saturated, load per core is very high.
-              description: |
+              description: |-
                 System load per core at fixture has been above 2 for the last 15 minutes, is currently at 3.00.
                 This might indicate this instance resources saturation and can cause it becoming unresponsive.
       - eval_time: 16m
@@ -403,7 +403,7 @@ tests:
           - exp_labels: *hostWarning
             exp_annotations:
               summary: Memory major page faults are occurring at very high rate.
-              description: |
+              description: |-
                 Memory major pages are occurring at very high rate at fixture, 500 major page faults per second for the last 15 minutes, is currently at 600.00.
                 Please check that there is enough memory available at this instance.
       - eval_time: 25m
@@ -424,7 +424,7 @@ tests:
           - exp_labels: *hostWarning
             exp_annotations:
               summary: Host is running out of memory.
-              description: |
+              description: |-
                 Memory is filling up at fixture, has been above 90% for the last 15 minutes, is currently at 93.00%.
       - eval_time: 16m
         alertname: NodeMemoryHighUtilization
@@ -447,7 +447,7 @@ tests:
               device: sda
             exp_annotations:
               summary: Disk IO queue is high.
-              description: |
+              description: |-
                 Disk IO queue (aqu-sq) is high on sda at fixture, has been above 10 for the last 30 minutes, is currently at 12.00.
                 This symptom might indicate disk saturation.
       - eval_time: 40m

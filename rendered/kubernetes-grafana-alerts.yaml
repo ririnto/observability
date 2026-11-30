@@ -13,8 +13,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", job="kube-state-metrics"}[5m]) >= 1
+              expr: |-
+                1 <= max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", job="kube-state-metrics"}[5m])
               instant: true
               range: false
               refId: A
@@ -49,8 +49,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by (namespace, pod, job, cluster) (
+              expr: |-
+                0 < sum by (namespace, pod, job, cluster) (
                   max by(namespace, pod, job, cluster) (
                     kube_pod_status_phase{job="kube-state-metrics", phase=~"Pending|Unknown"}
                     or
@@ -62,7 +62,7 @@ groups:
                   ) * on(namespace, pod, cluster) group_left() topk by(namespace, pod, cluster) (
                     1, max by(namespace, pod, owner_kind, cluster) (kube_pod_owner{owner_kind!="Job"})
                   )
-                ) > 0
+                )
                 unless on(namespace, pod, cluster)
                 kube_pod_status_reason{job="kube-state-metrics", reason="SchedulingGated"} == 1
               instant: true
@@ -99,7 +99,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 kube_deployment_status_observed_generation{job="kube-state-metrics"}
                   !=
                 kube_deployment_metadata_generation{job="kube-state-metrics"}
@@ -137,7 +137,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   kube_deployment_spec_replicas{job="kube-state-metrics"}
                     >
@@ -181,7 +181,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 kube_deployment_status_condition{condition="Progressing", status="false",job="kube-state-metrics"}
                 != 0
               instant: true
@@ -218,7 +218,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   kube_statefulset_status_replicas_ready{job="kube-state-metrics"}
                     !=
@@ -262,7 +262,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 kube_statefulset_status_observed_generation{job="kube-state-metrics"}
                   !=
                 kube_statefulset_metadata_generation{job="kube-state-metrics"}
@@ -300,7 +300,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   max by(namespace, statefulset, job, cluster) (
                     kube_statefulset_status_current_revision{job="kube-state-metrics"}
@@ -352,7 +352,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   (
                     kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"}
@@ -410,8 +410,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kube_pod_container_status_waiting_reason{reason!="CrashLoopBackOff", job="kube-state-metrics"} > 0
+              expr: |-
+                0 < kube_pod_container_status_waiting_reason{reason!="CrashLoopBackOff", job="kube-state-metrics"}
               instant: true
               range: false
               refId: A
@@ -446,10 +446,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"}
+              expr: |-
+                0 < kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"}
                   -
-                kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"} > 0
+                kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"}
               instant: true
               range: false
               refId: A
@@ -484,8 +484,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kube_daemonset_status_number_misscheduled{job="kube-state-metrics"} > 0
+              expr: |-
+                0 < kube_daemonset_status_number_misscheduled{job="kube-state-metrics"}
               instant: true
               range: false
               refId: A
@@ -520,10 +520,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                time() - max by(namespace, job_name, cluster) (kube_job_status_start_time{job="kube-state-metrics"}
+              expr: |-
+                43200 < time() - max by(namespace, job_name, cluster) (kube_job_status_start_time{job="kube-state-metrics"}
                   and
-                kube_job_status_active{job="kube-state-metrics"} > 0) > 43200
+                0 < kube_job_status_active{job="kube-state-metrics"})
               instant: true
               range: false
               refId: A
@@ -558,8 +558,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kube_job_failed{job="kube-state-metrics"}  > 0
+              expr: |-
+                0  < kube_job_failed{job="kube-state-metrics"}
               instant: true
               range: false
               refId: A
@@ -594,7 +594,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (kube_horizontalpodautoscaler_status_desired_replicas{job="kube-state-metrics"}
                   !=
                 kube_horizontalpodautoscaler_status_current_replicas{job="kube-state-metrics"})
@@ -642,7 +642,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   kube_horizontalpodautoscaler_status_current_replicas{job="kube-state-metrics"}
                     ==
@@ -687,13 +687,13 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (
+              expr: |-
+                0
+                < (
                   kube_poddisruptionbudget_status_desired_healthy{job="kube-state-metrics"}
                   -
                   kube_poddisruptionbudget_status_current_healthy{job="kube-state-metrics"}
                 )
-                > 0
               instant: true
               range: false
               refId: A
@@ -733,27 +733,27 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   (
-                    sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
+                    0 < sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
                     -
-                    sum(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"}) > 0
+                    sum(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"})
                   )
                   and
-                  count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"})) < 3
+                  3 > count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"}))
                 )
                 or
                 (
-                  sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
+                  0 < sum(namespace_cpu:kube_pod_container_resource_requests:sum{})
                   -
                   (
-                    (
+                    0 < (
                       sum(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"})
                       -
                       max(kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"})
-                    ) > 0
-                  ) > 0
+                    )
+                  )
                 )
               instant: true
               range: false
@@ -789,27 +789,27 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
                   (
-                    sum(namespace_memory:kube_pod_container_resource_requests:sum{})
+                    0 < sum(namespace_memory:kube_pod_container_resource_requests:sum{})
                     -
-                    sum(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"}) > 0
+                    sum(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"})
                   )
                   and
-                  count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"})) < 3
+                  3 > count(max by (node) (kube_node_role{job="kube-state-metrics", role="control-plane"}))
                 )
                 or
                 (
-                  sum(namespace_memory:kube_pod_container_resource_requests:sum{})
+                  0 < sum(namespace_memory:kube_pod_container_resource_requests:sum{})
                   -
                   (
-                    (
+                    0 < (
                       sum(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"})
                       -
                       max(kube_node_status_allocatable{resource="memory", job="kube-state-metrics"})
-                    ) > 0
-                  ) > 0
+                    )
+                  )
                 )
               instant: true
               range: false
@@ -845,14 +845,14 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum (
+              expr: |-
+                1.5 < sum (
                   min without(resource) (kube_resourcequota{job="kube-state-metrics", type="hard", resource=~"(cpu|requests.cpu)"})
                 )
                 /
                 sum (
                   kube_node_status_allocatable{resource="cpu", job="kube-state-metrics"}
-                ) > 1.5
+                )
               instant: true
               range: false
               refId: A
@@ -887,14 +887,14 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum (
+              expr: |-
+                1.5 < sum (
                   min without(resource) (kube_resourcequota{job="kube-state-metrics", type="hard", resource=~"(memory|requests.memory)"})
                 )
                 /
                 sum (
                   kube_node_status_allocatable{resource="memory", job="kube-state-metrics"}
-                ) > 1.5
+                )
               instant: true
               range: false
               refId: A
@@ -929,19 +929,19 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                topk by (cluster, namespace, resource, resourcequota) (1,
+              expr: |-
+                1 > (0.9
+                < topk by (cluster, namespace, resource, resourcequota) (1,
                   max without (instance, job, type) (
                     kube_resourcequota{job="kube-state-metrics", type="used"}
                   )
                 )
                 / on (cluster, namespace, resource, resourcequota) group_left()
                 topk by (cluster, namespace, resource, resourcequota) (1,
-                  max without (instance, job, type) (
+                  0 < max without (instance, job, type) (
                     kube_resourcequota{job="kube-state-metrics", type="hard"}
-                  ) > 0
-                )
-                > 0.9 < 1
+                  )
+                ))
               instant: true
               range: false
               refId: A
@@ -976,7 +976,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 topk by (cluster, namespace, resource, resourcequota) (1,
                   max without (instance, job, type) (
                     kube_resourcequota{job="kube-state-metrics", type="used"}
@@ -984,9 +984,9 @@ groups:
                 )
                 / on (cluster, namespace, resource, resourcequota) group_left()
                 topk by (cluster, namespace, resource, resourcequota) (1,
-                  max without (instance, job, type) (
+                  0 < max without (instance, job, type) (
                     kube_resourcequota{job="kube-state-metrics", type="hard"}
-                  ) > 0
+                  )
                 )
                 == 1
               instant: true
@@ -1023,18 +1023,18 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                topk by (cluster, namespace, resource, resourcequota) (1,
+              expr: |-
+                1 < topk by (cluster, namespace, resource, resourcequota) (1,
                   max without (instance, job, type) (
                     kube_resourcequota{job="kube-state-metrics", type="used"}
                   )
                 )
                 / on (cluster, namespace, resource, resourcequota) group_left()
                 topk by (cluster, namespace, resource, resourcequota) (1,
-                  max without (instance, job, type) (
+                  0 < max without (instance, job, type) (
                     kube_resourcequota{job="kube-state-metrics", type="hard"}
-                  ) > 0
-                ) > 1
+                  )
+                )
               instant: true
               range: false
               refId: A
@@ -1069,7 +1069,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 sum without (id, metrics_path, name, image, endpoint, job, node) (
                   topk by (cluster, namespace, pod, container, instance) (1,
                     increase(
@@ -1125,14 +1125,14 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (
+              expr: |-
+                0.03 > (
                   kubelet_volume_stats_available_bytes{job="kubelet"}
                     /
                   kubelet_volume_stats_capacity_bytes{job="kubelet"}
-                ) < 0.03
+                )
                 and
-                kubelet_volume_stats_used_bytes{job="kubelet"} > 0
+                0 < kubelet_volume_stats_used_bytes{job="kubelet"}
                 unless on(cluster, namespace, persistentvolumeclaim)
                 kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
                 unless on(cluster, namespace, persistentvolumeclaim)
@@ -1171,16 +1171,16 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (
+              expr: |-
+                0.15 > (
                   kubelet_volume_stats_available_bytes{job="kubelet"}
                     /
                   kubelet_volume_stats_capacity_bytes{job="kubelet"}
-                ) < 0.15
+                )
                 and
-                kubelet_volume_stats_used_bytes{job="kubelet"} > 0
+                0 < kubelet_volume_stats_used_bytes{job="kubelet"}
                 and
-                predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 24 * 3600) < 0
+                0 > predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 24 * 3600)
                 unless on(cluster, namespace, persistentvolumeclaim)
                 kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
                 unless on(cluster, namespace, persistentvolumeclaim)
@@ -1219,14 +1219,14 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (
+              expr: |-
+                0.03 > (
                   kubelet_volume_stats_inodes_free{job="kubelet"}
                     /
                   kubelet_volume_stats_inodes{job="kubelet"}
-                ) < 0.03
+                )
                 and
-                kubelet_volume_stats_inodes_used{job="kubelet"} > 0
+                0 < kubelet_volume_stats_inodes_used{job="kubelet"}
                 unless on(cluster, namespace, persistentvolumeclaim)
                 kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
                 unless on(cluster, namespace, persistentvolumeclaim)
@@ -1265,16 +1265,16 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (
+              expr: |-
+                0.15 > (
                   kubelet_volume_stats_inodes_free{job="kubelet"}
                     /
                   kubelet_volume_stats_inodes{job="kubelet"}
-                ) < 0.15
+                )
                 and
-                kubelet_volume_stats_inodes_used{job="kubelet"} > 0
+                0 < kubelet_volume_stats_inodes_used{job="kubelet"}
                 and
-                predict_linear(kubelet_volume_stats_inodes_free{job="kubelet"}[6h], 4 * 24 * 3600) < 0
+                0 > predict_linear(kubelet_volume_stats_inodes_free{job="kubelet"}[6h], 4 * 24 * 3600)
                 unless on(cluster, namespace, persistentvolumeclaim)
                 kube_persistentvolumeclaim_access_mode{ access_mode="ReadOnlyMany"} == 1
                 unless on(cluster, namespace, persistentvolumeclaim)
@@ -1313,8 +1313,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kube_persistentvolume_status_phase{phase=~"Failed|Pending",job="kube-state-metrics"} > 0
+              expr: |-
+                0 < kube_persistentvolume_status_phase{phase=~"Failed|Pending",job="kube-state-metrics"}
               instant: true
               range: false
               refId: A
@@ -1354,8 +1354,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                count by (cluster) (count by (git_version, cluster) (label_replace(kubernetes_build_info{job!~"kube-dns|coredns"},"git_version","$1","git_version","(v[0-9]*.[0-9]*).*"))) > 1
+              expr: |-
+                1 < count by (cluster) (count by (git_version, cluster) (label_replace(kubernetes_build_info{job!~"kube-dns|coredns"},"git_version","$1","git_version","(v[0-9]*.[0-9]*).*")))
               instant: true
               range: false
               refId: A
@@ -1390,11 +1390,11 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (sum(rate(rest_client_requests_total{job="kube-apiserver",code=~"5.."}[5m])) by (cluster, instance, job, namespace)
+              expr: |-
+                0.01
+                < (sum(rate(rest_client_requests_total{job="kube-apiserver",code=~"5.."}[5m])) by (cluster, instance, job, namespace)
                   /
                 sum(rate(rest_client_requests_total{job="kube-apiserver"}[5m])) by (cluster, instance, job, namespace))
-                > 0.01
               instant: true
               range: false
               refId: A
@@ -1434,7 +1434,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 sum by(cluster) (apiserver_request:burnrate1h) > (14.40 * 0.01000)
                 and on(cluster)
                 sum by(cluster) (apiserver_request:burnrate5m) > (14.40 * 0.01000)
@@ -1474,7 +1474,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 sum by(cluster) (apiserver_request:burnrate6h) > (6.00 * 0.01000)
                 and on(cluster)
                 sum by(cluster) (apiserver_request:burnrate30m) > (6.00 * 0.01000)
@@ -1514,7 +1514,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 sum by(cluster) (apiserver_request:burnrate1d) > (3.00 * 0.01000)
                 and on(cluster)
                 sum by(cluster) (apiserver_request:burnrate2h) > (3.00 * 0.01000)
@@ -1554,7 +1554,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 sum by(cluster) (apiserver_request:burnrate3d) > (1.00 * 0.01000)
                 and on(cluster)
                 sum by(cluster) (apiserver_request:burnrate6h) > (1.00 * 0.01000)
@@ -1599,10 +1599,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m]))) < 604800
+              expr: |-
+                604800 > histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m])))
                 and
-                on(job, cluster, instance) apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"} > 0
+                on(job, cluster, instance) 0 < apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"}
               instant: true
               range: false
               refId: A
@@ -1637,10 +1637,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m]))) < 86400
+              expr: |-
+                86400 > histogram_quantile(0.01, sum without (namespace, service, endpoint) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="kube-apiserver"}[5m])))
                 and
-                on(job, cluster, instance) apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"} > 0
+                on(job, cluster, instance) 0 < apiserver_client_certificate_expiration_seconds_count{job="kube-apiserver"}
               instant: true
               range: false
               refId: A
@@ -1675,8 +1675,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by(cluster, instance, name, reason)(increase(aggregator_unavailable_apiservice_total{job="kube-apiserver"}[1m])) > 0
+              expr: |-
+                0 < sum by(cluster, instance, name, reason)(increase(aggregator_unavailable_apiservice_total{job="kube-apiserver"}[1m]))
               instant: true
               range: false
               refId: A
@@ -1711,8 +1711,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (1 - max by(name, namespace, cluster)(avg_over_time(aggregator_unavailable_apiservice{job="kube-apiserver"}[10m]))) * 100 < 85
+              expr: |-
+                85 > (1 - max by(name, namespace, cluster)(avg_over_time(aggregator_unavailable_apiservice{job="kube-apiserver"}[10m]))) * 100
               instant: true
               range: false
               refId: A
@@ -1747,7 +1747,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 absent(up{job="kube-apiserver"})
               instant: true
               range: false
@@ -1783,7 +1783,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 up{job="kube-apiserver"} == 0
               instant: true
               range: false
@@ -1819,8 +1819,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) / ( sum by(cluster) (rate(apiserver_request_total{job="kube-apiserver"}[10m])) + sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) ) > 0.20
+              expr: |-
+                0.20 < sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) / ( sum by(cluster) (rate(apiserver_request_total{job="kube-apiserver"}[10m])) + sum by(cluster) (rate(apiserver_request_terminations_total{job="kube-apiserver"}[10m])) )
               instant: true
               range: false
               refId: A
@@ -1860,7 +1860,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 kube_node_status_condition{job="kube-state-metrics",condition="Ready",status="true"} == 0
                 and on (cluster, node)
                 kube_node_spec_unschedulable{job="kube-state-metrics"} == 0
@@ -1898,7 +1898,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 kube_node_status_condition{job="kube-state-metrics",condition=~"(MemoryPressure|DiskPressure|PIDPressure)",status="true"} == 1
                 and on (cluster, node)
                 kube_node_spec_unschedulable{job="kube-state-metrics"} == 0
@@ -1936,7 +1936,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (kube_node_spec_taint{job="kube-state-metrics",key="node.kubernetes.io/unreachable",effect="NoSchedule"} unless ignoring(key,value) kube_node_spec_taint{job="kube-state-metrics",key=~"ToBeDeletedByClusterAutoscaler|cloud.google.com/impending-node-termination|aws-node-termination-handler/spot-itn"}) == 1
               instant: true
               range: false
@@ -1972,10 +1972,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (
+              expr: |-
+                0.95 < (
                   max by (cluster, instance) (
-                    kubelet_running_pods{job="kubelet"} > 1
+                    1 < kubelet_running_pods{job="kubelet"}
                   )
                   * on (cluster, instance) group_left(node)
                   max by (cluster, instance, node) (
@@ -1985,7 +1985,7 @@ groups:
                 / on (cluster, node) group_left()
                 max by (cluster, node) (
                   kube_node_status_capacity{job="kube-state-metrics", resource="pods"} != 1
-                ) > 0.95
+                )
               instant: true
               range: false
               refId: A
@@ -2020,8 +2020,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum(changes(kube_node_status_condition{job="kube-state-metrics",status="true",condition="Ready"}[15m])) by (cluster, node) > 2
+              expr: |-
+                2 < sum(changes(kube_node_status_condition{job="kube-state-metrics",status="true",condition="Ready"}[15m])) by (cluster, node)
                 and on (cluster, node)
                 kube_node_spec_unschedulable{job="kube-state-metrics"} == 0
               instant: true
@@ -2058,13 +2058,13 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum(rate(kubelet_evictions{job="kubelet"}[15m])) by(cluster, eviction_signal, instance)
+              expr: |-
+                0
+                < sum(rate(kubelet_evictions{job="kubelet"}[15m])) by(cluster, eviction_signal, instance)
                 * on (cluster, instance) group_left(node)
                 max by (cluster, instance, node) (
                   kubelet_node_name{job="kubelet"}
                 )
-                > 0
               instant: true
               range: false
               refId: A
@@ -2099,8 +2099,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                node_quantile:kubelet_pleg_relist_duration_seconds:histogram_quantile{quantile="0.99"} >= 10
+              expr: |-
+                10 <= node_quantile:kubelet_pleg_relist_duration_seconds:histogram_quantile{quantile="0.99"}
               instant: true
               range: false
               refId: A
@@ -2135,8 +2135,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                histogram_quantile(0.99,
+              expr: |-
+                60
+                < histogram_quantile(0.99,
                   sum by (cluster, instance, le) (
                     topk by (cluster, instance, le, operation_type) (1,
                       rate(kubelet_pod_worker_duration_seconds_bucket{job="kubelet"}[5m])
@@ -2147,7 +2148,6 @@ groups:
                 topk by (cluster, instance, node) (1,
                   kubelet_node_name{job="kubelet"}
                 )
-                > 60
               instant: true
               range: false
               refId: A
@@ -2182,8 +2182,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kubelet_certificate_manager_client_ttl_seconds < 604800
+              expr: |-
+                604800 > kubelet_certificate_manager_client_ttl_seconds
               instant: true
               range: false
               refId: A
@@ -2218,8 +2218,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kubelet_certificate_manager_client_ttl_seconds < 86400
+              expr: |-
+                86400 > kubelet_certificate_manager_client_ttl_seconds
               instant: true
               range: false
               refId: A
@@ -2254,8 +2254,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kubelet_certificate_manager_server_ttl_seconds < 604800
+              expr: |-
+                604800 > kubelet_certificate_manager_server_ttl_seconds
               instant: true
               range: false
               refId: A
@@ -2290,8 +2290,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                kubelet_certificate_manager_server_ttl_seconds < 86400
+              expr: |-
+                86400 > kubelet_certificate_manager_server_ttl_seconds
               instant: true
               range: false
               refId: A
@@ -2326,8 +2326,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                increase(kubelet_certificate_manager_client_expiration_renew_errors[5m]) > 0
+              expr: |-
+                0 < increase(kubelet_certificate_manager_client_expiration_renew_errors[5m])
               instant: true
               range: false
               refId: A
@@ -2362,8 +2362,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                increase(kubelet_server_expiration_renew_errors[5m]) > 0
+              expr: |-
+                0 < increase(kubelet_server_expiration_renew_errors[5m])
               instant: true
               range: false
               refId: A
@@ -2398,7 +2398,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 up{job="kubelet"} == 0
               instant: true
               range: false
@@ -2434,7 +2434,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 count by (cluster) (kube_node_info{job="kube-state-metrics"})
                 unless on (cluster)
                 count by (cluster) (up{job="kubelet"} == 1)
@@ -2477,7 +2477,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 absent(up{job="kube-scheduler"})
               instant: true
               range: false
@@ -2513,7 +2513,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 up{job="kube-scheduler"} == 0
               instant: true
               range: false
@@ -2554,7 +2554,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 absent(up{job="kube-controller-manager"})
               instant: true
               range: false
@@ -2590,7 +2590,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 up{job="kube-controller-manager"} == 0
               instant: true
               range: false
@@ -2631,7 +2631,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 absent(up{job="kube-proxy"})
               instant: true
               range: false
@@ -2667,7 +2667,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 up{job="kube-proxy"} == 0
               instant: true
               range: false

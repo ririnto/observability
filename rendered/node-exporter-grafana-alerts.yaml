@@ -12,11 +12,11 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 40
+                  40 > node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
-                  predict_linear(node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""}[6h], 24*60*60) < 0
+                  0 > predict_linear(node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""}[6h], 24*60*60)
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -53,11 +53,11 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 20
+                  20 > node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
-                  predict_linear(node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""}[6h], 4*60*60) < 0
+                  0 > predict_linear(node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""}[6h], 4*60*60)
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -94,9 +94,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 5
+                  5 > node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -133,9 +133,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 3
+                  3 > node_filesystem_avail_bytes{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -172,11 +172,11 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 40
+                  40 > node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
-                  predict_linear(node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""}[6h], 24*60*60) < 0
+                  0 > predict_linear(node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""}[6h], 24*60*60)
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -213,11 +213,11 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 20
+                  20 > node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
-                  predict_linear(node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""}[6h], 4*60*60) < 0
+                  0 > predict_linear(node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""}[6h], 4*60*60)
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -254,9 +254,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 5
+                  5 > node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -293,9 +293,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100 < 3
+                  3 > node_filesystem_files_free{job="node-exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="node-exporter",fstype!="",mountpoint!=""} * 100
                 and
                   node_filesystem_readonly{job="node-exporter",fstype!="",mountpoint!=""} == 0
                 )
@@ -332,8 +332,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                rate(node_network_receive_errs_total{job="node-exporter"}[2m]) / rate(node_network_receive_packets_total{job="node-exporter"}[2m]) > 0.01
+              expr: |-
+                0.01 < rate(node_network_receive_errs_total{job="node-exporter"}[2m]) / rate(node_network_receive_packets_total{job="node-exporter"}[2m])
               instant: true
               range: false
               refId: A
@@ -367,8 +367,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                rate(node_network_transmit_errs_total{job="node-exporter"}[2m]) / rate(node_network_transmit_packets_total{job="node-exporter"}[2m]) > 0.01
+              expr: |-
+                0.01 < rate(node_network_transmit_errs_total{job="node-exporter"}[2m]) / rate(node_network_transmit_packets_total{job="node-exporter"}[2m])
               instant: true
               range: false
               refId: A
@@ -402,8 +402,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                (node_nf_conntrack_entries{job="node-exporter"} / node_nf_conntrack_entries_limit) > 0.75
+              expr: |-
+                0.75 < (node_nf_conntrack_entries{job="node-exporter"} / node_nf_conntrack_entries_limit)
               instant: true
               range: false
               refId: A
@@ -437,17 +437,17 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_timex_offset_seconds{job="node-exporter"} > 0.05
+                  0.05 < node_timex_offset_seconds{job="node-exporter"}
                 and
-                  deriv(node_timex_offset_seconds{job="node-exporter"}[5m]) >= 0
+                  0 <= deriv(node_timex_offset_seconds{job="node-exporter"}[5m])
                 )
                 or
                 (
-                  node_timex_offset_seconds{job="node-exporter"} < -0.05
+                  -0.05 > node_timex_offset_seconds{job="node-exporter"}
                 and
-                  deriv(node_timex_offset_seconds{job="node-exporter"}[5m]) <= 0
+                  0 >= deriv(node_timex_offset_seconds{job="node-exporter"}[5m])
                 )
               instant: true
               range: false
@@ -482,10 +482,10 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 min_over_time(node_timex_sync_status{job="node-exporter"}[5m]) == 0
                 and
-                node_timex_maxerror_seconds{job="node-exporter"} >= 16
+                16 <= node_timex_maxerror_seconds{job="node-exporter"}
               instant: true
               range: false
               refId: A
@@ -519,8 +519,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                node_md_disks_required{job="node-exporter",device!=""} - ignoring (state) (node_md_disks{state="active",job="node-exporter",device!=""}) > 0
+              expr: |-
+                0 < node_md_disks_required{job="node-exporter",device!=""} - ignoring (state) (node_md_disks{state="active",job="node-exporter",device!=""})
               instant: true
               range: false
               refId: A
@@ -554,8 +554,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                node_md_disks{state="failed",job="node-exporter",device!=""} > 0
+              expr: |-
+                0 < node_md_disks{state="failed",job="node-exporter",device!=""}
               instant: true
               range: false
               refId: A
@@ -589,9 +589,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filefd_allocated{job="node-exporter"} * 100 / node_filefd_maximum{job="node-exporter"} > 70
+                  70 < node_filefd_allocated{job="node-exporter"} * 100 / node_filefd_maximum{job="node-exporter"}
                 )
               instant: true
               range: false
@@ -626,9 +626,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (
-                  node_filefd_allocated{job="node-exporter"} * 100 / node_filefd_maximum{job="node-exporter"} > 90
+                  90 < node_filefd_allocated{job="node-exporter"} * 100 / node_filefd_maximum{job="node-exporter"}
                 )
               instant: true
               range: false
@@ -657,15 +657,15 @@ groups:
         title: NodeFileDescriptorLimit (severity=critical)
         uid: obs-7b8c48bce9e193d584db70fbda6ba73e
       - annotations:
-          description: |
+          description: |-
             CPU usage at {{ $labels.instance }} has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}%.
           summary: High CPU usage.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                sum without(mode) (avg without (cpu) (rate(node_cpu_seconds_total{job="node-exporter", mode!~"idle|iowait"}[2m]))) * 100 > 90
+              expr: |-
+                90 < sum without(mode) (avg without (cpu) (rate(node_cpu_seconds_total{job="node-exporter", mode!~"idle|iowait"}[2m]))) * 100
               instant: true
               range: false
               refId: A
@@ -693,7 +693,7 @@ groups:
         title: NodeCPUHighUsage
         uid: obs-48ec9d1d6b45263e2f125680010b72ed
       - annotations:
-          description: |
+          description: |-
             System load per core at {{ $labels.instance }} has been above 2 for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.
             This might indicate this instance resources saturation and can cause it becoming unresponsive.
           summary: System saturated, load per core is very high.
@@ -701,9 +701,9 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                node_load1{job="node-exporter"}
-                / count without (cpu, mode) (node_cpu_seconds_total{job="node-exporter", mode="idle"}) > 2
+              expr: |-
+                2 < node_load1{job="node-exporter"}
+                / count without (cpu, mode) (node_cpu_seconds_total{job="node-exporter", mode="idle"})
               instant: true
               range: false
               refId: A
@@ -731,7 +731,7 @@ groups:
         title: NodeSystemSaturation
         uid: obs-f37c750d8f62b0006fbefea654dda64e
       - annotations:
-          description: |
+          description: |-
             Memory major pages are occurring at very high rate at {{ $labels.instance }}, 500 major page faults per second for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.
             Please check that there is enough memory available at this instance.
           summary: Memory major page faults are occurring at very high rate.
@@ -739,8 +739,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                rate(node_vmstat_pgmajfault{job="node-exporter"}[5m]) > 500
+              expr: |-
+                500 < rate(node_vmstat_pgmajfault{job="node-exporter"}[5m])
               instant: true
               range: false
               refId: A
@@ -768,15 +768,15 @@ groups:
         title: NodeMemoryMajorPagesFaults
         uid: obs-917c53e94502abacffddc5466a370d12
       - annotations:
-          description: |
+          description: |-
             Memory is filling up at {{ $labels.instance }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}%.
           summary: Host is running out of memory.
         condition: B
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                100 - (node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"} * 100) > 90
+              expr: |-
+                90 < 100 - (node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"} * 100)
               instant: true
               range: false
               refId: A
@@ -804,7 +804,7 @@ groups:
         title: NodeMemoryHighUtilization
         uid: obs-d80e582cd33ef61e58d6a5884826e413
       - annotations:
-          description: |
+          description: |-
             Disk IO queue (aqu-sq) is high on {{ $labels.device }} at {{ $labels.instance }}, has been above 10 for the last 30 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.
             This symptom might indicate disk saturation.
           summary: Disk IO queue is high.
@@ -812,8 +812,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                rate(node_disk_io_time_weighted_seconds_total{job="node-exporter", device!=""}[5m]) > 10
+              expr: |-
+                10 < rate(node_disk_io_time_weighted_seconds_total{job="node-exporter", device!=""}[5m])
               instant: true
               range: false
               refId: A
@@ -847,7 +847,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 node_systemd_unit_state{job="node-exporter", state="failed"} == 1
               instant: true
               range: false
@@ -882,8 +882,8 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
-                increase(node_systemd_service_restart_total{job="node-exporter"}[5m]) > 2
+              expr: |-
+                2 < increase(node_systemd_service_restart_total{job="node-exporter"}[5m])
               instant: true
               range: false
               refId: A
@@ -917,7 +917,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |
+              expr: |-
                 (node_bonding_slaves{job="node-exporter"} - node_bonding_active{job="node-exporter"}) != 0
               instant: true
               range: false
