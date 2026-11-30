@@ -11,14 +11,14 @@ It emits plain configuration for Prometheus, Grafana, and Alertmanager.
 - [Awesome Prometheus Alerts](https://github.com/samber/awesome-prometheus-alerts) demonstrates covering exporter reachability and application health independently.
   The expressions and annotations here are written for the target contracts in this repository.
   The reference collection documents its [dual license](https://github.com/samber/awesome-prometheus-alerts/blob/master/LICENSE).
-
 - The [upstream Node Exporter mixin](https://github.com/prometheus/node_exporter/blob/v1.13.1/docs/node-mixin/alerts/alerts.libsonnet) supplies the textfile error signal.
   This repository scopes it to the `node-exporter` job, checks that Prometheus reached the exporter, and waits five minutes before firing.
 
 ## Kubernetes inputs
 
 Generation pins [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/464d0ae592cb7d7b1c6f40741fc72fb7bb2449ac) by commit.
-Jsonnet Bundler reads that commit's lockfile in a temporary directory and generation checks that the lockfile stays byte-identical.
+Jsonnet Bundler reads that commit's lockfile in a temporary directory.
+Generation verifies that the lockfile stays byte-identical.
 Go-managed Jsonnet renders the dashboards and rules.
 The repository retains the [mixin license](../licenses/kubernetes-mixin-LICENSE), [mixin notices](../licenses/kubernetes-mixin-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
@@ -36,7 +36,9 @@ The Kubernetes mixin has no definitions for those signals.
 Generation pins the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/0192dd896337e6eeb5935024cd5d8aec431caf3a/docs/node-mixin) by commit.
 The Node Exporter release has no Jsonnet lockfile.
 Generation requires its dependency manifest to match the Kubernetes manifest and uses the Kubernetes lockfile for both.
-CI caches the Jsonnet dependencies. Jsonnet Bundler checks package checksums before reuse, and generation compares the resolved lockfile with the upstream copy.
+CI caches the Jsonnet dependencies.
+Jsonnet Bundler verifies package checksums before reusing dependencies.
+Generation compares the resolved lockfile with the upstream copy.
 The repository retains the [Node Exporter license](../licenses/node-exporter-LICENSE) and [notice](../licenses/node-exporter-NOTICE).
 
 The adapter uses the repository's `node-exporter` job name and evaluates alerts once per minute.
@@ -55,7 +57,8 @@ The repository retains the [Grafana Jsonnet libraries license](../licenses/grafa
 The Classic dashboard schema requires a nonzero width.
 The adapter sets zero-width Grafonnet row headers to 24 columns so they span the dashboard.
 The adapter applies the upstream `integrations/istio` job selector and evaluates the seven upstream alerts once per minute.
-The HTTP error expression counts 4xx and 5xx responses, and the gRPC expression counts nonzero numeric status codes.
+The HTTP error expression counts 4xx and 5xx responses.
+The gRPC expression counts nonzero numeric status codes.
 `IstioListenerConfigConflictsCritical` sums the current values of the available inbound and outbound listener conflict gauges by `job`, `cluster`, and `pod`.
 Either gauge can contribute on its own, and the sum includes both when both are present.
 The alert fires when the sum stays above zero for one minute.
@@ -81,7 +84,8 @@ Grafana can retain that alert until it evicts the missing series, as described b
 
 Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
 The Apache HTTP and CoreDNS mixins share the [legacy Grafonnet dependency lockfile](../mixins/legacy-grafonnet-dependencies/jsonnetfile.lock.json).
-CI caches the shared vendor directory, and generation verifies the resolved lockfile.
+CI caches the shared vendor directory.
+Generation verifies the resolved lockfile.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [legacy Grafonnet license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
 
 The dashboard adapter omits obsolete fields and uses Classic data source references for the query variables.
@@ -112,7 +116,7 @@ The mixin supplies no recording rules.
 ## Alert evaluation
 
 Grafana evaluates the Prometheus alert expression as an instant query and triggers for each returned sample, including a zero-valued sample.
-For example, `NodeClockNotSynchronising` returns zero when the clock is unsynchronised.
+`NodeClockNotSynchronising` returns zero when the clock is unsynchronised.
 `IstioMetricsDown` likewise returns zero for a failed scrape.
 The Vector rule uses its existing Grafana query with the `0 < $A` Math condition.
 Prometheus applies the same comparison in PromQL.

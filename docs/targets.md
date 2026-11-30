@@ -6,20 +6,34 @@ Configure the job name shown in this table so the generated PromQL selects the i
 
 | Build target | Service and port | Metrics job and HTTP path | Metrics used |
 | --- | --- | --- | --- |
-| `apache-exporter` | HTTP 9117 by default. | `apache-exporter`, `/metrics`. | The static-target dashboard uses `apache_up` and `apache_accesses_total`. The Apache mixin also uses `apache_info`, `apache_uptime_seconds_total`, `apache_workers`, `apache_scoreboard`, `apache_duration_ms_total`, `apache_sent_kilobytes_total`, and `apache_cpuload`. |
-| `apache-httpd` | HTTP 80 and HTTPS 443 in the image. | No native Prometheus exposition in this build. Enable `mod_status` and point `apache-exporter` at `/server-status?auto`. | Apache exporter converts Apache's status response. |
-| `coredns` | DNS TCP and UDP 53. The configured `prometheus` plugin defaults to loopback 9153. | `coredns`, `/metrics`. | The static-target dashboard uses `coredns_dns_requests_total`. The CoreDNS mixin also uses the [metrics below](#coredns-metrics). |
-| `dnsmasq` | DNS TCP and UDP 53 and DHCP UDP 67. | No native Prometheus HTTP listener in this build. | None. Collect DNS/DHCP logs or supply an independent exporter. |
-| `haproxy` | The image declares HTTP 80 and HTTPS 443. The exporter binds on a frontend you configure. | `haproxy`, `/metrics` when the frontend selects `prometheus-exporter` on that path. | `haproxy_frontend_http_responses_total` and `haproxy_backend_status{state="DOWN"}`. The `proxy` label identifies the frontend or backend. |
-| `monit` | Optional Monit HTTP interface. The image declares 2812. | No native Prometheus exposition in this build. | Monit status and events are separate from Prometheus. |
-| `nginx` | HTTP 80 and HTTPS 443 in the image. | `nginx`, `/status/format/prometheus` when you configure a VTS display location at `/status`. | `nginx_vts_server_requests_total` with `host` and `code`. The aggregate `host="*"` is excluded. |
-| `nginx-upstream-healthcheck` | HTTP 80 and HTTPS 443 in the image. The checked-in metrics example uses loopback 18080. | `nginx-upstream-healthcheck` at `/health-metrics` and optional `nginx-health-traffic` at `/traffic-metrics`. | HTTP and stream `nginx_*healthcheck_check_status` and `nginx_*healthcheck_admin_down` by `upstream`, `server`, `peer`, and `backup`. The separate traffic endpoint exposes VTS. |
-| `node-exporter` | HTTP 9100 by default. | `node-exporter`, `/metrics`. | `node_exporter_build_info` identifies the build. `node_scrape_collector_success` and `node_scrape_collector_duration_seconds` use the `collector` label. `node_textfile_scrape_error` identifies a textfile collection error. |
-| `vector` | The image declares 8686 for the optional API. A configured `prometheus_exporter` sink defaults to 9598. | `vector`, `/metrics`. Wire the `internal_metrics` source to the sink. | `vector_component_received_events_total` and `vector_component_errors_total`. The `component_id` label identifies the component. The events panel counts sources and excludes the metrics source. |
+| `apache-exporter` | HTTP 9117 by default. | `apache-exporter`, `/metrics`. | The static-target dashboard uses `apache_up` and `apache_accesses_total`. |
+| | | | The Apache mixin also uses `apache_info`, `apache_uptime_seconds_total`, `apache_workers`, `apache_scoreboard`, `apache_duration_ms_total`, `apache_sent_kilobytes_total`, and `apache_cpuload`. |
+| `apache-httpd` | HTTP 80 and HTTPS 443 in the image. | No native Prometheus exposition in this build. | Apache exporter converts Apache's status response. |
+| | | Enable `mod_status` and point `apache-exporter` at `/server-status?auto`. | |
+| `coredns` | DNS TCP and UDP 53. | `coredns`, `/metrics`. | The static-target dashboard uses `coredns_dns_requests_total`. |
+| | The configured `prometheus` plugin defaults to loopback 9153. | | The CoreDNS mixin also uses the [metrics below](#coredns-metrics). |
+| `dnsmasq` | DNS TCP and UDP 53 and DHCP UDP 67. | No native Prometheus HTTP listener in this build. | None. |
+| | | | Collect DNS/DHCP logs or supply an independent exporter. |
+| `haproxy` | The image declares HTTP 80 and HTTPS 443. | `haproxy`, `/metrics` when the frontend selects `prometheus-exporter` on that path. | `haproxy_frontend_http_responses_total` and `haproxy_backend_status{state="DOWN"}`. |
+| | The exporter binds on a frontend you configure. | | The `proxy` label identifies the frontend or backend. |
+| `monit` | The image declares port 2812 for the optional Monit HTTP interface. | No native Prometheus exposition in this build. | Monit status and events are separate from Prometheus. |
+| `nginx` | HTTP 80 and HTTPS 443 in the image. | `nginx`, `/status/format/prometheus` when you configure a VTS display location at `/status`. | `nginx_vts_server_requests_total` with `host` and `code`. |
+| | | | The query excludes the aggregate `host="*"`. |
+| `nginx-upstream-healthcheck` | HTTP 80 and HTTPS 443 in the image. | `nginx-upstream-healthcheck` at `/health-metrics` and optional `nginx-health-traffic` at `/traffic-metrics`. | HTTP and stream `nginx_*healthcheck_check_status` and `nginx_*healthcheck_admin_down` by `upstream`, `server`, `peer`, and `backup`. |
+| | The checked-in metrics example uses loopback 18080. | | The separate traffic endpoint exposes VTS. |
+| `node-exporter` | HTTP 9100 by default. | `node-exporter`, `/metrics`. | `node_exporter_build_info` identifies the build. |
+| | | | `node_scrape_collector_success` and `node_scrape_collector_duration_seconds` use the `collector` label. |
+| | | | `node_textfile_scrape_error` identifies a textfile collection error. |
+| `vector` | The image declares 8686 for the optional API. | `vector`, `/metrics`. | `vector_component_received_events_total` and `vector_component_errors_total`. |
+| | A configured `prometheus_exporter` sink defaults to 9598. | Wire the `internal_metrics` source to the sink. | The `component_id` label identifies the component. |
+| | | | The events panel counts sources and excludes the metrics source. |
 
 VTS accepts an explicit format suffix or the format set on the display location.
 The health-check example sets the location format to Prometheus.
-Choose a private listener for metrics that contain backend or virtual-host labels.
+
+> [!CAUTION]
+>
+> Use a private listener for metrics that expose backend or virtual-host labels.
 
 ## CoreDNS metrics
 
@@ -37,12 +51,18 @@ It lists instances from `coredns_build_info` and uses `up` to count successful s
 
 | Signal | Metric families in CoreDNS 1.15.0 |
 | --- | --- |
-| DNS traffic | `coredns_dns_requests_total` and `coredns_dns_responses_total`. The response counter has `rcode` and `plugin` labels. |
-| DNS latency and message sizes | `coredns_dns_request_duration_seconds`, `coredns_dns_request_size_bytes`, and `coredns_dns_response_size_bytes`. The queries use the classic histogram buckets. |
-| Forwarded responses and latency | `coredns_proxy_request_duration_seconds` with `proxy_name="forward"`. The queries use the histogram's count and buckets with the `to` and `rcode` labels. |
-| Forwarding health | `coredns_proxy_healthcheck_failures_total` with `proxy_name="forward"` and `to`. The `coredns_forward_healthcheck_broken_total` counter tracks queries for which all forwarding upstreams are unhealthy. |
-| Cache | `coredns_cache_hits_total`, `coredns_cache_requests_total`, and `coredns_cache_entries`. Hits and entries break down by cache `type`. |
-| Diagnostics | `coredns_panics_total` and `coredns_plugin_enabled`. The plugin gauge has a `name` label. |
+| DNS traffic | `coredns_dns_requests_total` and `coredns_dns_responses_total`. |
+| | The response counter has `rcode` and `plugin` labels. |
+| DNS latency and message sizes | `coredns_dns_request_duration_seconds`, `coredns_dns_request_size_bytes`, and `coredns_dns_response_size_bytes`. |
+| | The queries use the classic histogram buckets. |
+| Forwarded responses and latency | `coredns_proxy_request_duration_seconds` with `proxy_name="forward"`. |
+| | The queries use the histogram's count and buckets with the `to` and `rcode` labels. |
+| Forwarding health | `coredns_proxy_healthcheck_failures_total` with `proxy_name="forward"` and `to`. |
+| | The `coredns_forward_healthcheck_broken_total` counter tracks queries for which all forwarding upstreams are unhealthy. |
+| Cache | `coredns_cache_hits_total`, `coredns_cache_requests_total`, and `coredns_cache_entries`. |
+| | Hits and entries break down by cache `type`. |
+| Diagnostics | `coredns_panics_total` and `coredns_plugin_enabled`. |
+| | The plugin gauge has a `name` label. |
 | Process and Go runtime | `process_resident_memory_bytes`, `process_cpu_seconds_total`, and `go_goroutines` from the Prometheus client registry. |
 
 ## NGINX probe results

@@ -1,6 +1,6 @@
 # Pull request
 
-Replace the prompts with the observed result and its scope before posting.
+Replace these prompts with the observed results before posting.
 
 ## Why
 
@@ -11,7 +11,18 @@ Use `Closes #number` only when the PR closes it.
 ## What changed
 
 Describe the changed behavior.
-State the assigned acceptance and exclusions.
+
+## Scope
+
+State the acceptance criteria and exclusions.
+
+## Tradeoffs
+
+Explain any decision that affects the change.
+
+## Blast Radius
+
+Name the affected users and workflows.
 
 ## Verification
 
@@ -21,15 +32,7 @@ Use one table row per command.
 | --- | --- | --- |
 | | | |
 
-Name the unchanged inputs for reused evidence.
-Explain the reason and effect of each failure or unexecuted check.
-
-## Review and ownership
-
-Record the observed results under their gates:
-
-- Exposure inspection.
-- Hosted checks.
-- Independent review.
-
-State the assigned stop point and the owner of each remaining action.
+Name the unchanged inputs for any evidence you reuse.
+Explain why each check failed or could not run and how that affects acceptance.
+Record the observed exposure, hosted check, and review results.
+State the stop point and who owns each remaining action.

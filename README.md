@@ -7,7 +7,7 @@ See the [target metrics reference](docs/targets.md) for scrape paths, enablement
 
 ## Generate and verify
 
-Use Go as declared in `go.mod`, Node.js 24, and the pnpm version in `package.json`.
+Use the Go version in `go.mod`, Node.js 24, and the pnpm version in `package.json`.
 Install Java for the Node Exporter textfile model check.
 The Go module supplies the tools used to generate and verify the configuration.
 
@@ -25,7 +25,7 @@ pnpm generate
 pnpm check
 ```
 
-Edit `mixins/` and commit the regenerated files under `rendered/`.
+After editing `mixins/`, regenerate and commit the output in `rendered/`.
 CI runs the following configuration checks.
 
 - Render into a temporary directory and compare the bytes with the committed output.
@@ -42,12 +42,16 @@ CI runs the following configuration checks.
    Set a scrape interval of one minute or less for the five-minute rate queries.
 2. Load `rendered/prometheus-rules.yaml` through Prometheus `rule_files`.
 3. Use `rendered/alertmanager.yaml` to verify grouping before configuring your own receivers.
-   Its only receiver discards notifications.
 4. Create or select a Grafana Prometheus data source with UID `prometheus`.
    Import `rendered/static-targets.json` as a V2 Dashboard resource.
 5. To evaluate static-target alerts in Grafana, provision `rendered/grafana-alerts.yaml` in the `Static targets` folder and unpause the desired rules in the file.
 6. To evaluate Vector in Prometheus, add `rendered/vector-rules.yaml` to `rule_files`.
    To evaluate it in Grafana, unpause `Vector component errors` in `rendered/grafana-alerts.yaml`.
+
+> [!IMPORTANT]
+>
+> The example Alertmanager configuration has one receiver, which discards notifications.
+> Configure a receiver before relying on Alertmanager notifications.
 
 A missing time series means the dashboard has no observations for that query.
 Prometheus's scrape alert requires a configured target.
@@ -73,7 +77,8 @@ Manage service discovery coverage separately.
 
 1. Scrape the Node Exporter `/metrics` endpoint with the job name `node-exporter`.
    Use a scrape interval of 30 seconds or less for the two-minute CPU and network rate queries.
-   Enable the collectors relevant to each host. For the systemd rules, set `--collector.systemd` and `--collector.systemd.enable-restarts-metrics`.
+   Enable the collectors relevant to each host.
+   For the systemd rules, set `--collector.systemd` and `--collector.systemd.enable-restarts-metrics`.
    The RAID, bonding, conntrack, and clock alerts require the corresponding Linux metrics.
 2. Add `rendered/node-exporter-recording-rules.yaml` to Prometheus `rule_files` and use a global evaluation interval of one minute.
    The USE Method dashboards query these recording rules.
@@ -85,7 +90,8 @@ Manage service discovery coverage separately.
 5. For exporter reachability and textfile collector errors, use the existing static-target rules in `rendered/prometheus-rules.yaml` or `rendered/grafana-alerts.yaml`.
    Set `--collector.textfile.directory` on exporters that collect textfiles.
 
-The upstream warning and critical variants can fire together. Use the `severity` label to route them in either evaluator.
+The upstream warning and critical variants can fire together.
+Use the `severity` label to route them in either evaluator.
 
 ### NodeTextfile statechart
 
