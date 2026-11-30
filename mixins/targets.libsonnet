@@ -58,7 +58,7 @@ local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}
     },
     {
       title: 'Slowest successful Node Exporter collector',
-      expr: 'max(node_scrape_collector_duration_seconds{job="node-exporter"} and on (job, instance, collector) (%s == 1) %s)' % [nodeCollectorSuccess, nodeReachable],
+      expr: 'max(node_scrape_collector_duration_seconds{job="node-exporter"} and (%s == 1) %s)' % [nodeCollectorSuccess, nodeReachable],
       name: 'Collector duration',
       unit: 's',
     },
