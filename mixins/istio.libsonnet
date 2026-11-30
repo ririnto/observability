@@ -6,7 +6,11 @@ local alertGroups = [
     interval: '1m',
     rules: [
       rule {
-        expr: std.strReplace(
+        expr: if rule.alert == 'IstioListenerConfigConflictsCritical' then |||
+          sum by (job, cluster, pod) (
+            {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
+          ) > 0
+        ||| else std.strReplace(
           rule.expr,
           ', source_canonical_service, destination_canonical_service)',
           ', source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace)'
