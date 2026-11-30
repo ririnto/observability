@@ -62,7 +62,14 @@ local alertGroups = [
         if !(key == 'timeFrom' || key == 'timeShift') || panel[key] != null
       } {
         gridPos+: { y: rowOffsets[std.toString(super.y)] },
-      }
+      } + (if panel.title == 'Load' then {
+             targets: [
+               if target.legendFormat == 'Bytes sent' then target {
+                 expr: std.strReplace(super.expr, ' * 1000', ' * 1024'),
+               } else target
+               for target in panel.targets
+             ],
+           } else {})
       for panel in super.panels
     ],
     templating+: {
