@@ -56,8 +56,9 @@ The Classic dashboard schema requires a nonzero width.
 The adapter sets zero-width Grafonnet row headers to 24 columns so they span the dashboard.
 The adapter applies the upstream `integrations/istio` job selector and evaluates the seven upstream alerts once per minute.
 The HTTP error expression counts 4xx and 5xx responses, and the gRPC expression counts nonzero numeric status codes.
-`IstioListenerConfigConflictsCritical` adds the current inbound and outbound conflict gauges by pod and cluster.
-It requires both gauges and stays active while their sum is above zero.
+`IstioListenerConfigConflictsCritical` sums the current values of the available inbound and outbound listener conflict gauges by `job`, `cluster`, and `pod`.
+Either gauge can contribute on its own, and the sum includes both when both are present.
+The alert fires when the sum stays above zero for one minute.
 Promtool tests cover firing, pending, and recovery for each alert.
 
 ## NGINX VTS inputs
