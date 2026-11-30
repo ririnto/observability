@@ -4,7 +4,17 @@ local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local alertGroups = [
   group {
     interval: '1m',
-    rules: [rule { labels+: { owner: 'prometheus' } } for rule in group.rules],
+    rules: [
+      rule {
+        expr: std.strReplace(
+          rule.expr,
+          ', source_canonical_service, destination_canonical_service)',
+          ', source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace)'
+        ),
+        labels+: { owner: 'prometheus' },
+      }
+      for rule in group.rules
+    ],
   }
   for group in mixin.prometheus.alerts.groups
 ];

@@ -63,6 +63,92 @@ tests:
         alertname: IstioHighHTTPRequestErrorsCritical
       - eval_time: 13m
         alertname: IstioHighGRPCRequestErrorsCritical
+  - name: healthy high-volume traffic in another source namespace does not mask traffic alerts
+    input_series:
+      - &unhealthyLatencySum
+        series: istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="backends"}
+        values: 0+50000x6
+      - &unhealthyLatencyCount
+        series: istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="backends"}
+        values: 0+10x6
+      - &unhealthyHTTP
+        series: istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="backends",request_protocol="http",response_code="500"}
+        values: 0+10x6
+      - &unhealthyGRPC
+        series: istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="backends",request_protocol="grpc",grpc_response_status="14"}
+        values: 0+10x6
+      - &healthyLatencySum
+        series: istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="other",destination_workload_namespace="backends"}
+        values: 0+1000000x6
+      - &healthyLatencyCount
+        series: istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="other",destination_workload_namespace="backends"}
+        values: 0+1000x6
+      - &healthyHTTP
+        series: istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="other",destination_workload_namespace="backends",request_protocol="http",response_code="200"}
+        values: 0+1000x6
+      - &healthyGRPC
+        series: istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="other",destination_workload_namespace="backends",request_protocol="grpc",grpc_response_status="0"}
+        values: 0+1000x6
+    alert_rule_test: &namespacedAlerts
+      - eval_time: 6m
+        alertname: IstioHighRequestLatencyWarning
+        exp_alerts:
+          - exp_labels:
+              <<: &namespacedTraffic
+                <<: *traffic
+                source_workload_namespace: clients
+                destination_workload_namespace: backends
+              severity: warning
+            exp_annotations:
+              summary: High request latency between pods can indicate that there are performance issues within the k8s environment.
+              description: |
+                Requests from Istio service client to service backend on cluster test has an average latency of 5000ms, which is above the threshold of 4000.
+      - eval_time: 6m
+        alertname: IstioHighHTTPRequestErrorsCritical
+        exp_alerts:
+          - exp_labels: &namespacedTrafficCritical
+              <<: *namespacedTraffic
+              severity: critical
+            exp_annotations:
+              summary: There are a high number of HTTP request errors in the Istio system.
+              description: |
+                HTTP requests from Istio service client to service backend on cluster test have an error rate above 100%, which is above the threshold of 5%.
+      - eval_time: 6m
+        alertname: IstioHighGRPCRequestErrorsCritical
+        exp_alerts:
+          - exp_labels: *namespacedTrafficCritical
+            exp_annotations:
+              summary: There are a high number of GRPC request errors in the Istio system.
+              description: |
+                GRPC requests from Istio service client to service backend on cluster test have an error rate above 100%, which is above the threshold of 5%.
+  - name: healthy high-volume traffic in another destination namespace does not mask traffic alerts
+    input_series:
+      - *unhealthyLatencySum
+      - *unhealthyLatencyCount
+      - *unhealthyHTTP
+      - *unhealthyGRPC
+      - series: istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="other"}
+        values: 0+1000000x6
+      - series: istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="other"}
+        values: 0+1000x6
+      - series: istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="other",request_protocol="http",response_code="200"}
+        values: 0+1000x6
+      - series: istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="other",request_protocol="grpc",grpc_response_status="0"}
+        values: 0+1000x6
+    alert_rule_test: *namespacedAlerts
+  - name: a single healthy service pair leaves traffic alerts inactive
+    input_series:
+      - *healthyLatencySum
+      - *healthyLatencyCount
+      - *healthyHTTP
+      - *healthyGRPC
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: IstioHighRequestLatencyWarning
+      - eval_time: 6m
+        alertname: IstioHighHTTPRequestErrorsCritical
+      - eval_time: 6m
+        alertname: IstioHighGRPCRequestErrorsCritical
   - name: Istiod validation failures and xDS rejections fire on counter growth and clear
     interval: 1m
     input_series:
