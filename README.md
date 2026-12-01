@@ -60,7 +60,7 @@ Manage service discovery coverage separately.
 
 ## Monitor Kubernetes
 
-1. Configure Prometheus to scrape the mixin's [job names and metrics](https://github.com/kubernetes-sigs/kubernetes-mixin/blob/464d0ae592cb7d7b1c6f40741fc72fb7bb2449ac/config.libsonnet).
+1. Configure Prometheus to scrape the mixin's [job names and metrics](https://github.com/kubernetes-sigs/kubernetes-mixin/blob/version-1.5.6/config.libsonnet).
    The defaults include `cadvisor`, `kubelet`, `kube-state-metrics`, `node-exporter`, `kube-apiserver`, `kube-scheduler`, `kube-controller-manager`, and `kube-proxy`.
    The Windows dashboards use `kubernetes-windows-exporter`.
    Scrape the API server every 15 seconds to give the one-minute increase query enough samples.

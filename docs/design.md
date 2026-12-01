@@ -16,8 +16,8 @@ It emits plain configuration for Prometheus, Grafana, and Alertmanager.
 
 ## Kubernetes inputs
 
-Generation pins [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/464d0ae592cb7d7b1c6f40741fc72fb7bb2449ac) by commit.
-Jsonnet Bundler reads that commit's lockfile in a temporary directory.
+Generation downloads [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6).
+Jsonnet Bundler reads the release's lockfile in a temporary directory.
 Generation verifies that the lockfile stays byte-identical.
 Go-managed Jsonnet renders the dashboards and rules.
 The repository retains the [mixin license](../licenses/kubernetes-mixin-LICENSE), [mixin notices](../licenses/kubernetes-mixin-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
@@ -33,7 +33,7 @@ The Kubernetes mixin has no definitions for those signals.
 
 ## Node Exporter inputs
 
-Generation pins the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/0192dd896337e6eeb5935024cd5d8aec431caf3a/docs/node-mixin) by commit.
+Generation downloads the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin).
 The Node Exporter release has no Jsonnet lockfile.
 Generation requires its dependency manifest to match the Kubernetes manifest and uses the Kubernetes lockfile for both.
 CI caches the Jsonnet dependencies.
@@ -66,7 +66,7 @@ Promtool tests cover firing, pending, and recovery for each alert.
 
 ## NGINX VTS inputs
 
-Generation pins the [dNation Kubernetes Monitoring source](https://github.com/dNationCloud/kubernetes-monitoring/tree/b00ebd69a48421f985e340bda77617319ba7b776/jsonnet) by commit.
+Generation downloads the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet).
 It renders the two dashboards for `nginx_vts_*` metrics using their own [Jsonnet dependency lockfile](../mixins/nginx-vts-dependencies/jsonnetfile.lock.json) and CI vendor cache.
 The separate render keeps each mixin on its locked Jsonnet dependency versions.
 The enhanced dashboard renders the upstream metrics panels with Loki disabled.

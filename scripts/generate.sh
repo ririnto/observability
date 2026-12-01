@@ -28,16 +28,16 @@ install_dependencies() {
 
 curl --fail --silent --show-error --location \
 	--output "$directory/kubernetes-mixin.tar.gz" \
-	https://codeload.github.com/kubernetes-sigs/kubernetes-mixin/tar.gz/464d0ae592cb7d7b1c6f40741fc72fb7bb2449ac
+	https://codeload.github.com/kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
 curl --fail --silent --show-error --location \
 	--output "$directory/node-exporter.tar.gz" \
-	https://codeload.github.com/prometheus/node_exporter/tar.gz/0192dd896337e6eeb5935024cd5d8aec431caf3a
+	https://codeload.github.com/prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
 curl --fail --silent --show-error --location \
 	--output "$directory/grafana-jsonnet-libs.tar.gz" \
 	https://codeload.github.com/grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
 curl --fail --silent --show-error --location \
 	--output "$directory/dnation-kubernetes-monitoring.tar.gz" \
-	https://codeload.github.com/dNationCloud/kubernetes-monitoring/tar.gz/b00ebd69a48421f985e340bda77617319ba7b776
+	https://codeload.github.com/dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
 mkdir -p "$upstream/kubernetes-mixin" "$upstream/node-exporter" "$upstream/grafana-jsonnet-libs" "$upstream/dnation-kubernetes-monitoring"
 tar -xzf "$directory/kubernetes-mixin.tar.gz" -C "$upstream/kubernetes-mixin" --strip-components=1
 tar -xzf "$directory/node-exporter.tar.gz" -C "$upstream/node-exporter" --strip-components=1
