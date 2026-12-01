@@ -14,4 +14,4 @@ Replay a counterexample with the real rule before deciding whether to fix the im
 
 The [source mapping](references/node-textfile/README.md#source-mapping) documents how the rule matches a textfile error to a reachable target by `job`, `instance`, and `cluster`.
 The model takes eligibility as input and checks alert timing for one target.
-The [Prometheus rule tests](../../../tests/prometheus/rules.yaml) cover reachability across clusters that share a job and instance.
+The [Prometheus rule tests](../../../tests/prometheus/rules.libsonnet) cover reachability across clusters that share a job and instance.
