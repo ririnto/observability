@@ -2,8 +2,15 @@
 set -eo pipefail
 
 run_fixture() (
-	unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR
-	"$@"
+	local git_variables variable
+	if git_variables="$(git rev-parse --local-env-vars)"; then
+		while IFS= read -r variable; do
+			unset "$variable"
+		done <<<"$git_variables"
+		"$@"
+	else
+		return "$?"
+	fi
 )
 
 directory="$(mktemp -d)"

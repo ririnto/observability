@@ -25,13 +25,16 @@ const {
   allowPositionals: true,
   options: { "checker-ref": { type: "string" } }
 });
-const fixtureEnv = { ...env };
-delete fixtureEnv.GIT_DIR;
-delete fixtureEnv.GIT_WORK_TREE;
-delete fixtureEnv.GIT_INDEX_FILE;
-delete fixtureEnv.GIT_OBJECT_DIRECTORY;
-delete fixtureEnv.GIT_ALTERNATE_OBJECT_DIRECTORIES;
-delete fixtureEnv.GIT_COMMON_DIR;
+const gitVariables = new Set(
+  execFileSync("git", ["rev-parse", "--local-env-vars"], {
+    encoding: "utf-8"
+  })
+    .trim()
+    .split("\n")
+);
+const fixtureEnv = Object.fromEntries(
+  Object.entries(env).filter(([variable]) => !gitVariables.has(variable))
+);
 const fixtureOptions = (cwd: string | URL) => ({
   cwd,
   encoding: "utf-8" as const,
