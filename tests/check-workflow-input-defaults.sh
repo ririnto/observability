@@ -15,6 +15,7 @@ run_fixture() (
 
 directory="$(mktemp -d)"
 trap 'rm -rf -- "$directory"' EXIT
+go build -o "$directory/workflowcheck" ./cmd/workflowcheck
 workflows="$directory/.github/workflows"
 mkdir -p "$workflows" "$directory/.github/actions/sample"
 
@@ -261,14 +262,14 @@ else
 	printf 'Diagnostic matcher rejected scratch output with one record removed (exit %s).\n' "$matcher_status"
 fi
 
-run_fixture go tool workflowcheck "$workflows" >"$directory/review"
+run_fixture "$directory/workflowcheck" "$workflows" >"$directory/review"
 assert_records /dev/stdin "$directory/review" <<'EXPECTED'
 controls.yaml 35 ./.github/actions/sample
 controls.yaml 42 ./.github/actions/sample
 controls.yaml 48 ./.github/actions/missing
 EXPECTED
 
-go tool workflowcheck --list-metadata >"$directory/metadata"
+"$directory/workflowcheck" --list-metadata >"$directory/metadata"
 awk '
 	{
 		gsub(/[^[:alnum:]_.\/@-]+/, " ")
@@ -299,7 +300,7 @@ cat >>"$workflows/controls.yaml" <<'YAML'
 YAML
 run_fixture git -C "$directory" add .github/workflows/controls.yaml
 
-if run_fixture go tool workflowcheck "$workflows" >"$directory/review" 2>"$directory/diagnostics"; then
+if run_fixture "$directory/workflowcheck" "$workflows" >"$directory/review" 2>"$directory/diagnostics"; then
 	cat "$directory/review" >&2
 	printf '%s\n' 'Expected a redundant input finding in the staged workflow.' >&2
 	exit 1
@@ -316,7 +317,7 @@ controls.yaml 48 ./.github/actions/missing
 EXPECTED
 
 assert_staged_workflow_left_to_review() {
-	run_fixture go tool workflowcheck "$workflows" >"$directory/review" 2>"$directory/diagnostics"
+	run_fixture "$directory/workflowcheck" "$workflows" >"$directory/review" 2>"$directory/diagnostics"
 	test ! -s "$directory/diagnostics"
 	assert_records /dev/stdin "$directory/review" <<'EXPECTED'
 controls.yaml 35 ./.github/actions/sample
@@ -546,7 +547,7 @@ commit="$(run_fixture git -C "$directory" -c user.name=Fixture -c user.email=fix
 run_fixture git -C "$directory" update-ref HEAD "$commit"
 
 assert_redundant_defaults() {
-	if run_fixture go tool workflowcheck "$workflows" >"$directory/review" 2>"$directory/diagnostics"; then
+	if run_fixture "$directory/workflowcheck" "$workflows" >"$directory/review" 2>"$directory/diagnostics"; then
 		printf '%s\n' 'Expected workflowcheck to reject redundant defaults.' >&2
 		exit 1
 	else
