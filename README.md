@@ -131,7 +131,7 @@ Track the coverage of service discovery separately.
    Attach a `cluster` label to the VTS scrape targets for the dashboards and to distinguish clusters in alerts.
 2. Import the files in `rendered/nginx-vts-dashboards/` as Grafana Classic dashboards.
    Select the Prometheus data source that scrapes VTS and select a cluster.
-   On the VTS panels, select named hosts or the `*` aggregate to count each request once.
+   Select one or more named hosts, or select **All** to count each request once across all named hosts.
    For **Nginx VTS Enhanced**, attach `namespace` and `pod` labels to VTS targets and load `rendered/kubernetes-recording-rules.yaml` for the CPU panel.
    Its resource panels also require kubelet cAdvisor and kube-state-metrics data.
 3. For Prometheus evaluation, add `rendered/nginx-vts-alert-rules.yaml` to `rule_files`.
