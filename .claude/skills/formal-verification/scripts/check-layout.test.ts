@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import {
   mkdirSync,
   mkdtempSync,
@@ -11,7 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { argv, env, execPath } from "node:process";
-import { test } from "node:test";
+import { text } from "node:stream/consumers";
+import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -42,6 +44,22 @@ const fixtureOptions = (cwd: string | URL) => ({
 });
 const fixtureGit = (cwd: string | URL, ...args: string[]): string =>
   execFileSync("git", args, fixtureOptions(cwd));
+const runChecker = async (cwd: string, ...args: string[]) => {
+  const child = spawn(execPath, [checker, ...args], {
+    cwd,
+    env: fixtureEnv,
+    stdio: ["ignore", "ignore", "pipe"]
+  });
+  const [outcome, stderr]: [unknown[], string] = await Promise.all([
+    once(child, "close"),
+    text(child.stderr)
+  ]);
+  const [status] = outcome;
+  if (typeof status !== "number") {
+    throw new TypeError("Layout checker did not exit normally.");
+  }
+  return { status, stderr };
+};
 const checkerSource =
   checkerRef === undefined
     ? readFileSync(new URL("check-layout.ts", import.meta.url), "utf-8")
@@ -238,7 +256,7 @@ assert.ok(
   `Unknown fixture: ${selectedCase}`
 );
 
-for (const {
+const testFixture = ({
   name,
   path: file,
   source,
@@ -246,8 +264,8 @@ for (const {
   diagnostic,
   replaces,
   target: linkTarget
-} of selectedCases) {
-  void test(name, (context) => {
+}: (typeof selectedCases)[number]) => {
+  void test(name, async (context) => {
     const cwd = mkdtempSync(path.join(tmpdir(), "observability-layout-"));
     context.after(() => {
       rmSync(cwd, { force: true, recursive: true });
@@ -306,25 +324,20 @@ for (const {
       writeFileSync(path.join(cwd, notes), "Different checkout bytes.");
     }
     const tree = fixtureGit(cwd, "write-tree").trim();
-    const indexed = spawnSync(execPath, [checker], fixtureOptions(cwd));
+    const indexed = await runChecker(cwd);
     if (name === "tracked-script-link") {
       fixtureGit(cwd, "add", "--", notes);
       const neutralTree = fixtureGit(cwd, "write-tree").trim();
       fixtureGit(cwd, "read-tree", tree);
-      const fromNeutralTree = spawnSync(
-        execPath,
-        [checker, neutralTree],
-        fixtureOptions(cwd)
-      );
+      const fromNeutralTree = await runChecker(cwd, neutralTree);
       context.diagnostic(
         `neutral tree with formal index: exit=${fromNeutralTree.status}`
       );
-      assert.ifError(fromNeutralTree.error);
       assert.equal(fromNeutralTree.status, 0);
       assert.equal(fromNeutralTree.stderr, "");
     }
     fixtureGit(cwd, "read-tree", "--empty");
-    const fromTree = spawnSync(execPath, [checker, tree], fixtureOptions(cwd));
+    const fromTree = await runChecker(cwd, tree);
     const scriptName = `${path.basename(file, path.extname(file))}.ts`;
     const expectedDiagnostic =
       expectedStatus === 0
@@ -334,9 +347,16 @@ for (const {
       `checker exit status: index=${indexed.status}, tree=${fromTree.status}`
     );
     for (const result of [indexed, fromTree]) {
-      assert.ifError(result.error);
       assert.equal(result.status, expectedStatus);
       assert.equal(result.stderr, expectedDiagnostic);
+    }
+  });
+};
+
+if (selectedCases.length > 0) {
+  void describe("formal verification layout", { concurrency: 2 }, () => {
+    for (const fixture of selectedCases) {
+      testFixture(fixture);
     }
   });
 }
