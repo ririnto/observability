@@ -114,7 +114,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: (node_textfile_scrape_error{job="node-exporter"} == 1) and on (job, instance) (up{job="node-exporter"} == 1)
+              expr: (node_textfile_scrape_error{job="node-exporter"} == 1) and on (job, instance, cluster) (up{job="node-exporter"} == 1)
               instant: true
               range: false
               refId: A

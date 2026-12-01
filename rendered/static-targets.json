@@ -611,7 +611,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance) (up{job=\"node-exporter\"} == 1))",
+                        "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "Non-successful collectors",
@@ -684,7 +684,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance) (up{job=\"node-exporter\"} == 1))",
+                        "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "Collector duration",
@@ -1328,7 +1328,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance) (up{job=\"node-exporter\"} == 1))",
+                        "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "Non-successful collectors",
@@ -1402,7 +1402,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance) (up{job=\"node-exporter\"} == 1))",
+                        "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "Collector duration",

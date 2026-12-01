@@ -33,7 +33,7 @@ groups:
         annotations:
           description: Check the configured textfile directories, permissions, and Prometheus format of the metric files.
           summary: Node Exporter could not read textfile metrics at {{ $labels.instance }}.
-        expr: (node_textfile_scrape_error{job="node-exporter"} == 1) and on (job, instance) (up{job="node-exporter"} == 1)
+        expr: (node_textfile_scrape_error{job="node-exporter"} == 1) and on (job, instance, cluster) (up{job="node-exporter"} == 1)
         for: 5m
         labels:
           owner: prometheus
