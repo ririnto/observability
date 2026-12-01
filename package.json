@@ -9,7 +9,7 @@
     "check:dashboard": "go tool task check:dashboard",
     "check:formal-layout": "pnpm --filter @observability/formal-verification check:formal-layout",
     "check:formal-layout-regressions": "node .claude/skills/formal-verification/scripts/check-layout.test.ts",
-    "check:generated": "run-s generated:check-files generated:check-node-textfile",
+    "check:generated": "bash tests/check-generated.sh --replay",
     "check:golangci-lint": "go tool task check:go",
     "check:jsonnetfmt": "go tool task check:jsonnet",
     "check:markdown-rules": "vitest run tests/markdown",
