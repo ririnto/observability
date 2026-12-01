@@ -3,6 +3,11 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const {
+  positionals: [generatedOutput]
+} = parseArgs({ allowPositionals: true });
 
 const configuredJar = process.env.TLA2TOOLS;
 const jar =
@@ -25,8 +30,7 @@ const expected = [
 try {
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
-  const output = path.join(scratch, "rendered");
-  mkdirSync(output);
+  const output = generatedOutput ?? path.join(scratch, "rendered");
   execFileSync(
     "java",
     [
@@ -46,10 +50,13 @@ try {
     { cwd: scratchModel, stdio: "inherit" }
   );
 
-  execFileSync("go", ["tool", "task", "generate", `OUTPUT_DIR=${output}`], {
-    cwd: root,
-    stdio: "inherit"
-  });
+  if (generatedOutput === undefined) {
+    mkdirSync(output);
+    execFileSync("go", ["tool", "task", "generate", `OUTPUT_DIR=${output}`], {
+      cwd: root,
+      stdio: "inherit"
+    });
+  }
 
   const renderedInterval = execFileSync(
     "go",

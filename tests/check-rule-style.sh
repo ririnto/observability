@@ -5,6 +5,9 @@ directory="$(mktemp -d)"
 trap 'rm -rf -- "$directory"' EXIT
 
 CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
+if [[ ${1:-} == --check-rendered ]]; then
+	"$directory/formatyaml" -check rendered/*.yaml tests/prometheus/*.yaml
+fi
 mkdir -p "$directory/rendered" "$directory/tests/prometheus"
 for target in "$directory/rendered" "$directory/tests/prometheus"; do
 	cat >"$target/passing.yaml" <<'YAML'
