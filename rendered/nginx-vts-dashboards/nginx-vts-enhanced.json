@@ -863,7 +863,7 @@
         "label": "Host",
         "multi": true,
         "name": "host",
-        "query": "label_values(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, host)",
+        "query": "label_values(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host!=\"*\"}, host)",
         "refresh": 2,
         "regex": "",
         "sort": 5,

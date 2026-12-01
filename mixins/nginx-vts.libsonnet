@@ -46,6 +46,19 @@ local alertGroups = [{
   'nginx-vts-alert-rules.yaml': std.manifestYamlDoc({ groups: alertGroups }) + '\n',
   'nginx-vts-grafana-alerts.yaml': std.manifestYamlDoc(grafanaAlerts(alertGroups, 'NGINX VTS')) + '\n',
 } + {
-  ['nginx-vts-dashboards/' + name + '.json']: std.manifestJsonEx(mixin.grafanaDashboards[name], '  ') + '\n'
+  local dashboard = mixin.grafanaDashboards[name],
+  ['nginx-vts-dashboards/' + name + '.json']: std.manifestJsonEx(
+    dashboard {
+      templating+: {
+        list: [
+          if variable.name == 'host' then
+            variable { query: std.strReplace(variable.query, '}, host)', ', host!="*"}, host)') }
+          else variable
+          for variable in dashboard.templating.list
+        ],
+      },
+    },
+    '  '
+  ) + '\n'
   for name in std.objectFields(mixin.grafanaDashboards)
 }
