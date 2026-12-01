@@ -24,7 +24,7 @@ It runs the repository's `promtool` against the generated rules at that interval
 
 | Model | Source |
 | --- | --- |
-| Eligible evaluation | [`nodeTextfileError` and `nodeReachable`](../../../../../mixins/targets.libsonnet) require the error metric to equal 1 and the same `job` and `instance` to be reachable. |
+| Eligible evaluation | [`nodeTextfileError` and `nodeReachable`](../../../../../mixins/targets.libsonnet) require the error metric to equal 1 and a reachable scrape target with the same `job`, `instance`, and `cluster` labels. |
 | Six eligible evaluations | [`NodeTextFileCollectorScrapeError`](../../../../../mixins/alerts.libsonnet) uses a five-minute delay and a one-minute rule interval. |
 | | The first evaluation starts the timer at minute zero. |
 | Clear or reset | [Prometheus rule tests](../../../../../tests/prometheus/rules.yaml) check whether the alert fires when a collector recovers or an exporter is unreachable. |

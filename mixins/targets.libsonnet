@@ -1,7 +1,7 @@
 local rate(metric, job) = 'sum(rate(%s{job="%s"}[5m]))' % [metric, job];
 local unhealthy(prefix) =
   'sum((nginx_%shealthcheck_check_status{job="nginx-upstream-healthcheck"} == bool 0) unless (nginx_%shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 1))' % [prefix, prefix];
-local nodeReachable = 'and on (job, instance) (up{job="node-exporter"} == 1)';
+local nodeReachable = 'and on (job, instance, cluster) (up{job="node-exporter"} == 1)';
 local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}';
 
 {
