@@ -12,5 +12,6 @@ Read the source mapping and assumptions before editing the model.
 Run pstack's `statechart` skill on the model to inspect any counterexample or draw the passing state graph.
 Replay a counterexample with the real rule before deciding whether to fix the implementation or update the model.
 
-The source mapping was verified at `1d4c2b9252bb9c4cfdad16b08e37e3b6d72fdf04`.
-Update the commit reference after you compare the covered source and verify that the model matches the new behavior.
+The [source mapping](references/node-textfile/README.md#source-mapping) documents how the rule matches a textfile error to a reachable target by `job`, `instance`, and `cluster`.
+The model takes eligibility as input and checks alert timing for one target.
+The [Prometheus rule tests](../../../tests/prometheus/rules.yaml) cover reachability across clusters that share a job and instance.
