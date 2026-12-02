@@ -23,24 +23,75 @@ const gitOptions = {
   cwd: new URL("../../../../", import.meta.url),
   encoding: "utf-8" as const
 };
-const modes = new Map<string, string>();
-const records = execFileSync(
-  "git",
-  commit === undefined
-    ? ["ls-files", "--stage", "-z"]
-    : ["ls-tree", "-r", "-z", commit],
-  gitOptions
-);
-for (const { groups } of records.matchAll(
-  /(?<mode>[0-7]{6}) [^\t\0]+\t(?<file>[^\0]+)\0/gu
-)) {
-  if (groups?.mode !== undefined && groups.file !== undefined) {
-    modes.set(groups.file, groups.mode);
-  }
-}
+const gitSnapshot = (revision: string | undefined) => {
+  const entries = (): Map<string, string> => {
+    const modes = new Map<string, string>();
+    const records = execFileSync(
+      "git",
+      revision === undefined
+        ? ["ls-files", "--stage", "-z"]
+        : ["ls-tree", "-r", "-z", revision],
+      gitOptions
+    );
+    for (const { groups } of records.matchAll(
+      /(?<mode>[0-7]{6}) [^\t\0]+\t(?<file>[^\0]+)\0/gu
+    )) {
+      if (groups?.mode !== undefined && groups.file !== undefined) {
+        modes.set(groups.file, groups.mode);
+      }
+    }
+    return modes;
+  };
+  const readBlob = (file: string): string =>
+    execFileSync("git", ["show", `${revision ?? ""}:${file}`], gitOptions);
+
+  const shebangPaths = (): Set<string> => {
+    // Limit each blob's output to a line number and the two matched bytes.
+    const result = spawnSync(
+      "git",
+      [
+        "grep",
+        "--no-color",
+        "--no-heading",
+        "--no-break",
+        "--no-column",
+        "--no-textconv",
+        "--text",
+        "--basic-regexp",
+        "--line-number",
+        "--null",
+        "--only-matching",
+        "--max-count=1",
+        "-e",
+        "^#!",
+        revision ?? "--cached",
+        "--"
+      ],
+      gitOptions
+    );
+    if (result.error !== undefined) {
+      throw result.error;
+    }
+    if (result.status !== 0 && result.status !== 1) {
+      throw new Error(`git grep could not check shebangs: ${result.stderr}`);
+    }
+    const prefixLength = revision === undefined ? 0 : revision.length + 1;
+    const firstLines = new Set<string>();
+    for (const { groups } of result.stdout.matchAll(
+      /(?<file>[^\0]+)\0(?<line>\d+)\0#!\n/gu
+    )) {
+      if (groups?.line === "1" && groups.file !== undefined) {
+        firstLines.add(groups.file.slice(prefixLength));
+      }
+    }
+    return firstLines;
+  };
+
+  return { entries, readBlob, shebangPaths };
+};
+const snapshot = gitSnapshot(commit);
+const modes = snapshot.entries();
 const paths = [...modes.keys()];
-const readSource = (file: string): string =>
-  execFileSync("git", ["show", `${commit ?? ""}:${file}`], gitOptions);
 
 const directories = new Set(["."]);
 for (const file of paths) {
@@ -60,7 +111,7 @@ const linkTarget = (file: string): string | undefined => {
   if (modes.get(file) !== "120000") {
     return undefined;
   }
-  const target = readSource(file);
+  const target = snapshot.readBlob(file);
   if (target === "" || isAbsolute(target) || target.includes("\0")) {
     return undefined;
   }
@@ -131,7 +182,7 @@ const formalCharts = new Set(
     if (inSkill(file) || associatedWithModel(file)) {
       return true;
     }
-    const title = chartTitle(readSource(file));
+    const title = chartTitle(snapshot.readBlob(file));
     return (
       title !== undefined && normalizedModelNames.has(normalizeName(title))
     );
@@ -168,48 +219,7 @@ const scriptExtensions = new Set([
   ".cts",
   ".tsx"
 ]);
-const shebangPaths = (): Set<string> => {
-  // Limit each blob's output to a line number and the two matched bytes.
-  const result = spawnSync(
-    "git",
-    [
-      "grep",
-      "--no-color",
-      "--no-heading",
-      "--no-break",
-      "--no-column",
-      "--no-textconv",
-      "--text",
-      "--basic-regexp",
-      "--line-number",
-      "--null",
-      "--only-matching",
-      "--max-count=1",
-      "-e",
-      "^#!",
-      commit ?? "--cached",
-      "--"
-    ],
-    gitOptions
-  );
-  if (result.error !== undefined) {
-    throw result.error;
-  }
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(`git grep could not check shebangs: ${result.stderr}`);
-  }
-  const prefixLength = commit === undefined ? 0 : commit.length + 1;
-  const firstLines = new Set<string>();
-  for (const { groups } of result.stdout.matchAll(
-    /(?<file>[^\0]+)\0(?<line>\d+)\0#!\n/gu
-  )) {
-    if (groups?.line === "1" && groups.file !== undefined) {
-      firstLines.add(groups.file.slice(prefixLength));
-    }
-  }
-  return firstLines;
-};
-const scriptsWithShebang = shebangPaths();
+const scriptsWithShebang = snapshot.shebangPaths();
 const tlcTool =
   /(?<![\w.-])(?:tlc2\.TLC|tla2tools(?:-[\w.-]+)?\.jar)(?![\w.-])/u;
 const peleImport =
@@ -277,7 +287,8 @@ for (const path of paths) {
     (scriptExtensions.has(extension) ||
       (source !== undefined && scriptsWithShebang.has(source))) &&
     (!scripts.test(directory) || extension !== ".ts") &&
-    (inside || (source !== undefined && hasFormalSource(readSource(source))))
+    (inside ||
+      (source !== undefined && hasFormalSource(snapshot.readBlob(source))))
   ) {
     report(
       path,
@@ -289,7 +300,7 @@ for (const path of paths) {
     source !== undefined
   ) {
     const owners = new Set<string>();
-    for (const { groups } of readSource(source).matchAll(modelPath)) {
+    for (const { groups } of snapshot.readBlob(source).matchAll(modelPath)) {
       const model = groups?.model;
       if (
         model !== undefined &&
