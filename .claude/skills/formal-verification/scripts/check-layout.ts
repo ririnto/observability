@@ -1,4 +1,6 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { Buffer } from "node:buffer";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { basename, dirname, extname, isAbsolute } from "node:path/posix";
 import { argv, stderr } from "node:process";
 
@@ -23,6 +25,88 @@ const gitOptions = {
   cwd: new URL("../../../../", import.meta.url),
   encoding: "utf-8" as const
 };
+const showObject = (object: string): string =>
+  execFileSync("git", ["show", object], gitOptions);
+
+const openBlobBatch = (revision: string | undefined) => {
+  const child = spawn(
+    "git",
+    ["cat-file", "--batch=%(objecttype) %(objectsize)", "-z"],
+    {
+      cwd: gitOptions.cwd,
+      stdio: ["pipe", "pipe", "inherit"]
+    }
+  );
+  const closed = once(child, "close").catch(() => []);
+  const fail = (error: Error) => {
+    child.stdout.destroy(error);
+  };
+  child.once("error", fail);
+  child.stdin.on("error", fail);
+  let requireCleanExit = true;
+  const readFrame = async (file: string): Promise<string | undefined> => {
+    const object = `${revision ?? ""}:${file}`;
+    child.stdin.write(`${object}\0`);
+    const output: AsyncIterable<unknown> = child.stdout.iterator({
+      destroyOnReturn: false
+    });
+    let header = Buffer.alloc(0);
+    let remaining: number | undefined;
+    const chunks: Buffer[] = [];
+    for await (const value of output) {
+      if (!Buffer.isBuffer(value)) {
+        break;
+      }
+      let chunk = value;
+      if (remaining === undefined) {
+        header = Buffer.concat([header, chunk]);
+        const newline = header.indexOf(10);
+        if (newline === -1) {
+          continue;
+        }
+        const frame = header.toString("utf-8", 0, newline);
+        const size = Number(/^blob (?<size>\d+)$/u.exec(frame)?.groups?.size);
+        if (!Number.isSafeInteger(size) || size > 1024 * 1024) {
+          return undefined;
+        }
+        remaining = size + 1;
+        chunk = header.subarray(newline + 1);
+      }
+      chunks.push(chunk);
+      remaining -= chunk.length;
+      if (remaining > 0) {
+        continue;
+      }
+      if (remaining === 0 && chunk.at(-1) === 10) {
+        return Buffer.concat(chunks).subarray(0, -1).toString("utf-8");
+      }
+      break;
+    }
+    throw new Error(
+      `git cat-file could not read the tracked blob ${JSON.stringify(file)}.`
+    );
+  };
+  return {
+    async read(file: string): Promise<string | undefined> {
+      try {
+        const contents = await readFrame(file);
+        requireCleanExit = contents !== undefined;
+        return contents;
+      } catch (error) {
+        requireCleanExit = false;
+        throw error;
+      }
+    },
+    async [Symbol.asyncDispose]() {
+      child.stdin.end();
+      child.stdout.destroy();
+      const [status]: unknown[] = await closed;
+      if (status !== 0 && requireCleanExit) {
+        throw new Error("git cat-file did not exit successfully.");
+      }
+    }
+  };
+};
 const gitSnapshot = (revision: string | undefined) => {
   const entries = (): Map<string, string> => {
     const modes = new Map<string, string>();
@@ -42,8 +126,22 @@ const gitSnapshot = (revision: string | undefined) => {
     }
     return modes;
   };
-  const readBlob = (file: string): string =>
-    execFileSync("git", ["show", `${revision ?? ""}:${file}`], gitOptions);
+  const modes = entries();
+  let batch: ReturnType<typeof openBlobBatch> | undefined;
+  const readBlob = async (file: string): Promise<string> => {
+    const object = `${revision ?? ""}:${file}`;
+    if (modes.get(file) === "160000") {
+      return showObject(object);
+    }
+    batch ??= openBlobBatch(revision);
+    const contents = await batch.read(file);
+    if (contents !== undefined) {
+      return contents;
+    }
+    await batch[Symbol.asyncDispose]();
+    batch = undefined;
+    return showObject(object);
+  };
 
   const shebangPaths = (): Set<string> => {
     // Limit each blob's output to a line number and the two matched bytes.
@@ -87,11 +185,26 @@ const gitSnapshot = (revision: string | undefined) => {
     return firstLines;
   };
 
-  return { entries, readBlob, shebangPaths };
+  return {
+    modes,
+    readBlob,
+    shebangPaths,
+    async [Symbol.asyncDispose]() {
+      await batch?.[Symbol.asyncDispose]();
+    }
+  };
 };
-const snapshot = gitSnapshot(commit);
-const modes = snapshot.entries();
+await using snapshot = gitSnapshot(commit);
+const { modes } = snapshot;
 const paths = [...modes.keys()];
+const readPaths = async function* readPaths<T>(
+  files: readonly string[],
+  read: (file: string) => Promise<T>
+) {
+  for (const file of files) {
+    yield read(file);
+  }
+};
 
 const directories = new Set(["."]);
 for (const file of paths) {
@@ -107,11 +220,11 @@ const isRegular = (file: string): boolean => {
   return mode === "100644" || mode === "100755";
 };
 
-const linkTarget = (file: string): string | undefined => {
+const linkTarget = async (file: string): Promise<string | undefined> => {
   if (modes.get(file) !== "120000") {
     return undefined;
   }
-  const target = snapshot.readBlob(file);
+  const target = await snapshot.readBlob(file);
   if (target === "" || isAbsolute(target) || target.includes("\0")) {
     return undefined;
   }
@@ -134,11 +247,11 @@ const linkTarget = (file: string): string | undefined => {
   }
   return resolved.join("/");
 };
-const scriptSource = (file: string): string | undefined => {
+const scriptSource = async (file: string): Promise<string | undefined> => {
   if (isRegular(file)) {
     return file;
   }
-  const target = linkTarget(file);
+  const target = await linkTarget(file);
   return target !== undefined && isRegular(target) ? target : undefined;
 };
 const inSkill = (file: string): boolean => file.startsWith(`${root}/`);
@@ -174,20 +287,24 @@ const chartTitle = (source: string): string | undefined => {
     ? resolved.value
     : undefined;
 };
-const formalCharts = new Set(
-  paths.filter((file) => {
-    if (!chartExtensions.has(extname(file))) {
-      return false;
-    }
-    if (inSkill(file) || associatedWithModel(file)) {
-      return true;
-    }
-    const title = chartTitle(snapshot.readBlob(file));
-    return (
-      title !== undefined && normalizedModelNames.has(normalizeName(title))
-    );
-  })
-);
+const resolveChart = async (file: string): Promise<string | undefined> => {
+  if (inSkill(file) || associatedWithModel(file)) {
+    return file;
+  }
+  const title = chartTitle(await snapshot.readBlob(file));
+  return title !== undefined && normalizedModelNames.has(normalizeName(title))
+    ? file
+    : undefined;
+};
+const formalCharts = new Set<string>();
+for await (const chart of readPaths(
+  paths.filter((file) => chartExtensions.has(extname(file))),
+  resolveChart
+)) {
+  if (chart !== undefined) {
+    formalCharts.add(chart);
+  }
+}
 const chartKey = (file: string): string =>
   `${dirname(file)}/${normalizedStem(file)}`;
 const formalChartKeys = new Set([...formalCharts].map(chartKey));
@@ -252,16 +369,18 @@ for (const name of ["SKILL.md", "package.json"]) {
     report(`${root}/${name}`, "a tracked regular file at the skill root");
   }
 }
-if (linkTarget(".agents/skills") !== ".claude/skills") {
+if ((await linkTarget(".agents/skills")) !== ".claude/skills") {
   report(".agents/skills", "a symlink to .claude/skills");
 }
 
-for (const path of paths) {
+for await (const { path, source } of readPaths(paths, async (file) => ({
+  path: file,
+  source: await scriptSource(file)
+}))) {
   const directory = dirname(path);
   const extension = extname(path);
   const name = basename(path, extension);
   const inside = inSkill(path);
-  const source = scriptSource(path);
   if (
     extension === ".tla" ||
     (extension === ".cfg" && (inside || associatedWithModel(path)))
@@ -288,7 +407,8 @@ for (const path of paths) {
       (source !== undefined && scriptsWithShebang.has(source))) &&
     (!scripts.test(directory) || extension !== ".ts") &&
     (inside ||
-      (source !== undefined && hasFormalSource(snapshot.readBlob(source))))
+      (source !== undefined &&
+        hasFormalSource(await snapshot.readBlob(source))))
   ) {
     report(
       path,
@@ -300,7 +420,8 @@ for (const path of paths) {
     source !== undefined
   ) {
     const owners = new Set<string>();
-    for (const { groups } of snapshot.readBlob(source).matchAll(modelPath)) {
+    const content = await snapshot.readBlob(source);
+    for (const { groups } of content.matchAll(modelPath)) {
       const model = groups?.model;
       if (
         model !== undefined &&

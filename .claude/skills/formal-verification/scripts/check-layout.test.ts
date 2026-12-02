@@ -188,8 +188,19 @@ const selectedCases =
     ? cases
     : cases.filter(([name]) => name === selectedCase);
 const environmentCase = "isolated-git-environment";
+const compatibilityCases = [
+  "chart-gitlink",
+  "chart-replacement-object",
+  "oversized-blob",
+  "unmerged-blob"
+] as const;
+const selectedCompatibilityCases = compatibilityCases.filter(
+  (name) => selectedCase === undefined || name === selectedCase
+);
 assert.ok(
-  selectedCases.length > 0 || selectedCase === environmentCase,
+  selectedCases.length > 0 ||
+    selectedCompatibilityCases.length > 0 ||
+    selectedCase === environmentCase,
   `Unknown fixture: ${selectedCase}`
 );
 
@@ -298,11 +309,100 @@ const testFixture = (fixture: Fixture) => {
   });
 };
 
-if (selectedCases.length > 0) {
+const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
+  void test(name, async () => {
+    const cwd = path.join(scratch, name);
+    cpSync(seed, cwd, { recursive: true, verbatimSymlinks: true });
+    if (name === "chart-gitlink" || name === "chart-replacement-object") {
+      const seedTree = fixtureGit(cwd, "write-tree").trim();
+      writeFileSync(
+        path.join(cwd, ".git/fixture-message"),
+        name === "chart-gitlink"
+          ? "Record local gitlink fixture"
+          : "x".repeat(256 * 1024)
+      );
+      const commit = fixtureGit(
+        cwd,
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit-tree",
+        seedTree,
+        "-F",
+        ".git/fixture-message"
+      ).trim();
+      if (name === "chart-gitlink") {
+        fixtureGit(
+          cwd,
+          "update-index",
+          "--add",
+          "--cacheinfo",
+          `160000,${commit},chart.mmd`
+        );
+      } else {
+        writeFixtureFile(cwd, "chart.mmd", "A replaceable chart.\n");
+        writeFixtureFile(cwd, "next.mmd", "A regular chart.\n");
+        fixtureGit(cwd, "add", "--", "chart.mmd", "next.mmd");
+        const blob = fixtureGit(cwd, "rev-parse", ":chart.mmd").trim();
+        fixtureGit(cwd, "update-ref", `refs/replace/${blob}`, commit);
+      }
+      const tree = fixtureGit(cwd, "write-tree").trim();
+      const outcomes = await Promise.allSettled([
+        runChecker(cwd),
+        runChecker(cwd, tree, path.join(cwd, ".git/empty-index"))
+      ]);
+      assert.deepEqual(outcomes, [
+        { status: "fulfilled", value: { status: 0, stderr: "" } },
+        { status: "fulfilled", value: { status: 0, stderr: "" } }
+      ]);
+    } else if (name === "oversized-blob") {
+      const file = "oversized.ts";
+      const contents = "x".repeat(1024 * 1024);
+      writeFixtureFile(cwd, file, contents);
+      fixtureGit(cwd, "add", "--", file);
+      assert.deepEqual(await runChecker(cwd), { status: 0, stderr: "" });
+      writeFixtureFile(cwd, file, `${contents}x`);
+      fixtureGit(cwd, "add", "--", file);
+      const result = await runChecker(cwd);
+      assert.equal(result.status, 1);
+      const failure =
+        /^(?:<ref \*\d+> )?Error: spawnSync git (?<code>\w+)$/mu.exec(
+          result.stderr
+        );
+      const invocation =
+        /^\s*spawnargs: \[ 'show', ':(?<file>[^']+)' \]/mu.exec(result.stderr);
+      assert.equal(failure?.groups?.code, "ENOBUFS");
+      assert.equal(invocation?.groups?.file, file);
+    } else {
+      const file = "conflicted.ts";
+      const blob = fixtureGit(cwd, "rev-parse", ":docs/example.txt").trim();
+      fixtureGit(
+        cwd,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        `100644,${blob},${file}`
+      );
+      assert.deepEqual(await runChecker(cwd), { status: 0, stderr: "" });
+      execFileSync("git", ["update-index", "--index-info"], {
+        ...fixtureOptions(cwd),
+        input: `0 ${"0".repeat(blob.length)}\t${file}\n100644 ${blob} 1\t${file}\n`
+      });
+      const result = await runChecker(cwd);
+      assert.equal(result.status, 1);
+    }
+  });
+};
+
+if (selectedCases.length > 0 || selectedCompatibilityCases.length > 0) {
   installSeed();
   void describe("formal verification layout", { concurrency: 2 }, () => {
     for (const fixture of selectedCases) {
       testFixture(fixture);
+    }
+    for (const name of selectedCompatibilityCases) {
+      testCompatibility(name);
     }
   });
 }
