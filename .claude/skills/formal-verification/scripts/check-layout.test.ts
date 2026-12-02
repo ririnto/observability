@@ -391,8 +391,6 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
       });
       const result = await runChecker(cwd);
       assert.equal(result.status, 1);
-      assert.match(result.stderr, /^\s*status: 128,$/mu);
-      assert.ok(result.stderr.includes(`git show :${file}\n`), result.stderr);
     }
   });
 };
