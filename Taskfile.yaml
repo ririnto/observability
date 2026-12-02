@@ -42,4 +42,5 @@ tasks:
   check:workflow-input-defaults:
     cmds:
       - go tool workflowcheck .github/workflows
+      - go test -count=1 -v ./cmd/workflowcheck
       - bash tests/check-workflow-input-defaults.sh

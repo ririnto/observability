@@ -1,0 +1,21 @@
+jobs:
+  validate:
+    steps:
+      - {uses: actions/setup-go@v6, with: {cache: false, unknown-input: '', cache-dependency-path: go.mod}}
+      - uses: actions/setup-go@v6
+        with:
+          cache: ${{ true }}
+      - {uses: actions/setup-node@v6, with: {cache: '', package-manager-cache: false}}
+      - {uses: actions/checkout@v6, with: {ssh-key: '', fetch-depth: '1.0'}}
+      - {uses: actions/checkout@v6, with: {fetch-depth: 0b1}}
+      - {uses: actions/setup-go@v5, with: {cache: true}}
+  blocked: {steps: [
+    {uses: actions/checkout@v6, with: {repository: example/other}},
+    {uses: ./.github/actions/sample, with: {empty: null}}]} # want: ./.github/actions/sample | workspace
+  script: {steps: [
+    {run: git checkout other-revision},
+    {uses: ./.github/actions/sample, with: {empty: null}}]} # want: ./.github/actions/sample | workspace
+  missing: {steps: [{uses: ./.github/actions/missing, with: {empty: null}}]} # want: ./.github/actions/missing | unavailable
+  local: {steps: [
+    {uses: actions/checkout@v6},
+    {uses: ./.github/actions/sample, with: {empty: 'null', midpoint: 100000000000001.4, number: '100000000000002.0', plain-text: '0b2', text: '0b2', wide: '0x100000000', negative: 2147483648, rounded: -1000000000000001, missing: ''}}]}
