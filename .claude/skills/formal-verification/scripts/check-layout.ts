@@ -43,8 +43,8 @@ const openBlobBatch = (revision: string | undefined) => {
   };
   child.once("error", fail);
   child.stdin.on("error", fail);
-  let readFailed = false;
-  const readFrame = async (file: string): Promise<string> => {
+  let requireCleanExit = true;
+  const readFrame = async (file: string): Promise<string | undefined> => {
     const object = `${revision ?? ""}:${file}`;
     child.stdin.write(`${object}\0`);
     const output: AsyncIterable<unknown> = child.stdout.iterator({
@@ -67,7 +67,7 @@ const openBlobBatch = (revision: string | undefined) => {
         const frame = header.toString("utf-8", 0, newline);
         const size = Number(/^blob (?<size>\d+)$/u.exec(frame)?.groups?.size);
         if (!Number.isSafeInteger(size) || size > 1024 * 1024) {
-          return showObject(object);
+          return undefined;
         }
         remaining = size + 1;
         chunk = header.subarray(newline + 1);
@@ -87,11 +87,13 @@ const openBlobBatch = (revision: string | undefined) => {
     );
   };
   return {
-    async read(file: string): Promise<string> {
+    async read(file: string): Promise<string | undefined> {
       try {
-        return await readFrame(file);
+        const contents = await readFrame(file);
+        requireCleanExit = contents !== undefined;
+        return contents;
       } catch (error) {
-        readFailed = true;
+        requireCleanExit = false;
         throw error;
       }
     },
@@ -99,7 +101,7 @@ const openBlobBatch = (revision: string | undefined) => {
       child.stdin.end();
       child.stdout.destroy();
       const [status]: unknown[] = await closed;
-      if (status !== 0 && !readFailed) {
+      if (status !== 0 && requireCleanExit) {
         throw new Error("git cat-file did not exit successfully.");
       }
     }
@@ -127,11 +129,18 @@ const gitSnapshot = (revision: string | undefined) => {
   const modes = entries();
   let batch: ReturnType<typeof openBlobBatch> | undefined;
   const readBlob = async (file: string): Promise<string> => {
+    const object = `${revision ?? ""}:${file}`;
     if (modes.get(file) === "160000") {
-      return showObject(`${revision ?? ""}:${file}`);
+      return showObject(object);
     }
     batch ??= openBlobBatch(revision);
-    return await batch.read(file);
+    const contents = await batch.read(file);
+    if (contents !== undefined) {
+      return contents;
+    }
+    await batch[Symbol.asyncDispose]();
+    batch = undefined;
+    return showObject(object);
   };
 
   const shebangPaths = (): Set<string> => {
