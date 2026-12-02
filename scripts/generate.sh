@@ -6,12 +6,19 @@ trap 'rm -rf -- "$directory"' EXIT
 upstream="$directory/upstream"
 dependencies="$directory/dependencies"
 
-install_dependencies() {
+install_dependencies() (
 	local source="$1" destination="$2" cache="$3"
+	local archive="" cache_key staging
 	mkdir -p "$destination"
 	cp "$source/jsonnetfile.json" "$source/jsonnetfile.lock.json" "$destination/"
 	if [[ -n "$cache" && -d "$cache" ]]; then
 		cp -R "$cache" "$destination/vendor"
+	elif [[ -z "$cache" ]]; then
+		cache_key="$(git hash-object "$source/jsonnetfile.json" "$source/jsonnetfile.lock.json")"
+		archive="node_modules/.cache/observability/jsonnet/${destination##*/}-${cache_key//$'\n'/-}.tar"
+		if [[ -f "$archive" ]] && ! tar -xf "$archive" -C "$destination"; then
+			rm -rf -- "$destination/vendor"
+		fi
 	fi
 	(
 		cd "$destination"
@@ -23,8 +30,14 @@ install_dependencies() {
 	fi
 	if [[ -n "$cache" && ! -d "$cache" ]]; then
 		cp -R "$destination/vendor" "$cache"
+	elif [[ -n "$archive" ]]; then
+		mkdir -p "${archive%/*}"
+		staging="$(mktemp "$archive.XXXXXX")"
+		trap 'rm -f -- "$staging"' EXIT
+		tar -cf "$staging" -C "$destination" vendor
+		mv -f "$staging" "$archive"
 	fi
-}
+)
 
 curl --fail --silent --show-error --location \
 	--output "$directory/kubernetes-mixin.tar.gz" \
