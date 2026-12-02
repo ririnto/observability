@@ -25,6 +25,9 @@ const gitOptions = {
   cwd: new URL("../../../../", import.meta.url),
   encoding: "utf-8" as const
 };
+const showObject = (object: string): string =>
+  execFileSync("git", ["show", object], gitOptions);
+
 const openBlobBatch = (revision: string | undefined) => {
   const child = spawn(
     "git",
@@ -40,8 +43,10 @@ const openBlobBatch = (revision: string | undefined) => {
   };
   child.once("error", fail);
   child.stdin.on("error", fail);
-  const read = async (file: string): Promise<string> => {
-    child.stdin.write(`${revision ?? ""}:${file}\0`);
+  let readFailed = false;
+  const readFrame = async (file: string): Promise<string> => {
+    const object = `${revision ?? ""}:${file}`;
+    child.stdin.write(`${object}\0`);
     const output: AsyncIterable<unknown> = child.stdout.iterator({
       destroyOnReturn: false
     });
@@ -62,7 +67,7 @@ const openBlobBatch = (revision: string | undefined) => {
         const frame = header.toString("utf-8", 0, newline);
         const size = Number(/^blob (?<size>\d+)$/u.exec(frame)?.groups?.size);
         if (!Number.isSafeInteger(size) || size > 1024 * 1024) {
-          break;
+          return showObject(object);
         }
         remaining = size + 1;
         chunk = header.subarray(newline + 1);
@@ -82,12 +87,19 @@ const openBlobBatch = (revision: string | undefined) => {
     );
   };
   return {
-    read,
+    async read(file: string): Promise<string> {
+      try {
+        return await readFrame(file);
+      } catch (error) {
+        readFailed = true;
+        throw error;
+      }
+    },
     async [Symbol.asyncDispose]() {
       child.stdin.end();
       child.stdout.destroy();
       const [status]: unknown[] = await closed;
-      if (status !== 0) {
+      if (status !== 0 && !readFailed) {
         throw new Error("git cat-file did not exit successfully.");
       }
     }
@@ -112,8 +124,12 @@ const gitSnapshot = (revision: string | undefined) => {
     }
     return modes;
   };
+  const modes = entries();
   let batch: ReturnType<typeof openBlobBatch> | undefined;
   const readBlob = async (file: string): Promise<string> => {
+    if (modes.get(file) === "160000") {
+      return showObject(`${revision ?? ""}:${file}`);
+    }
     batch ??= openBlobBatch(revision);
     return await batch.read(file);
   };
@@ -161,7 +177,7 @@ const gitSnapshot = (revision: string | undefined) => {
   };
 
   return {
-    entries,
+    modes,
     readBlob,
     shebangPaths,
     async [Symbol.asyncDispose]() {
@@ -170,7 +186,7 @@ const gitSnapshot = (revision: string | undefined) => {
   };
 };
 await using snapshot = gitSnapshot(commit);
-const modes = snapshot.entries();
+const { modes } = snapshot;
 const paths = [...modes.keys()];
 const readPaths = async function* readPaths<T>(
   files: readonly string[],

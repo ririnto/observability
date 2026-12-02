@@ -188,8 +188,18 @@ const selectedCases =
     ? cases
     : cases.filter(([name]) => name === selectedCase);
 const environmentCase = "isolated-git-environment";
+const compatibilityCases = [
+  "chart-gitlink",
+  "oversized-blob",
+  "unmerged-blob"
+] as const;
+const selectedCompatibilityCases = compatibilityCases.filter(
+  (name) => selectedCase === undefined || name === selectedCase
+);
 assert.ok(
-  selectedCases.length > 0 || selectedCase === environmentCase,
+  selectedCases.length > 0 ||
+    selectedCompatibilityCases.length > 0 ||
+    selectedCase === environmentCase,
   `Unknown fixture: ${selectedCase}`
 );
 
@@ -298,11 +308,76 @@ const testFixture = (fixture: Fixture) => {
   });
 };
 
-if (selectedCases.length > 0) {
+const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
+  void test(name, async () => {
+    const cwd = path.join(scratch, name);
+    cpSync(seed, cwd, { recursive: true, verbatimSymlinks: true });
+    if (name === "chart-gitlink") {
+      const seedTree = fixtureGit(cwd, "write-tree").trim();
+      const gitlink = fixtureGit(
+        cwd,
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit-tree",
+        seedTree,
+        "-m",
+        "Record local gitlink fixture"
+      ).trim();
+      fixtureGit(
+        cwd,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        `160000,${gitlink},chart.mmd`
+      );
+      const tree = fixtureGit(cwd, "write-tree").trim();
+      assert.deepEqual(await runChecker(cwd), { status: 0, stderr: "" });
+      assert.deepEqual(
+        await runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
+        { status: 0, stderr: "" }
+      );
+    } else if (name === "oversized-blob") {
+      const file = "oversized.ts";
+      writeFixtureFile(cwd, file, "x".repeat(1024 * 1024 + 1));
+      fixtureGit(cwd, "add", "--", file);
+      const result = await runChecker(cwd);
+      assert.equal(result.status, 1);
+      const failure =
+        /^(?:<ref \*\d+> )?Error: spawnSync git (?<code>\w+)$/mu.exec(
+          result.stderr
+        );
+      const invocation =
+        /^\s*spawnargs: \[ 'show', ':(?<file>[^']+)' \]/mu.exec(result.stderr);
+      assert.equal(failure?.groups?.code, "ENOBUFS");
+      assert.equal(invocation?.groups?.file, file);
+    } else {
+      const file = "conflicted.ts";
+      const blob = fixtureGit(cwd, "rev-parse", ":docs/example.txt").trim();
+      execFileSync("git", ["update-index", "--index-info"], {
+        ...fixtureOptions(cwd),
+        input: `100644 ${blob} 1\t${file}\n`
+      });
+      const result = await runChecker(cwd);
+      assert.equal(result.status, 1);
+      const diagnostic =
+        /^fatal: path '(?<file>[^']+)' is in the index, but not at stage 0$/mu.exec(
+          result.stderr
+        );
+      assert.equal(diagnostic?.groups?.file, file);
+    }
+  });
+};
+
+if (selectedCases.length > 0 || selectedCompatibilityCases.length > 0) {
   installSeed();
   void describe("formal verification layout", { concurrency: 2 }, () => {
     for (const fixture of selectedCases) {
       testFixture(fixture);
+    }
+    for (const name of selectedCompatibilityCases) {
+      testCompatibility(name);
     }
   });
 }
