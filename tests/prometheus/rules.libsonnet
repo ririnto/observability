@@ -1,0 +1,108 @@
+local fixture = import 'fixture.libsonnet';
+local ruleCase = fixture.buildRuleCase(['../../rendered/prometheus-rules.yaml', '../../rendered/vector-rules.yaml', '../../rendered/kubernetes-recording-rules.yaml', '../../rendered/kubernetes-alert-rules.yaml']);
+
+ruleCase('down scrape pages after five minutes and clears on recovery', [
+  ['up{job="coredns",instance="fixture"}', '0+0x5 1+0x2'],
+  ['up{job="unmonitored",instance="fixture"}', '0+0x8'],
+], [
+  fixture.alert('StaticTargetScrapeFailed', '4m'),
+  fixture.alert('StaticTargetScrapeFailed', '5m', [fixture.firing({ instance: 'fixture', job: 'coredns', severity: 'warning' }, 'Prometheus cannot scrape coredns at fixture.', 'Check the target process, listener, scrape path, and network reachability.')]),
+  fixture.alert('StaticTargetScrapeFailed', '7m'),
+]) +
+
+ruleCase('Apache status failure is distinct from exporter scrape success', [
+  ['up{job="apache-exporter",instance="fixture"}', '1+0x6'],
+  ['apache_up{job="apache-exporter",instance="fixture"}', '0+0x6'],
+], [
+  fixture.alert('StaticTargetScrapeFailed', '6m'),
+  fixture.alert('ApacheStatusScrapeFailed', '6m', [fixture.firing({ instance: 'fixture', job: 'apache-exporter', severity: 'warning' }, 'The Apache exporter cannot read Apache status at fixture.', 'Check the configured scrape URI, mod_status access rules, and the Apache service.')]),
+]) +
+
+ruleCase('HAProxy alert preserves the affected backend and ignores zero-valued down series', [
+  ['haproxy_backend_status{job="haproxy",instance="fixture",proxy="unavailable",state="DOWN"}', '1+0x6'],
+  ['haproxy_backend_status{job="haproxy",instance="fixture",proxy="available",state="DOWN"}', '0+0x6'],
+], [
+  fixture.alert('HAProxyBackendDown', '6m', [fixture.firing({ instance: 'fixture', job: 'haproxy', proxy: 'unavailable', state: 'DOWN', severity: 'warning' }, 'HAProxy backend unavailable is down at fixture.', 'Check server health and connectivity in the affected backend.')]),
+]) +
+
+ruleCase('Node Exporter reports textfile errors after five minutes while its endpoint is reachable', [
+  ['up{job="node-exporter",instance="fixture"}', '1+0x8'],
+  ['node_textfile_scrape_error{job="node-exporter",instance="fixture"}', '1+0x5 0+0x2'],
+  ['up{job="node-exporter",instance="unreachable"}', '0+0x8'],
+  ['node_textfile_scrape_error{job="node-exporter",instance="unreachable"}', '1+0x8'],
+  ['up{job="other",instance="different-job"}', '1+0x8'],
+  ['node_textfile_scrape_error{job="other",instance="different-job"}', '1+0x8'],
+], [
+  fixture.alert('NodeTextFileCollectorScrapeError', '4m'),
+  fixture.alert('NodeTextFileCollectorScrapeError', '5m', [fixture.firing({ instance: 'fixture', job: 'node-exporter', severity: 'warning' }, 'Node Exporter could not read textfile metrics at fixture.', 'Check the configured textfile directories, permissions, and Prometheus format of the metric files.')]),
+  fixture.alert('StaticTargetScrapeFailed', '5m', [fixture.firing({ instance: 'unreachable', job: 'node-exporter', severity: 'warning' }, 'Prometheus cannot scrape node-exporter at unreachable.', 'Check the target process, listener, scrape path, and network reachability.')]),
+  fixture.alert('NodeTextFileCollectorScrapeError', '7m'),
+]) +
+
+ruleCase('Node Exporter checks reachability in the cluster reporting a textfile error', [
+  ['up{job="node-exporter",instance="shared",cluster="east"}', '1+0x5'],
+  ['up{job="node-exporter",instance="shared",cluster="west"}', '0+0x5'],
+  ['node_textfile_scrape_error{job="node-exporter",instance="shared",cluster="east"}', '1+0x5'],
+  ['node_textfile_scrape_error{job="node-exporter",instance="shared",cluster="west"}', '1+0x5'],
+], [
+  fixture.alert('NodeTextFileCollectorScrapeError', '5m', [fixture.firing({ cluster: 'east', instance: 'shared', job: 'node-exporter', severity: 'warning' }, 'Node Exporter could not read textfile metrics at shared.', 'Check the configured textfile directories, permissions, and Prometheus format of the metric files.')]),
+]) +
+
+ruleCase('Vector alerts for the affected component after ten minutes and clears on recovery', [
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",error_type="request_failed"}', '0+1x11 11+0x5'],
+  ['vector_component_errors_total{job="vector",instance="vector-b",component_id="ingest"}', '0+0x17'],
+  ['vector_component_errors_total{job="other",instance="vector-a",component_id="ingest"}', '0+1x17'],
+], [
+  fixture.alert('VectorComponentErrors', '10m'),
+  fixture.alert('VectorComponentErrors', '11m', [fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.')]),
+  fixture.alert('VectorComponentErrors', '15m'),
+]) +
+
+ruleCase('Vector stays quiet when short error bursts alternate across instances or components', [
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest"}', '0 1+0x7 2+0x7'],
+  ['vector_component_errors_total{job="vector",instance="vector-b",component_id="ingest"}', '0+0x4 1+0x7 2+0x3'],
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="forward"}', '0+0x4 1+0x7 2+0x3'],
+], [
+  fixture.alert('VectorComponentErrors', '11m'),
+  fixture.alert('VectorComponentErrors', '15m'),
+]) +
+
+ruleCase('Vector stays quiet when short error bursts alternate across clusters', [
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}', '0 1+0x7 2+0x7'],
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="west"}', '0+0x4 1+0x7 2+0x3'],
+], [
+  fixture.alert('VectorComponentErrors', '11m'),
+  fixture.alert('VectorComponentErrors', '15m'),
+]) +
+
+ruleCase('Vector reports the cluster with sustained component errors', [
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}', '0+1x11'],
+], [
+  fixture.alert('VectorComponentErrors', '10m'),
+  fixture.alert('VectorComponentErrors', '11m', [fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', cluster: 'east', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.')]),
+]) +
+
+ruleCase('Kubernetes reports a crash looping container after fifteen minutes and clears on recovery', [
+  ['kube_pod_container_status_waiting_reason{job="kube-state-metrics",reason="CrashLoopBackOff",namespace="demo",pod="web",container="server"}', '1+0x15 0+0x5'],
+], [
+  fixture.alert('KubePodCrashLooping', '14m'),
+  fixture.alert('KubePodCrashLooping', '15m', [fixture.firing({ container: 'server', job: 'kube-state-metrics', namespace: 'demo', pod: 'web', reason: 'CrashLoopBackOff', severity: 'warning' }, 'Pod is crash looping.', 'Pod demo/web (server) is in waiting state (reason: "CrashLoopBackOff").', { runbook_url: 'https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepodcrashlooping' })]),
+  fixture.alert('KubePodCrashLooping', '20m'),
+]) +
+
+ruleCase('API server hourly request counts retain each upstream status class and verb', [
+  ['apiserver_request_total{job="kube-apiserver",cluster="demo",code="200",verb="GET"}', '0+1x60'],
+  ['apiserver_request_total{job="kube-apiserver",cluster="demo",code="302",verb="GET"}', '0+2x60'],
+  ['apiserver_request_total{job="kube-apiserver",cluster="demo",code="404",verb="POST"}', '0+3x60'],
+  ['apiserver_request_total{job="kube-apiserver",cluster="demo",code="503",verb="POST"}', '0+4x60'],
+  ['apiserver_request_total{job="kube-apiserver",cluster="demo",code="101",verb="GET"}', '0+5x60'],
+  ['apiserver_request_total{job="other",cluster="demo",code="200",verb="GET"}', '0+6x60'],
+], [
+], queries=[
+  fixture.query('code_verb:apiserver_request_total:increase1h', '1h', [
+    ['code_verb:apiserver_request_total:increase1h{cluster="demo",code="200",verb="GET"}', 60],
+    ['code_verb:apiserver_request_total:increase1h{cluster="demo",code="302",verb="GET"}', 120],
+    ['code_verb:apiserver_request_total:increase1h{cluster="demo",code="404",verb="POST"}', 180],
+    ['code_verb:apiserver_request_total:increase1h{cluster="demo",code="503",verb="POST"}', 240],
+  ]),
+])
