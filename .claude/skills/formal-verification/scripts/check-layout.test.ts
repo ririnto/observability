@@ -391,11 +391,8 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
       });
       const result = await runChecker(cwd);
       assert.equal(result.status, 1);
-      const diagnostic =
-        /^fatal: path '(?<file>[^']+)' is in the index, but not at stage 0$/mu.exec(
-          result.stderr
-        );
-      assert.equal(diagnostic?.groups?.file, file);
+      assert.match(result.stderr, /^\s*status: 128,$/mu);
+      assert.ok(result.stderr.includes(`git show :${file}\n`), result.stderr);
     }
   });
 };
