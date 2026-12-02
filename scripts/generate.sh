@@ -6,6 +6,31 @@ trap 'rm -rf -- "$directory"' EXIT
 upstream="$directory/upstream"
 dependencies="$directory/dependencies"
 
+prepare_upstream() (
+	local name="$1" url="$2"
+	local destination="$upstream/$name"
+	local cache="node_modules/.cache/observability/upstream/${url#https://codeload.github.com/}"
+	local archive checksum staging
+	mkdir -p "$destination" "$cache"
+	for archive in "$cache/"*.tar.gz; do
+		if [[ -f "$archive" ]] && checksum="$(shasum -a 256 <"$archive")" &&
+			[[ "${archive##*/}" == "${checksum%% *}.tar.gz" ]]; then
+			if tar -xzf "$archive" -C "$destination" --strip-components=1; then
+				exit 0
+			fi
+			rm -rf -- "$destination"
+			mkdir -p "$destination"
+		fi
+	done
+
+	staging="$(mktemp "$cache/.download.XXXXXX")"
+	trap 'rm -f -- "$staging"' EXIT
+	curl --fail --silent --show-error --location --output "$staging" "$url"
+	tar -xzf "$staging" -C "$destination" --strip-components=1
+	checksum="$(shasum -a 256 <"$staging")"
+	mv -f "$staging" "$cache/${checksum%% *}.tar.gz"
+)
+
 install_dependencies() (
 	local source="$1" destination="$2" cache="$3"
 	local archive="" cache_key staging
@@ -39,28 +64,16 @@ install_dependencies() (
 	fi
 )
 
-curl --fail --silent --show-error --location \
-	--output "$directory/kubernetes-mixin.tar.gz" \
+prepare_upstream kubernetes-mixin \
 	https://codeload.github.com/kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
-curl --fail --silent --show-error --location \
-	--output "$directory/node-exporter.tar.gz" \
+prepare_upstream node-exporter \
 	https://codeload.github.com/prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
-curl --fail --silent --show-error --location \
-	--output "$directory/grafana-jsonnet-libs.tar.gz" \
+prepare_upstream grafana-jsonnet-libs \
 	https://codeload.github.com/grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
-curl --fail --silent --show-error --location \
-	--output "$directory/dnation-kubernetes-monitoring.tar.gz" \
+prepare_upstream dnation-kubernetes-monitoring \
 	https://codeload.github.com/dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
-mkdir -p "$upstream/kubernetes-mixin" "$upstream/node-exporter" "$upstream/grafana-jsonnet-libs" "$upstream/dnation-kubernetes-monitoring"
-tar -xzf "$directory/kubernetes-mixin.tar.gz" -C "$upstream/kubernetes-mixin" --strip-components=1
-tar -xzf "$directory/node-exporter.tar.gz" -C "$upstream/node-exporter" --strip-components=1
-tar -xzf "$directory/grafana-jsonnet-libs.tar.gz" -C "$upstream/grafana-jsonnet-libs" --strip-components=1
-tar -xzf "$directory/dnation-kubernetes-monitoring.tar.gz" -C "$upstream/dnation-kubernetes-monitoring" --strip-components=1
-curl --fail --silent --show-error --location \
-	--output "$directory/coredns-mixin.tar.gz" \
+prepare_upstream coredns-mixin \
 	https://codeload.github.com/povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
-mkdir -p "$upstream/coredns-mixin"
-tar -xzf "$directory/coredns-mixin.tar.gz" -C "$upstream/coredns-mixin" --strip-components=1
 if ! cmp "$upstream/kubernetes-mixin/jsonnetfile.json" "$upstream/node-exporter/docs/node-mixin/jsonnetfile.json"; then
 	printf '%s\n' 'Node Exporter mixin dependencies differ from the locked Kubernetes mixin manifest.' >&2
 	exit 1
