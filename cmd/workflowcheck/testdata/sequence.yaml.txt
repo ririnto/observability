@@ -1,0 +1,14 @@
+env:
+  DEPTH: &depth 1
+jobs:
+  validate: &job
+    steps: &steps
+      - &step
+        uses: actions/checkout@v6
+        with:
+          filter: '' # want: actions/checkout@v6 filter hand-edit | &job &steps &step
+          fetch-depth: *depth # want: actions/checkout@v6 fetch-depth hand-edit | &job &steps &step &depth
+  alias: {steps: *steps} # want: actions/checkout@v6 filter detach-and-omit | &steps &step ; actions/checkout@v6 fetch-depth detach-and-omit | &steps &step &depth
+  step-alias: {steps: &reused-steps [*step]} # want: actions/checkout@v6 filter detach-and-omit | &step &reused-steps ; actions/checkout@v6 fetch-depth detach-and-omit | &step &reused-steps &depth
+  nested: {steps: *reused-steps} # want: actions/checkout@v6 filter detach-and-omit | &step &reused-steps ; actions/checkout@v6 fetch-depth detach-and-omit | &step &reused-steps &depth
+  job-alias: *job # want: actions/checkout@v6 filter detach-and-omit | &job &steps &step ; actions/checkout@v6 fetch-depth detach-and-omit | &job &steps &step &depth

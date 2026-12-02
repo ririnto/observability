@@ -4,6 +4,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -48,24 +49,75 @@ type actionStep struct {
 	metadata actionMetadata
 }
 
+type WorkflowRef string
+
+type ResolveLocal func(action string) (actionMetadata, string)
+
+type Finding struct {
+	Workflow                      WorkflowRef
+	Line                          int
+	Action, Input, Advice, Detail string
+	Default, Revision             string
+}
+
+func (finding Finding) String() string {
+	if finding.Advice == "" {
+		return fmt.Sprintf("%s:%d: %s left to review: %s", finding.Workflow, finding.Line, finding.Action, finding.Detail)
+	}
+	return fmt.Sprintf("%s:%d: R35 %s %s [%s]: %s (documented default %q at %s)",
+		finding.Workflow, finding.Line, finding.Action, finding.Input, finding.Advice, finding.Detail, finding.Default, finding.Revision)
+}
+
 func checkWorkflow(path string) error {
-	data, err := os.ReadFile(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
+	var revision *workflowRevision
+	findings, err := CheckWorkflow(file, WorkflowRef(path), func(action string) (actionMetadata, string) {
+		if revision == nil {
+			revision = readWorkflowRevision(path)
+		}
+		return revision.localMetadata(action)
+	})
+	closeErr := file.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	var redundant []error
+	for _, finding := range findings {
+		if finding.Advice == "" {
+			if _, err := fmt.Fprintln(os.Stdout, finding); err != nil {
+				return fmt.Errorf("write local action review report: %w", err)
+			}
+		} else {
+			redundant = append(redundant, errors.New(finding.String()))
+		}
+	}
+	return errors.Join(redundant...)
+}
+
+func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal) ([]Finding, error) {
+	data, err := io.ReadAll(input)
+	if err != nil {
+		return nil, err
+	}
 	var document yaml.Node
 	if err := yaml.Unmarshal(data, &document); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(document.Content) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	root := yamlSource{aliases: referencedAnchors(&document)}.child(document.Content[0])
 	jobs := root.field("jobs")
 	var actions []actionStep
 	mappingUsers := make(map[*yaml.Node][]actionStep)
-	var revision *workflowRevision
+	var findings []Finding
 	for key, job := range mappingPairs(jobs.node) {
 		steps := jobs.child(key).child(job).field("steps")
 		workspaceMayDiffer := false
@@ -81,15 +133,10 @@ func checkWorkflow(path string) error {
 						if workspaceMayDiffer {
 							reason = "an earlier step may replace the workspace"
 						} else {
-							if revision == nil {
-								revision = readWorkflowRevision(path)
-							}
-							metadata, reason = revision.localMetadata(ref)
+							metadata, reason = resolveLocal(ref)
 						}
 						if reason != "" {
-							if _, err := fmt.Fprintf(os.Stdout, "%s:%d: %s left to review: %s\n", path, uses.line(), ref, reason); err != nil {
-								return fmt.Errorf("write local action review report: %w", err)
-							}
+							findings = append(findings, Finding{Workflow: path, Line: uses.line(), Action: ref, Detail: reason})
 						}
 					}
 					if inputs.node != nil && inputs.node.Kind == yaml.MappingNode {
@@ -103,11 +150,10 @@ func checkWorkflow(path string) error {
 			}
 		}
 	}
-	var findings []error
 	for _, action := range actions {
 		findings = append(findings, checkInputs(path, action, mappingUsers[action.inputs.node])...)
 	}
-	return errors.Join(findings...)
+	return findings, nil
 }
 
 func (source yamlSource) line() int {
@@ -117,8 +163,8 @@ func (source yamlSource) line() int {
 	return source.origin.Line
 }
 
-func checkInputs(path string, action actionStep, users []actionStep) []error {
-	var findings []error
+func checkInputs(path WorkflowRef, action actionStep, users []actionStep) []Finding {
+	var findings []Finding
 	for key, value := range mappingPairs(action.inputs.node) {
 		name := resolveAlias(key).Value
 		input := action.metadata.input(name)
@@ -171,9 +217,10 @@ func checkInputs(path string, action actionStep, users []actionStep) []error {
 					seenAnchors[anchor] = true
 				}
 			}
-			findings = append(findings, fmt.Errorf(
-				"%s:%d: R35 %s %s [%s]: %s (documented default %q at %s)", path, line, action.ref, name, advice, fix, input.value, action.metadata.revision,
-			))
+			findings = append(findings, Finding{
+				Workflow: path, Line: line, Action: action.ref, Input: name, Advice: advice, Detail: fix,
+				Default: input.value, Revision: action.metadata.revision,
+			})
 		}
 	}
 	return findings

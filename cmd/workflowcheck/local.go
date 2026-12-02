@@ -105,6 +105,10 @@ func (revision *workflowRevision) localMetadata(ref string) (actionMetadata, str
 	if manifestPath == "" {
 		return actionMetadata{}, "local action metadata is unavailable"
 	}
+	return parseActionMetadata(manifest, revision.head+":"+manifestPath)
+}
+
+func parseActionMetadata(manifest []byte, revision string) (actionMetadata, string) {
 	var document yaml.Node
 	if yaml.Unmarshal(manifest, &document) != nil || len(document.Content) == 0 || document.Content[0].Kind != yaml.MappingNode {
 		return actionMetadata{}, "local action metadata is unreadable"
@@ -117,5 +121,5 @@ func (revision *workflowRevision) localMetadata(ref string) (actionMetadata, str
 			inputs[resolveAlias(key).Value] = inputDefault{kind: literalDefault, value: value}
 		}
 	}
-	return actionMetadata{revision: revision.head + ":" + manifestPath, inputs: inputs}, ""
+	return actionMetadata{revision: revision, inputs: inputs}, ""
 }

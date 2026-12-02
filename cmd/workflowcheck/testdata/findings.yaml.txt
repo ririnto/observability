@@ -1,0 +1,39 @@
+env:
+  USES_KEY: &uses-key uses
+  WITH_KEY: &with-key with
+jobs:
+  validate:
+    steps:
+      - &step
+        uses: &setup-go actions/setup-go@v6
+        with:
+          cache: &default-cache true # want: actions/setup-go@v6 cache hand-edit | &default-cache findings.yaml:11 findings.yaml:13
+      - {uses: pnpm/action-setup@v4, with: &value-alias-inputs {cache: *default-cache, dest: ~/setup-pnpm, run_install: 'null'}} # want: pnpm/action-setup@v4 dest shared-definition ; pnpm/action-setup@v4 run_install shared-definition
+      - {uses: actions/setup-go@v6, with: *value-alias-inputs} # want: actions/setup-go@v6 cache detach-and-omit | &value-alias-inputs &default-cache findings.yaml:10 findings.yaml:11 findings.yaml:13
+      - {uses: actions/setup-go@v6, with: {cache: *default-cache}} # want: actions/setup-go@v6 cache hand-edit | &default-cache findings.yaml:10 findings.yaml:11
+      - {uses: actions/setup-go@v6, with: &first-inputs {cache: true}} # want: actions/setup-go@v6 cache shared-definition | pnpm/action-setup@v4 &first-inputs
+      - {uses: pnpm/action-setup@v4, with: *first-inputs}
+      - {uses: actions/setup-go@v6, with: *first-inputs} # want: actions/setup-go@v6 cache detach-and-omit | pnpm/action-setup@v4 &first-inputs
+      - {uses: actions/setup-go@v6, with: &second-inputs {cache: true}} # want: actions/setup-go@v6 cache hand-edit | &second-inputs
+      - ? *uses-key
+        : actions/setup-go@v6
+        ? *with-key
+        : *second-inputs # want: actions/setup-go@v6 cache detach-and-omit | &second-inputs &uses-key &with-key
+      - *step # want: actions/setup-go@v6 cache detach-and-omit | &step
+      - {uses: actions/checkout@v6, with: {filter: '', fetch-depth: 0o1}} # want: actions/checkout@v6 filter omit-input ; actions/checkout@v6 fetch-depth omit-input
+      - {uses: actions/checkout@v6, with: {fetch-depth: 0x1}} # want: actions/checkout@v6 fetch-depth omit-input
+      - {uses: actions/checkout@v6, with: {fetch-depth: +1}} # want: actions/checkout@v6 fetch-depth omit-input
+      - {uses: actions/cache@v5, with: {path: build-cache, key: test-cache, lookup-only: 'false'}} # want: actions/cache@v5 lookup-only omit-input
+      - {uses: actions/setup-node@v6, with: {package-manager-cache: true}} # want: actions/setup-node@v6 package-manager-cache omit-input
+  unused: {steps: [{uses: actions/checkout@v6, with: {fetch-depth: &unused 1}}]} # want: actions/checkout@v6 fetch-depth omit-input | &unused
+  keys-and-ref:
+    steps:
+      - {uses: *setup-go, with: {cache: true}} # want: actions/setup-go@v6 cache hand-edit | &setup-go
+      - uses: actions/checkout@v6
+        ? *with-key
+        :
+          fetch-depth: 1 # want: actions/checkout@v6 fetch-depth hand-edit | &with-key
+      - ? *uses-key
+        : actions/checkout@v6
+        with:
+          fetch-depth: 1 # want: actions/checkout@v6 fetch-depth hand-edit | &uses-key

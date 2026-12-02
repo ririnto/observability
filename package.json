@@ -22,7 +22,7 @@
     "check:typescript-scripts": "node scripts/check-typescript-scripts.ts",
     "check:typescript-formal-verification": "pnpm --filter @observability/formal-verification check:typescript",
     "check:ultracite": "ultracite check",
-    "check:workflow-input-defaults": "go tool task check:workflow-input-defaults",
+    "check:workflow-input-defaults": "bash tests/check-workflow-input-defaults.sh && go test -count=1 -v ./cmd/workflowcheck",
     "fix": "run-p fix:*",
     "fix:jsonnetfmt": "go tool jsonnetfmt -i mixins/*.jsonnet mixins/*.libsonnet",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",

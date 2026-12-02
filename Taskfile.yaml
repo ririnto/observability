@@ -41,5 +41,4 @@ tasks:
       - go tool jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
   check:workflow-input-defaults:
     cmds:
-      - go tool workflowcheck .github/workflows
-      - bash tests/check-workflow-input-defaults.sh
+      - pnpm check:workflow-input-defaults
