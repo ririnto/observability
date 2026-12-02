@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  unlinkSync,
   symlinkSync,
   writeFileSync
 } from "node:fs";
@@ -13,8 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { argv, env, execPath } from "node:process";
 import { text } from "node:stream/consumers";
-import type { TestContext } from "node:test";
-import { describe, test } from "node:test";
+import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -76,193 +77,178 @@ const checkerSource =
         "show",
         `${checkerRef}:${checker}`
       );
-interface Fixture {
-  readonly name: string;
-  readonly path: string;
-  readonly source: string;
-  readonly status: 0 | 1;
-  readonly diagnostic?: string;
-  readonly replaces?: string;
-  readonly target?: string;
+interface Link {
+  readonly target: string;
+  readonly contents: string;
 }
-
-type FileCase = readonly [
+type Fixture = readonly [
   name: string,
-  path: string,
-  source: string,
-  status: 0 | 1,
-  diagnostic?: string,
-  replaces?: string
+  file: string,
+  input: string | Link,
+  expected?: true | string,
+  remove?: string
 ];
 
-const modelSource = 'model="Foo_Bar.tla"\n';
+const agentLink = ".agents/skills";
+const model = `${skill}/assets/foo-bar/Foo_Bar.tla`;
+const rootFiles = {
+  [`${skill}/SKILL.md`]: "# Formal verification\n",
+  [`${skill}/package.json`]: '{"type":"module"}\n'
+};
 const chartSource =
   'export const source = "../references/foo-bar/statechart.mmd";\n';
-const rootControls = [
-  ["entry", "SKILL.md", "# Formal verification\n"],
-  ["manifest", "package.json", '{"type":"module"}\n']
-] as const;
-const files: readonly FileCase[] = [
+const modelSource = 'model="Foo_Bar.tla"\n';
+const cases: readonly Fixture[] = [
   [
     "misplaced-readme",
     `${skill}/references/README.md`,
     "# Model reference\n",
-    1,
     `${skill}/references/<model>/README.md`
   ],
   [
     "misplaced-model-script",
     `${skill}/scripts/render-probe.ts`,
     chartSource,
-    1,
     `${skill}/scripts/foo-bar/render-probe.ts`
   ],
   [
     "placed-model-script",
     `${skill}/scripts/foo-bar/render-probe.ts`,
-    chartSource.replace("../", "../../"),
-    0
+    chartSource.replace("../", "../../")
   ],
-  ...rootControls.map(([name, file, source]): FileCase => [
-    `misplaced-skill-${name}`,
-    `${skill}/references/foo-bar/${file}`,
-    source,
-    1,
+  ...Object.entries(rootFiles).map(([file, contents]): Fixture => [
+    file.endsWith("SKILL.md")
+      ? "misplaced-skill-entry"
+      : "misplaced-skill-manifest",
+    `${skill}/references/foo-bar/${path.basename(file)}`,
+    contents,
     "a tracked regular file at the skill root",
-    `${skill}/${file}`
+    file
   ]),
-  ["normalized-model", "probe.ts", 'export const model = "foo-bar.tla";\n', 1],
-  ["unmatched-model", "probe.ts", 'export const model = "other.tla";\n', 0],
+  [
+    "normalized-model",
+    "probe.ts",
+    'export const model = "foo-bar.tla";\n',
+    true
+  ],
+  ["unmatched-model", "probe.ts", 'export const model = "other.tla";\n'],
   [
     "node-shebang",
     "probe",
     '#!/usr/bin/env node\nconsole.log("Foo_Bar.tla");\n',
-    1
+    true
   ],
-  ["pele-import", "probe.mjs", 'import { render } from "pele";\n', 1],
-  ["pele-template-import", "probe.mjs", "await import(`pele`);\n", 1],
-  ["unrelated-template-import", "probe.mjs", "await import(`node:fs`);\n", 0],
-  ["ruby-script", "probe.rb", 'puts "Foo_Bar.tla"\n', 1],
-  ["neutral-mjs", "neutral.mjs", 'export const label = "everyday";\n', 0],
-  ["markdown-note", "note.md", "See `Foo_Bar.tla`.\n", 0],
+  ["pele-import", "probe.mjs", 'import { render } from "pele";\n', true],
+  ["pele-template-import", "probe.mjs", "await import(`pele`);\n", true],
+  ["unrelated-template-import", "probe.mjs", "await import(`node:fs`);\n"],
+  ["ruby-script", "probe.rb", 'puts "Foo_Bar.tla"\n', true],
+  ["neutral-mjs", "neutral.mjs", 'export const label = "everyday";\n'],
+  ["markdown-note", "note.md", "See `Foo_Bar.tla`.\n"],
   [
     "large-config",
     "settings.conf",
-    `model = "Foo_Bar.tla"\n#!${"x".repeat(2 * 1024 * 1024)}\n`,
-    0
+    `model = "Foo_Bar.tla"\n#!${"x".repeat(2 * 1024 * 1024)}\n`
+  ],
+  [
+    "wrong-agent-link",
+    agentLink,
+    { target: "../.claude", contents: "" },
+    "a symlink to .claude/skills",
+    agentLink
+  ],
+  ...Object.entries({
+    script: "notes.txt",
+    ordinary: "notes.txt",
+    parent: "docs/../notes.txt",
+    "missing-component": "missing/../notes.txt",
+    directory: "docs",
+    metadata: ".git/../notes.txt",
+    outside: "../notes.txt",
+    dangling: "missing.txt",
+    nonregular: "alias.txt"
+  }).map(([name, target]): Fixture => [
+    `tracked-${name}-link`,
+    "probe.sh",
+    { target, contents: name === "ordinary" ? "width=4\n" : modelSource },
+    name === "script" || name === "parent" ? true : undefined
+  ]),
+  [
+    "tracked-link-with-shebang",
+    "probe",
+    {
+      target: `${skill}/scripts/notes.ts`,
+      contents: `#!/usr/bin/env bash\n${modelSource}`
+    },
+    true
   ]
-];
-const cases: readonly Fixture[] = [
-  ...files.map(([name, file, source, status, diagnostic, replaces]) => ({
-    name,
-    path: file,
-    source,
-    status,
-    diagnostic,
-    replaces
-  })),
-  {
-    name: "wrong-agent-link",
-    path: ".agents/skills",
-    source: "",
-    status: 1,
-    diagnostic: "a symlink to .claude/skills",
-    target: "../.claude"
-  },
-  ...(
-    [
-      ["script", "notes.txt", 1],
-      ["ordinary", "notes.txt", 0],
-      ["parent", "docs/../notes.txt", 1],
-      ["missing-component", "missing/../notes.txt", 0],
-      ["directory", "docs", 0],
-      ["metadata", ".git/../notes.txt", 0],
-      ["outside", "../notes.txt", 0],
-      ["dangling", "missing.txt", 0],
-      ["nonregular", "alias.txt", 0]
-    ] satisfies [string, string, 0 | 1][]
-  ).map(([name, target, status]) => ({
-    name: `tracked-${name}-link`,
-    path: "probe.sh",
-    source: name === "ordinary" ? "width=4\n" : modelSource,
-    status,
-    target
-  })),
-  {
-    name: "tracked-link-with-shebang",
-    path: "probe",
-    source: '#!/usr/bin/env bash\nmodel="Foo_Bar.tla"\n',
-    status: 1,
-    target: `${skill}/scripts/notes.ts`
-  }
 ];
 
 const selectedCases =
   selectedCase === undefined
     ? cases
-    : cases.filter(({ name }) => name === selectedCase);
+    : cases.filter(([name]) => name === selectedCase);
 const environmentCase = "isolated-git-environment";
 assert.ok(
   selectedCases.length > 0 || selectedCase === environmentCase,
   `Unknown fixture: ${selectedCase}`
 );
 
-const installFixture = (
-  context: TestContext,
-  { name, path: file, source, replaces, target: linkTarget }: Fixture
-) => {
-  const cwd = mkdtempSync(path.join(tmpdir(), "observability-layout-"));
-  context.after(() => {
-    rmSync(cwd, { force: true, recursive: true });
-  });
-  const modelDirectory = `${skill}/assets/foo-bar`;
-  fixtureGit(cwd, "init", "--quiet");
-  mkdirSync(path.join(cwd, modelDirectory), { recursive: true });
-  mkdirSync(path.join(cwd, skill, "scripts"), { recursive: true });
+const scratch = mkdtempSync(path.join(tmpdir(), "observability-layout-"));
+after(() => {
+  rmSync(scratch, { force: true, recursive: true });
+});
+const seed = path.join(scratch, "seed");
+const writeFixtureFile = (cwd: string, file: string, contents: string) => {
+  mkdirSync(path.join(cwd, path.dirname(file)), { recursive: true });
+  writeFileSync(path.join(cwd, file), contents);
+};
+const installSeed = () => {
+  const tracked = {
+    ...rootFiles,
+    [model]: "---- MODULE Foo_Bar ----\n====\n",
+    "docs/example.txt": "Tracked directory."
+  };
+  for (const [file, contents] of Object.entries(tracked)) {
+    writeFixtureFile(seed, file, contents);
+  }
+  writeFixtureFile(seed, checker, checkerSource);
+  mkdirSync(path.join(seed, ".agents"));
+  symlinkSync("../.claude/skills", path.join(seed, agentLink));
   symlinkSync(
     fileURLToPath(new URL("../node_modules", import.meta.url)),
-    path.join(cwd, skill, "node_modules"),
+    path.join(seed, skill, "node_modules"),
     "junction"
   );
-  writeFileSync(path.join(cwd, checker), checkerSource);
-  writeFileSync(
-    path.join(cwd, modelDirectory, "Foo_Bar.tla"),
-    "---- MODULE Foo_Bar ----\n====\n"
-  );
-  mkdirSync(path.join(cwd, path.dirname(file)), { recursive: true });
-  mkdirSync(path.join(cwd, ".agents"), { recursive: true });
-  const tracked = [modelDirectory, file];
-  for (const [, entry, content] of rootControls) {
-    const rootFile = `${skill}/${entry}`;
-    if (rootFile !== replaces) {
-      writeFileSync(path.join(cwd, rootFile), content);
-      tracked.push(rootFile);
-    }
-  }
-  if (file !== ".agents/skills") {
-    symlinkSync("../.claude/skills", path.join(cwd, ".agents/skills"));
-    tracked.push(".agents/skills");
+  fixtureGit(seed, "init", "--quiet", "--template=");
+  fixtureGit(seed, "add", "--", agentLink, ...Object.keys(tracked));
+};
+
+const installFixture = ([name, file, input, , remove]: Fixture) => {
+  const cwd = path.join(scratch, name);
+  cpSync(seed, cwd, { recursive: true, verbatimSymlinks: true });
+  const staged = new Set([file]);
+  if (remove !== undefined) {
+    unlinkSync(path.join(cwd, remove));
+    staged.add(remove);
   }
   const notes =
     name === "tracked-link-with-shebang"
       ? `${skill}/scripts/notes.ts`
       : "notes.txt";
-  if (linkTarget === undefined) {
-    writeFileSync(path.join(cwd, file), source);
+  if (typeof input === "string") {
+    writeFixtureFile(cwd, file, input);
   } else {
-    mkdirSync(path.join(cwd, "docs"));
-    writeFileSync(path.join(cwd, ".git/notes.txt"), source);
-    writeFileSync(path.join(cwd, "docs/example.txt"), "Tracked directory.");
-    writeFileSync(path.join(cwd, notes), source);
-    if (linkTarget === "alias.txt") {
-      symlinkSync(notes, path.join(cwd, "alias.txt"));
-      tracked.push("alias.txt");
+    writeFileSync(path.join(cwd, ".git/notes.txt"), input.contents);
+    writeFixtureFile(cwd, notes, input.contents);
+    if (input.target === "alias.txt") {
+      symlinkSync(notes, path.join(cwd, input.target));
+      staged.add(input.target);
     }
-    symlinkSync(linkTarget, path.join(cwd, file));
-    tracked.push("docs", notes);
+    symlinkSync(input.target, path.join(cwd, file));
+    staged.add(notes);
   }
-  fixtureGit(cwd, "add", "--", ...tracked);
-  if (linkTarget !== undefined) {
+  fixtureGit(cwd, "add", "--", ...staged);
+  if (typeof input !== "string") {
     writeFileSync(path.join(cwd, notes), "Different checkout bytes.");
   }
   const tree = fixtureGit(cwd, "write-tree").trim();
@@ -276,46 +262,44 @@ const installFixture = (
 };
 
 const testFixture = (fixture: Fixture) => {
-  void test(fixture.name, async (context) => {
-    const { cwd, tree, neutralTree } = installFixture(context, fixture);
-    const { path: file, status, diagnostic, replaces } = fixture;
-    const scriptName = `${path.basename(file, path.extname(file))}.ts`;
-    const expectedDiagnostic =
-      status === 0
-        ? ""
-        : `${replaces ?? file}: expected ${diagnostic ?? `${skill}/scripts/${scriptName} or ${skill}/scripts/<model>/${scriptName}`}\n`;
-    const [indexed, fromTree, fromNeutralTree] = await Promise.allSettled([
+  const [name, file, , expected, remove] = fixture;
+  void test(name, async (context) => {
+    const { cwd, tree, neutralTree } = installFixture(fixture);
+    const script = `${path.basename(file, path.extname(file))}.ts`;
+    const result = {
+      status: expected === undefined ? 0 : 1,
+      stderr:
+        expected === undefined
+          ? ""
+          : `${remove ?? file}: expected ${expected === true ? `${skill}/scripts/${script} or ${skill}/scripts/<model>/${script}` : expected}\n`
+    };
+    const outcomes = await Promise.allSettled([
       runChecker(cwd),
       runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
-      neutralTree === undefined ? undefined : runChecker(cwd, neutralTree)
+      ...(neutralTree === undefined ? [] : [runChecker(cwd, neutralTree)])
     ]);
-    if (
-      fromNeutralTree?.status === "fulfilled" &&
-      fromNeutralTree.value !== undefined
-    ) {
+    const [indexed, fromTree, fromNeutralTree] = outcomes.map((outcome) => {
+      if (outcome.status === "rejected") {
+        throw outcome.reason;
+      }
+      return outcome.value;
+    });
+    if (fromNeutralTree !== undefined) {
       context.diagnostic(
-        `neutral tree with formal index: exit=${fromNeutralTree.value.status}`
+        `neutral tree with formal index: exit=${fromNeutralTree.status}`
       );
-      assert.deepEqual(fromNeutralTree.value, { status: 0, stderr: "" });
-    } else if (fromNeutralTree?.status === "rejected") {
-      throw fromNeutralTree.reason;
-    }
-    if (indexed.status === "rejected") {
-      throw indexed.reason;
-    }
-    if (fromTree.status === "rejected") {
-      throw fromTree.reason;
+      assert.deepEqual(fromNeutralTree, { status: 0, stderr: "" });
     }
     context.diagnostic(
-      `checker exit status: index=${indexed.value.status}, tree=${fromTree.value.status}`
+      `checker exit status: index=${indexed?.status}, tree=${fromTree?.status}`
     );
-    for (const result of [indexed.value, fromTree.value]) {
-      assert.deepEqual(result, { status, stderr: expectedDiagnostic });
-    }
+    assert.deepEqual(indexed, result);
+    assert.deepEqual(fromTree, result);
   });
 };
 
 if (selectedCases.length > 0) {
+  installSeed();
   void describe("formal verification layout", { concurrency: 2 }, () => {
     for (const fixture of selectedCases) {
       testFixture(fixture);
@@ -325,10 +309,8 @@ if (selectedCases.length > 0) {
 
 if (selectedCase === undefined || selectedCase === environmentCase) {
   await test(environmentCase, (context) => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "observability-git-sentinel-"));
-    context.after(() => {
-      rmSync(cwd, { force: true, recursive: true });
-    });
+    const cwd = path.join(scratch, "sentinel");
+    mkdirSync(cwd);
     fixtureGit(cwd, "init", "--quiet");
     writeFileSync(path.join(cwd, "sentinel.txt"), "Keep this staged.\n");
     fixtureGit(cwd, "add", "--", "sentinel.txt");
@@ -350,15 +332,12 @@ if (selectedCase === undefined || selectedCase === environmentCase) {
     mkdirSync(alternateObjects);
     const index = path.join(gitDir, "index");
     const config = path.join(gitDir, "config");
-    const indexBefore = readFileSync(index);
-    const configBefore = readFileSync(config);
-    const bareBefore = fixtureGit(
-      cwd,
-      "config",
-      "--local",
-      "--get",
-      "core.bare"
-    ).trim();
+    const snapshot = () => ({
+      index: readFileSync(index),
+      config: readFileSync(config),
+      bare: fixtureGit(cwd, "config", "--local", "--get", "core.bare").trim()
+    });
+    const before = snapshot();
     const result = spawnSync(
       execPath,
       [import.meta.filename, "--checker-ref=HEAD", "node-shebang"],
@@ -375,18 +354,10 @@ if (selectedCase === undefined || selectedCase === environmentCase) {
         }
       }
     );
-    const bareAfter = fixtureGit(
-      cwd,
-      "config",
-      "--local",
-      "--get",
-      "core.bare"
-    ).trim();
-    context.diagnostic(`sentinel core.bare: ${bareBefore} -> ${bareAfter}`);
-    assert.equal(bareBefore, "false");
-    assert.equal(bareAfter, "false");
-    assert.deepEqual(readFileSync(config), configBefore);
-    assert.deepEqual(readFileSync(index), indexBefore);
+    const current = snapshot();
+    context.diagnostic(`sentinel core.bare: ${before.bare} -> ${current.bare}`);
+    assert.equal(before.bare, "false");
+    assert.deepEqual(current, before);
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });
