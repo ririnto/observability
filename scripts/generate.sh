@@ -84,7 +84,7 @@ install_dependencies mixins/istio-dependencies "$dependencies/istio" "${ISTIO_JS
 install_dependencies mixins/nginx-vts-dependencies "$dependencies/nginx-vts" "${NGINX_VTS_JSONNET_VENDOR_CACHE:-}"
 install_dependencies mixins/legacy-grafonnet-dependencies "$dependencies/legacy-grafonnet" "${LEGACY_GRAFONNET_VENDOR_CACHE:-}"
 
-go tool jsonnet -J "$upstream" -J "$upstream/grafana-jsonnet-libs" \
+GOGC="${GOGC:-200}" go tool jsonnet -J "$upstream" -J "$upstream/grafana-jsonnet-libs" \
 	-J "$dependencies/istio/vendor" -J "$dependencies/shared/vendor" \
 	-J "$dependencies/legacy-grafonnet/vendor" \
 	-S -c -m "$OUTPUT_DIR" mixins/main.jsonnet
