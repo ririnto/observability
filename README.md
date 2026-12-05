@@ -190,7 +190,6 @@ The cache panels need the `cache` plugin.
 
 ## Choose which engine delivers alerts
 
-The generated Grafana rules start paused.
 Enable one evaluator per alert when you need only one copy.
 If you run both evaluators, configure receiving policies so only the chosen engine can notify for each alert.
 Prometheus rules carry `owner="prometheus"` and Grafana rules carry `owner="grafana"`.

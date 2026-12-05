@@ -22,6 +22,7 @@ tasks:
         go tool promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
     cmds:
+      - go test ./cmd/alertparity
       - go run ./cmd/alertparity rendered
   check:alertmanager:
     cmds:
