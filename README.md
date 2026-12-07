@@ -65,6 +65,9 @@ Manage service discovery coverage separately.
    The Windows dashboards use `kubernetes-windows-exporter`.
    Scrape the API server every 15 seconds to give the one-minute increase query enough samples.
    Scrape the other jobs at least once a minute for the five-minute rate queries.
+   When one data source covers several Kubernetes clusters, set `cluster` in the collector's scrape configuration, for example with Prometheus [target relabeling](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config).
+   Use one non-empty string per cluster, unique within that data source, and use the same value for all Kubernetes jobs in that cluster.
+   Apply the label at scrape time so it is present on `up` and on the metric series read by the queries below.
 2. Add `rendered/kubernetes-recording-rules.yaml` to Prometheus `rule_files` and use a global evaluation interval of one minute.
    The dashboards and several alerts query these recording rules.
 3. Import the files in `rendered/kubernetes-dashboards/` as Grafana Classic dashboards.
@@ -72,6 +75,17 @@ Manage service discovery coverage separately.
 4. To evaluate alerts in Prometheus, add `rendered/kubernetes-alert-rules.yaml` to `rule_files`.
    To evaluate alerts in Grafana, provision `rendered/kubernetes-grafana-alerts.yaml` in the `Kubernetes` folder and unpause the desired rules in the file.
    Grafana alert queries use the data source UID `prometheus`.
+
+The [Kubernetes cluster resource dashboard](rendered/kubernetes-dashboards/k8s-resources-cluster.json) lists `cluster` values from `up{job="kube-state-metrics"}`.
+A missing label on that job leaves the cluster out of the list, and a wrong value puts the wrong name in the list.
+Panels in the [Kubernetes dashboards](rendered/kubernetes-dashboards/) filter by the selected cluster, as in the [namespace resource dashboard](rendered/kubernetes-dashboards/k8s-resources-namespace.json).
+Series with a missing or different label value are absent from panels that filter for the intended cluster.
+
+The [Kubernetes recording rules](rendered/kubernetes-recording-rules.yaml) aggregate by `cluster` and use it to join series, such as when they join `cadvisor` CPU usage to `kube_pod_info` on `cluster`, `namespace`, and `pod`.
+Different values on either side omit the matching result, while a shared or missing value across clusters can combine their data or match pods from different clusters.
+
+The [Prometheus alert rules](rendered/kubernetes-alert-rules.yaml) and [Grafana alert rules](rendered/kubernetes-grafana-alerts.yaml) also match on `cluster`, for example in `KubePodNotReady`.
+Inconsistent labels can suppress a match, and reused labels can mix data for pods with the same namespace and name.
 
 ## Monitor Node Exporter
 
