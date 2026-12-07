@@ -6,7 +6,6 @@ description: Verify the Node Exporter textfile alert after a change to its condi
 # Formal verification
 
 Use the [Node Exporter textfile alert check](references/node-textfile/README.md) when you change the alert's condition or timing.
-The check runs the TLA+ model and replays bounded histories against the generated Prometheus rules.
 
 Read the source mapping and assumptions before editing the model.
 Run pstack's `statechart` skill on the model to inspect any counterexample or draw the passing state graph.

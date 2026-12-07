@@ -15,10 +15,6 @@ pnpm --filter @observability/formal-verification check:node-textfile
 ```
 
 Set `TLA2TOOLS` to an alternate jar path to override the bundled jar.
-The root and skill check suites also run this check.
-TLC checks the model's invariants.
-The same command regenerates the rules in a temporary directory and checks the declared group interval.
-It runs the repository's `promtool` against the generated rules at that interval.
 
 ## Source mapping
 
@@ -28,7 +24,6 @@ It runs the repository's `promtool` against the generated rules at that interval
 | Six eligible evaluations | [`NodeTextFileCollectorScrapeError`](../../../../../mixins/alerts.libsonnet) uses a five-minute delay and a one-minute rule interval. |
 | | The first evaluation starts the timer at minute zero. |
 | Clear or reset | [Prometheus rule tests](../../../../../tests/prometheus/rules.libsonnet) check whether the alert fires when a collector recovers or an exporter is unreachable. |
-| | The replay reads the `ALERTS` series after each evaluation. |
 
 The [model](../../assets/node-textfile/NodeTextfile.tla) compares a saturating counter to a window of the six most recent eligibility values.
 TLC checks every reachable combination of counter and window for unbounded sequences of one-minute evaluations.
