@@ -78,6 +78,8 @@ Manage service discovery coverage separately.
 
 The [Kubernetes cluster resource dashboard](rendered/kubernetes-dashboards/k8s-resources-cluster.json) lists `cluster` values from `up{job="kube-state-metrics"}`.
 A missing label on that job leaves the cluster out of the list, and a wrong value puts the wrong name in the list.
+Panels in the [Kubernetes dashboards](rendered/kubernetes-dashboards/) filter by the selected cluster, as in the [namespace resource dashboard](rendered/kubernetes-dashboards/k8s-resources-namespace.json).
+Series with a missing or different label value are absent from panels that filter for the intended cluster.
 
 The [Kubernetes recording rules](rendered/kubernetes-recording-rules.yaml) aggregate by `cluster` and use it to join series, such as when they join `cadvisor` CPU usage to `kube_pod_info` on `cluster`, `namespace`, and `pod`.
 Different values on either side omit the matching result, while a shared or missing value across clusters can combine their data or match pods from different clusters.
