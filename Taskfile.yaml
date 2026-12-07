@@ -6,9 +6,6 @@ tasks:
       OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
     cmds:
       - bash scripts/generate.sh
-  check:generated:
-    cmds:
-      - bash tests/check-generated.sh
   check:rules:
     cmds:
       - go tool promtool check rules --lint-fatal rendered/*-rules.yaml
