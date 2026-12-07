@@ -15,6 +15,17 @@ local alertGroups = [
           ', source_canonical_service, destination_canonical_service)',
           ', source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace)'
         ),
+        annotations+: {
+          description: std.strReplace(
+            std.strReplace(
+              super.description,
+              '{{$labels.source_canonical_service}}',
+              '{{$labels.source_canonical_service}}{{with $labels.source_workload_namespace}} in namespace {{.}}{{end}}'
+            ),
+            '{{$labels.destination_canonical_service}}',
+            '{{$labels.destination_canonical_service}}{{with $labels.destination_workload_namespace}} in namespace {{.}}{{end}}'
+          ),
+        },
         labels+: { owner: 'prometheus' },
       }
       for rule in group.rules
