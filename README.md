@@ -28,7 +28,6 @@ pnpm check
 After editing `mixins/`, regenerate and commit the output in `rendered/`.
 CI runs the following configuration checks.
 
-- Render into a temporary directory and compare the bytes with the committed output.
 - Check and test Prometheus rules.
 - Check the Node Exporter textfile model and replay its alert against the generated rules.
 - Require a Grafana and a Prometheus rule for each alert, including each variant with distinct labels.
