@@ -7,7 +7,7 @@ groups:
     rules:
       - annotations:
           description: |-
-            Requests from Istio service {{$labels.source_canonical_service}} to service {{$labels.destination_canonical_service}} on cluster {{$labels.cluster}} has an average latency of {{ printf "%.0f" $values.A.Value }}ms, which is above the threshold of 4000.
+            Requests from Istio service {{$labels.source_canonical_service}}{{with $labels.source_workload_namespace}} in namespace {{.}}{{end}} to service {{$labels.destination_canonical_service}}{{with $labels.destination_workload_namespace}} in namespace {{.}}{{end}} on cluster {{$labels.cluster}} has an average latency of {{ printf "%.0f" $values.A.Value }}ms, which is above the threshold of 4000.
           summary: High request latency between pods can indicate that there are performance issues within the k8s environment.
         condition: B
         data:
@@ -155,7 +155,7 @@ groups:
         uid: obs-555838ea10ac9258f336e08311d88c83
       - annotations:
           description: |-
-            HTTP requests from Istio service {{$labels.source_canonical_service}} to service {{$labels.destination_canonical_service}} on cluster {{$labels.cluster}} have an error rate above {{ printf "%.0f" $values.A.Value }}%, which is above the threshold of 5%.
+            HTTP requests from Istio service {{$labels.source_canonical_service}}{{with $labels.source_workload_namespace}} in namespace {{.}}{{end}} to service {{$labels.destination_canonical_service}}{{with $labels.destination_workload_namespace}} in namespace {{.}}{{end}} on cluster {{$labels.cluster}} have an error rate above {{ printf "%.0f" $values.A.Value }}%, which is above the threshold of 5%.
           summary: There are a high number of HTTP request errors in the Istio system.
         condition: B
         data:
@@ -193,7 +193,7 @@ groups:
         uid: obs-fa4a40f6fe4f3467493495e9fae34bb3
       - annotations:
           description: |-
-            GRPC requests from Istio service {{$labels.source_canonical_service}} to service {{$labels.destination_canonical_service}} on cluster {{$labels.cluster}} have an error rate above {{ printf "%.0f" $values.A.Value }}%, which is above the threshold of 5%.
+            GRPC requests from Istio service {{$labels.source_canonical_service}}{{with $labels.source_workload_namespace}} in namespace {{.}}{{end}} to service {{$labels.destination_canonical_service}}{{with $labels.destination_workload_namespace}} in namespace {{.}}{{end}} on cluster {{$labels.cluster}} have an error rate above {{ printf "%.0f" $values.A.Value }}%, which is above the threshold of 5%.
           summary: There are a high number of GRPC request errors in the Istio system.
         condition: B
         data:
