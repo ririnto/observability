@@ -19,7 +19,8 @@ The Go module supplies the tools used to generate and verify the configuration.
 - shfmt
 - golangci-lint
 
-Prepare the [Grafonnet vendor directory](docs/design.md#apache-http-server-inputs) at `vendor/` or set `JSONNET_PATH` to a different directory.
+Prepare the [Grafonnet vendor directory](docs/design.md#apache-http-server-inputs) under `node_modules/.cache/observability/grafonnet/vendor/`.
+Set `JSONNET_PATH` only to use a different prepared directory.
 
 ```sh
 pnpm install --frozen-lockfile
