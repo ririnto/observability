@@ -41,13 +41,6 @@ jobs:
           CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
           go test -c -o "$directory/workflowcheck.test" ./cmd/workflowcheck
           go tool task generate:inputs
-      - name: Prepare Grafana dashboard schemas
-        run: |-
-          directory="$RUNNER_TEMP/observability-grafana-schema"
-          for schema in apps/dashboard/kinds/v2/dashboard_spec.cue kinds/dashboard/dashboard_kind.cue; do
-            mkdir -p "$directory/$(dirname "$schema")"
-            curl --fail --silent --show-error --location --output "$directory/$schema" "https://raw.githubusercontent.com/grafana/grafana/v13.3.1/$schema"
-          done
       - name: Restore golangci-lint cache
         uses: actions/cache@v5
         with:
@@ -58,7 +51,6 @@ jobs:
         env:
           GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
-          GRAFANA_SCHEMA_DIR: ${{ runner.temp }}/observability-grafana-schema
           OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
       - name: Generate monitoring files
         run: |-

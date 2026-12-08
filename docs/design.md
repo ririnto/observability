@@ -139,7 +139,8 @@ See [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/
 - [Prometheus rule tests](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [promtool commands](https://github.com/prometheus/prometheus/blob/main/docs/command-line/promtool.md) define the native rule checks.
 - [Alertmanager configuration](https://github.com/prometheus/alertmanager/blob/main/docs/configuration.md) defines receiver and grouping behavior.
 - Grafana's [V2 dashboard specification](https://github.com/grafana/grafana/blob/main/apps/dashboard/kinds/v2/dashboard_spec.cue) defines the resource's panel, query, and layout shape.
-  The checker uses Grafana `v13.3.1` for the V2 and [Classic](https://github.com/grafana/grafana/blob/v13.3.1/kinds/dashboard/dashboard_kind.cue) specifications.
+  The checker validates against the Grafana `v13.3.1` V2 and Classic specifications embedded from `cmd/dashboardcheck/schema/`.
+  The repository retains the [Grafana license](../licenses/grafana-LICENSE) for those files.
   The Classic check requires a populated UID, title, and panel list.
 - Grafana's [alert provisioning implementation](https://github.com/grafana/grafana/blob/main/pkg/services/provisioning/alerting/rules_types.go) defines rule group, query, and no-data fields.
 - Grafana Core provides guidance for three parts of the configuration.

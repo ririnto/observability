@@ -1,17 +1,22 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	cueerrors "cuelang.org/go/cue/errors"
 )
+
+//go:embed schema/dashboard_spec.cue
+var dashboardSpecSchema string
+
+//go:embed schema/dashboard_kind.cue
+var classicDashboardSchema string
 
 type dashboard struct {
 	APIVersion string `json:"apiVersion"`
@@ -36,24 +41,13 @@ func main() {
 }
 
 func check(paths []string, classic bool) error {
-	schemaPath := "apps/dashboard/kinds/v2/dashboard_spec.cue"
-	specPath := "DashboardSpec"
+	schema, specPath := dashboardSpecSchema, "DashboardSpec"
 	if classic {
-		schemaPath = "kinds/dashboard/dashboard_kind.cue"
-		specPath = "lineage.schemas[0].schema.spec"
-	}
-
-	schemaDir := os.Getenv("GRAFANA_SCHEMA_DIR")
-	if schemaDir == "" {
-		return errors.New("set GRAFANA_SCHEMA_DIR to the prepared Grafana schema directory")
-	}
-	schema, err := os.ReadFile(filepath.Join(schemaDir, schemaPath))
-	if err != nil {
-		return fmt.Errorf("read prepared Grafana schema: %w", err)
+		schema, specPath = classicDashboardSchema, "lineage.schemas[0].schema.spec"
 	}
 
 	ctx := cuecontext.New()
-	compiled := ctx.CompileBytes(schema)
+	compiled := ctx.CompileString(schema)
 	if err := compiled.Err(); err != nil {
 		return fmt.Errorf("compile Grafana schema: %w", err)
 	}
