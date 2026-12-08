@@ -48,11 +48,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor
           key: nginx-vts-jsonnet-${{ runner.os }}-${{ hashFiles('mixins/nginx-vts-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
-      - name: Cache Apache HTTP and CoreDNS Jsonnet dependencies
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
-          key: legacy-grafonnet-${{ runner.os }}-${{ hashFiles('mixins/apache-http-coredns-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
       - run: pnpm install --frozen-lockfile
       - name: Install Prometheus tools
         run: bash scripts/install-ci-tools.sh "$RUNNER_TEMP/observability-tools"
@@ -68,4 +63,3 @@ jobs:
           JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-jsonnet-vendor
           ISTIO_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-istio-jsonnet-vendor
           NGINX_VTS_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor
-          APACHE_HTTP_COREDNS_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-legacy-grafonnet-vendor

@@ -85,9 +85,8 @@ Grafana can retain that alert until it evicts the missing series, as described b
 Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
 The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
 The current `grafana/grafonnet` library does not provide that import path.
-The dashboards share the [Apache HTTP and CoreDNS dependency lockfile](../mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json) and a vendor cache.
-Local generation and CI retain their existing cache locations so they can reuse installed packages.
-Generation verifies the resolved lockfile.
+Both dashboards use the [vendored Grafonnet sources](../mixins/vendor/github.com/grafana/grafonnet-lib/grafonnet/) at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
+Generation reads these files from the checkout without downloading Grafonnet.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
 
 The dashboard adapter omits obsolete fields and uses Classic data source references for the query variables.
