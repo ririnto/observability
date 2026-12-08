@@ -16,22 +16,22 @@ It emits plain configuration for Prometheus, Grafana, and Alertmanager.
 
 ## Prepared inputs
 
-Generation and checks use prepared files rather than downloading build inputs.
-The Taskfile supplies local defaults under `node_modules/.cache/observability/`.
+Generation and checks read prepared inputs and never download them.
+`pnpm prepare:inputs` fetches the inputs below into `node_modules/.cache/observability/` and skips any input that is already current.
+Set `OBSERVABILITY_INPUTS_DIR` to use another directory.
 
-- `JSONNET_UPSTREAM_CACHE_DIR` points to the `upstream/` directory.
-  Store each pinned mixin archive under its source path from the Taskfile.
-  Name each archive with its SHA-256 checksum followed by `.tar.gz`.
-- `JSONNET_PATH` defaults to `grafonnet/vendor/` and must include the prepared Grafonnet import.
-- The local `jsonnet/` directory holds vendor archives named for their dependency manifests and lockfiles.
-  Set `JSONNET_VENDOR_CACHE`, `ISTIO_JSONNET_VENDOR_CACHE`, or `NGINX_VTS_JSONNET_VENDOR_CACHE` to use prepared vendor directories instead.
-- `GRAFANA_SCHEMA_DIR` points to `grafana/v13.3.1/`.
-  Preserve the upstream paths for `apps/dashboard/kinds/v2/dashboard_spec.cue` and `kinds/dashboard/dashboard_kind.cue`.
+- `upstream/<name>/` holds one extracted upstream archive and its `.sha256` stamp.
+  The Taskfile pins each source and SHA-256 checksum, and the prepare step rejects a download with a different checksum.
+- `vendor/<name>/` holds the Jsonnet packages for one dependency lockfile and its `.lock-sha256` stamp.
+  Jsonnet Bundler installs the packages, and the prepare step rejects any change to the lockfile.
+- `grafana/<version>/` holds the Grafana dashboard schemas at the paths that `dashboardcheck` reads.
 
-GitHub Actions restores the prepared `upstream/` and `grafana/` directories from `OBSERVABILITY_INPUTS_CACHE_KEY`.
-The default key is `observability-inputs-Linux-v1`.
-Provision that cache before running CI.
-The workflow also restores the existing vendor caches and rejects missing inputs.
+Generation and checks stop when a stamp does not match the Taskfile pin or the lockfile, so they never read a stale input.
+
+GitHub Actions restores the directory with `actions/cache`.
+The cache key covers the dependency lockfiles, and its version covers the Taskfile pins.
+Bump the version when you change a pin.
+The first run for a new key runs `pnpm prepare:inputs` and saves the directory, and later runs restore it.
 Go tool preparation precedes the timed checks.
 
 ## Kubernetes inputs
@@ -55,8 +55,7 @@ The Kubernetes mixin has no definitions for those signals.
 Generation uses the prepared archive for the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin).
 The Node Exporter release has no Jsonnet lockfile.
 Generation requires its dependency manifest to match the Kubernetes manifest and uses the Kubernetes lockfile for both.
-CI restores the prepared vendor packages.
-The generator does not install missing packages.
+The prepare step installs the packages from that lockfile, and generation reads them without installing anything.
 The repository retains the [Node Exporter license](../licenses/node-exporter-LICENSE) and [notice](../licenses/node-exporter-NOTICE).
 
 The adapter uses the repository's `node-exporter` job name and evaluates alerts once per minute.
@@ -69,7 +68,6 @@ Promtool tests exercise both severity variants where present, pending and recove
 Generation pins the [Grafana Istio mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/istio-2-mixin) by commit.
 The same archive supplies its Common and Logs Jsonnet libraries.
 The prepared Istio vendor packages follow the [Istio dependency lockfile](../mixins/istio-dependencies/jsonnetfile.lock.json) for the Grafonnet versions required by those libraries and the mixin.
-CI restores that vendor directory separately.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
 The Classic dashboard schema requires a nonzero width.
@@ -85,7 +83,7 @@ Promtool tests cover firing, pending, and recovery for each alert.
 ## NGINX VTS inputs
 
 Generation uses the prepared archive for the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet).
-It renders the two dashboards for `nginx_vts_*` metrics using their own [Jsonnet dependency lockfile](../mixins/nginx-vts-dependencies/jsonnetfile.lock.json) and CI vendor cache.
+It renders the two dashboards for `nginx_vts_*` metrics using their own [Jsonnet dependency lockfile](../mixins/nginx-vts-dependencies/jsonnetfile.lock.json).
 The separate render keeps each mixin on its locked Jsonnet dependency versions.
 The enhanced dashboard renders the upstream metrics panels with Loki disabled.
 The repository retains the [dNation license](../licenses/dnation-kubernetes-monitoring-LICENSE), [dNation notice](../licenses/dnation-kubernetes-monitoring-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), [Docsonnet license](../licenses/docsonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
@@ -103,9 +101,8 @@ Grafana can retain that alert until it evicts the missing series, as described b
 Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
 The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
 The current `grafana/grafonnet` library does not provide that import path.
-Both dashboards use the prepared Grafonnet vendor files at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
-The `generate` task looks for `github.com/` in `node_modules/.cache/observability/grafonnet/vendor/` unless you set `JSONNET_PATH`.
-CI restores the existing vendor cache and fails if that cache is missing.
+Both dashboards use the Grafonnet packages from the [Apache HTTP and CoreDNS dependency lockfile](../mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json), which pins [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
+The prepare step installs those packages next to the other vendor directories.
 Generation does not fetch Grafonnet or fall back to a different revision.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
 

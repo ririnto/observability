@@ -12,16 +12,20 @@ Install Java for the Node Exporter textfile model check.
 The Go module supplies the tools used to generate and verify the configuration.
 
 - Jsonnet
+- Jsonnet Bundler
 - promtool
 - amtool
 - Task
 - shfmt
 - golangci-lint
 
-Prepare the [build and check inputs](docs/design.md#prepared-inputs) before running these commands.
+`pnpm prepare:inputs` downloads the pinned upstream archives, Grafana schemas, and Jsonnet dependencies into `node_modules/.cache/observability/`.
+Generation and checks read only those prepared inputs.
+See [prepared inputs](docs/design.md#prepared-inputs).
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm prepare:inputs
 pnpm generate
 pnpm check
 ```
@@ -40,6 +44,7 @@ CI runs the following configuration checks.
 
 CI prepares tools and dependencies before running `pnpm check` with a 20-second limit.
 Full bundle generation runs in a separate step.
+CI downloads inputs only when its prepared-inputs cache is missing.
 
 ## Load the configuration
 

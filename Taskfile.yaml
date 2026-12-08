@@ -1,14 +1,170 @@
 version: 3
 
+vars:
+  GRAFANA_VERSION: v13.3.1
+  INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability{{end}}"
+  ARCHIVES:
+    map:
+      kubernetes-mixin:
+        source: kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
+        sha256: 5f18d166e3c7005fa965721a8106419b91fe4df29b8948e5e722631fd3bdd7c9
+      node-exporter:
+        source: prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
+        sha256: 329f02a71a0bb007e7e700f12ff724b019415730fb60bdf724bf2b28f3d5f223
+      grafana-jsonnet-libs:
+        source: grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
+        sha256: d37dbb832e0aa3965b99edef5ae4be025ca371bfbd56325aaeaa975f7aff5dae
+      dnation-kubernetes-monitoring:
+        source: dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
+        sha256: 36a0044f7fde9d5dc2b2ae6e3f9dec2bd4f553ab259b0f6ef8029e10f71ed783
+      coredns-mixin:
+        source: povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
+        sha256: 5dcea0fb9c0a5e838f811db5b86f9d765a2d26ec62ea79fd43820c7f9dcd3ff6
+  GRAFANA_SCHEMAS:
+    map:
+      apps/dashboard/kinds/v2/dashboard_spec.cue: cb89eae38fbd770be80e26debcf70d12766cc0035f1443d693c457e7950a8347
+      kinds/dashboard/dashboard_kind.cue: a8942d7eba09920adb012d2eab898d53f8453291c42461231589c5fdd8c9fe88
+
 env:
-  GRAFANA_SCHEMA_DIR: "{{if .GRAFANA_SCHEMA_DIR}}{{.GRAFANA_SCHEMA_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs/grafana/v13.3.1{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/grafana/v13.3.1{{end}}"
-  ISTIO_JSONNET_VENDOR_CACHE: "{{if .ISTIO_JSONNET_VENDOR_CACHE}}{{.ISTIO_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-istio-jsonnet-vendor{{end}}"
-  JSONNET_PATH: "{{if .JSONNET_PATH}}{{.JSONNET_PATH}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-legacy-grafonnet-vendor{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/grafonnet/vendor{{end}}"
-  JSONNET_UPSTREAM_CACHE_DIR: "{{if .JSONNET_UPSTREAM_CACHE_DIR}}{{.JSONNET_UPSTREAM_CACHE_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs/upstream{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/upstream{{end}}"
-  JSONNET_VENDOR_CACHE: "{{if .JSONNET_VENDOR_CACHE}}{{.JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-jsonnet-vendor{{end}}"
-  NGINX_VTS_JSONNET_VENDOR_CACHE: "{{if .NGINX_VTS_JSONNET_VENDOR_CACHE}}{{.NGINX_VTS_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-nginx-vts-jsonnet-vendor{{end}}"
+  GRAFANA_SCHEMA_DIR: "{{.INPUTS_DIR}}/grafana/{{.GRAFANA_VERSION}}"
 
 tasks:
+  prepare:
+    desc: Fetch the pinned archives, Grafana schemas, and Jsonnet vendor packages.
+    deps:
+      - task: prepare:archive
+        vars:
+          NAME: kubernetes-mixin
+      - task: prepare:archive
+        vars:
+          NAME: node-exporter
+      - task: prepare:archive
+        vars:
+          NAME: grafana-jsonnet-libs
+      - task: prepare:archive
+        vars:
+          NAME: dnation-kubernetes-monitoring
+      - task: prepare:archive
+        vars:
+          NAME: coredns-mixin
+      - task: prepare:grafana-schema
+        vars:
+          SCHEMA_PATH: apps/dashboard/kinds/v2/dashboard_spec.cue
+      - task: prepare:grafana-schema
+        vars:
+          SCHEMA_PATH: kinds/dashboard/dashboard_kind.cue
+      - task: prepare:vendor:shared
+      - task: prepare:vendor:istio
+      - task: prepare:vendor:nginx-vts
+      - task: prepare:vendor:grafonnet
+
+  prepare:archive:
+    internal: true
+    env:
+      DESTINATION: "{{.INPUTS_DIR}}/upstream/{{.NAME}}"
+      SHA256: "{{ (index .ARCHIVES .NAME).sha256 }}"
+      SOURCE: "{{ (index .ARCHIVES .NAME).source }}"
+    status:
+      - test "$(cat "$DESTINATION/.sha256" 2>/dev/null)" = "$SHA256"
+    cmd: |-
+      set -eu
+      work="$(mktemp -d)"
+      trap 'rm -rf -- "$work"' EXIT
+      curl --fail --silent --show-error --location --output "$work/source.tar.gz" "https://codeload.github.com/$SOURCE"
+      if [ "$(shasum -a 256 <"$work/source.tar.gz" | cut -d ' ' -f1)" != "$SHA256" ]; then
+        echo "Checksum mismatch for $SOURCE; expected $SHA256" >&2
+        exit 1
+      fi
+      mkdir -p "$work/extracted"
+      tar -xzf "$work/source.tar.gz" -C "$work/extracted" --strip-components=1
+      rm -rf -- "$DESTINATION"
+      mkdir -p "${DESTINATION%/*}"
+      mv "$work/extracted" "$DESTINATION"
+      echo "$SHA256" >"$DESTINATION/.sha256"
+
+  prepare:grafana-schema:
+    internal: true
+    env:
+      DESTINATION: "{{.INPUTS_DIR}}/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
+      SHA256: "{{ index .GRAFANA_SCHEMAS .SCHEMA_PATH }}"
+    status:
+      - test "$(shasum -a 256 <"$DESTINATION" 2>/dev/null | cut -d ' ' -f1)" = "$SHA256"
+    cmd: |-
+      set -eu
+      mkdir -p "${DESTINATION%/*}"
+      curl --fail --silent --show-error --location --output "$DESTINATION" "https://raw.githubusercontent.com/grafana/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
+      if [ "$(shasum -a 256 <"$DESTINATION" | cut -d ' ' -f1)" != "$SHA256" ]; then
+        rm -f -- "$DESTINATION"
+        echo "Checksum mismatch for $DESTINATION; expected $SHA256" >&2
+        exit 1
+      fi
+
+  prepare:vendor:shared:
+    internal: true
+    deps:
+      - task: prepare:archive
+        vars:
+          NAME: kubernetes-mixin
+      - task: prepare:archive
+        vars:
+          NAME: node-exporter
+    cmds:
+      - |-
+        set -eu
+        upstream="{{.INPUTS_DIR}}/upstream"
+        cmp "$upstream/kubernetes-mixin/jsonnetfile.json" "$upstream/node-exporter/docs/node-mixin/jsonnetfile.json" ||
+          { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
+      - task: prepare:vendor
+        vars:
+          NAME: shared
+          LOCKFILES: "{{.INPUTS_DIR}}/upstream/kubernetes-mixin"
+
+  prepare:vendor:istio:
+    internal: true
+    cmds:
+      - task: prepare:vendor
+        vars:
+          NAME: istio
+          LOCKFILES: mixins/istio-dependencies
+
+  prepare:vendor:nginx-vts:
+    internal: true
+    cmds:
+      - task: prepare:vendor
+        vars:
+          NAME: nginx-vts
+          LOCKFILES: mixins/nginx-vts-dependencies
+
+  prepare:vendor:grafonnet:
+    internal: true
+    cmds:
+      - task: prepare:vendor
+        vars:
+          NAME: grafonnet
+          LOCKFILES: mixins/apache-http-coredns-dependencies
+
+  prepare:vendor:
+    internal: true
+    env:
+      DESTINATION: "{{.INPUTS_DIR}}/vendor/{{.NAME}}"
+      LOCKFILES: "{{.LOCKFILES}}"
+    status:
+      - test "$(cat "$DESTINATION/.lock-sha256" 2>/dev/null)" = "$(shasum -a 256 "$LOCKFILES/jsonnetfile.lock.json" | cut -d ' ' -f1)"
+    cmd: |-
+      set -eu
+      lockfiles="$(cd "$LOCKFILES" && pwd -P)"
+      work="$(mktemp -d)"
+      trap 'rm -rf -- "$work"' EXIT
+      go build -o "$work/jb" github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb
+      cp "$lockfiles/jsonnetfile.json" "$lockfiles/jsonnetfile.lock.json" "$work/"
+      mkdir -p "$DESTINATION"
+      ln -s "$(cd "$DESTINATION" && pwd -P)" "$work/vendor"
+      cd "$work"
+      "$work/jb" install
+      cmp jsonnetfile.lock.json "$lockfiles/jsonnetfile.lock.json" ||
+        { echo "Jsonnet Bundler changed the lockfile in $lockfiles" >&2; exit 1; }
+      shasum -a 256 "$lockfiles/jsonnetfile.lock.json" | cut -d ' ' -f1 >"$DESTINATION/.lock-sha256"
+
   generate:
     vars:
       WORK_DIR:
@@ -40,134 +196,100 @@ tasks:
     internal: true
     deps:
       - task: generate:vendor:shared
-        vars: *work
       - task: generate:vendor:istio
-        vars: *work
+      - task: generate:vendor:grafonnet
       - task: generate:archive
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
           NAME: grafana-jsonnet-libs
-          SOURCE: grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
       - task: generate:archive
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
           NAME: coredns-mixin
-          SOURCE: povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
     env:
       WORK_DIR: "{{.WORK_DIR}}"
     cmds:
       - mkdir -p "$WORK_DIR/main"
       - >-
-        GOGC="${GOGC:-200}" go tool jsonnet -J "$WORK_DIR/upstream" -J "$WORK_DIR/upstream/grafana-jsonnet-libs" -J "$WORK_DIR/dependencies/istio/vendor" -J "$WORK_DIR/dependencies/shared/vendor" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
+        GOGC="${GOGC:-200}" go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/upstream/grafana-jsonnet-libs" -J "{{.INPUTS_DIR | shellQuote}}/vendor/istio" -J "{{.INPUTS_DIR | shellQuote}}/vendor/shared" -J "{{.INPUTS_DIR | shellQuote}}/vendor/grafonnet" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
 
   generate:render:nginx-vts:
     internal: true
     deps:
       - task: generate:vendor:nginx-vts
-        vars: *work
       - task: generate:archive
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
           NAME: dnation-kubernetes-monitoring
-          SOURCE: dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
     env:
       WORK_DIR: "{{.WORK_DIR}}"
     cmds:
       - mkdir -p "$WORK_DIR/nginx-vts"
       - >-
-        go tool jsonnet -J "$WORK_DIR/upstream" -J "$WORK_DIR/dependencies/nginx-vts/vendor" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
+        go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/vendor/nginx-vts" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
 
   generate:vendor:shared:
     internal: true
     deps:
       - task: generate:archive
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
           NAME: kubernetes-mixin
-          SOURCE: kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
       - task: generate:archive
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
           NAME: node-exporter
-          SOURCE: prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
-    env:
-      WORK_DIR: "{{.WORK_DIR}}"
     cmds:
-      - >-
-        cmp "$WORK_DIR/upstream/kubernetes-mixin/jsonnetfile.json" "$WORK_DIR/upstream/node-exporter/docs/node-mixin/jsonnetfile.json"
-      - task: generate:use-vendor
+      - |-
+        set -eu
+        upstream="{{.INPUTS_DIR}}/upstream"
+        cmp "$upstream/kubernetes-mixin/jsonnetfile.json" "$upstream/node-exporter/docs/node-mixin/jsonnetfile.json" ||
+          { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
+      - task: generate:vendor
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
-          SOURCE: "{{.WORK_DIR}}/upstream/kubernetes-mixin"
           NAME: shared
-          CACHE_DIR: "{{.JSONNET_VENDOR_CACHE}}"
+          LOCKFILES: "{{.INPUTS_DIR}}/upstream/kubernetes-mixin"
 
   generate:vendor:istio:
     internal: true
     cmds:
-      - task: generate:use-vendor
+      - task: generate:vendor
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
-          SOURCE: mixins/istio-dependencies
           NAME: istio
-          CACHE_DIR: "{{.ISTIO_JSONNET_VENDOR_CACHE}}"
+          LOCKFILES: mixins/istio-dependencies
 
   generate:vendor:nginx-vts:
     internal: true
     cmds:
-      - task: generate:use-vendor
+      - task: generate:vendor
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
-          SOURCE: mixins/nginx-vts-dependencies
           NAME: nginx-vts
-          CACHE_DIR: "{{.NGINX_VTS_JSONNET_VENDOR_CACHE}}"
+          LOCKFILES: mixins/nginx-vts-dependencies
+
+  generate:vendor:grafonnet:
+    internal: true
+    cmds:
+      - task: generate:vendor
+        vars:
+          NAME: grafonnet
+          LOCKFILES: mixins/apache-http-coredns-dependencies
 
   generate:archive:
     internal: true
     env:
-      ARCHIVE_SOURCE: "{{.SOURCE}}"
-      DESTINATION: "{{.WORK_DIR}}/upstream/{{.NAME}}"
-    cmd: |-
-      set -eu
-      cache="$JSONNET_UPSTREAM_CACHE_DIR/$ARCHIVE_SOURCE"
-      for archive in "$cache/"*.tar.gz; do
-        if [ -f "$archive" ] && checksum="$(shasum -a 256 <"$archive")" &&
-          [ "${archive##*/}" = "${checksum%% *}.tar.gz" ]; then
-          mkdir -p "$DESTINATION"
-          if tar -xzf "$archive" -C "$DESTINATION" --strip-components=1; then
-            exit 0
-          fi
-          rm -rf -- "$DESTINATION"
-        fi
-      done
-      echo "No valid prepared Jsonnet archive in $cache" >&2
-      exit 1
+      ARCHIVE: "{{.INPUTS_DIR}}/upstream/{{.NAME}}"
+      SHA256: "{{ (index .ARCHIVES .NAME).sha256 }}"
+    status:
+      - test "$(cat "$ARCHIVE/.sha256" 2>/dev/null)" = "$SHA256"
+    cmds:
+      - echo "Prepared archive {{.NAME}} is missing or stale. Run pnpm prepare:inputs." >&2
+      - exit 1
 
-  generate:use-vendor:
+  generate:vendor:
     internal: true
     env:
-      CACHE_DIR: "{{.CACHE_DIR}}"
-      DEPENDENCIES: "{{.SOURCE}}"
-      DESTINATION: "{{.WORK_DIR}}/dependencies/{{.NAME}}"
-    cmd: |-
-      set -eu
-      mkdir -p "$DESTINATION"
-      if [ -n "$CACHE_DIR" ]; then
-        if [ ! -d "$CACHE_DIR/github.com" ]; then
-          echo "Prepared Jsonnet vendor directory missing: $CACHE_DIR" >&2
-          exit 1
-        fi
-        ln -s "$(cd "$CACHE_DIR" && pwd -P)" "$DESTINATION/vendor"
-      else
-        cache_key="$(git hash-object "$DEPENDENCIES/jsonnetfile.json" "$DEPENDENCIES/jsonnetfile.lock.json")"
-        cache_key="$(echo "$cache_key" | tr '\n' '-')"
-        archive="node_modules/.cache/observability/jsonnet/${DESTINATION##*/}-${cache_key%-}.tar"
-        if [ ! -f "$archive" ]; then
-          echo "Prepared Jsonnet vendor archive missing: $archive" >&2
-          exit 1
-        fi
-        tar -xf "$archive" -C "$DESTINATION"
-      fi
+      LOCKFILE: "{{.LOCKFILES}}/jsonnetfile.lock.json"
+      VENDOR: "{{.INPUTS_DIR}}/vendor/{{.NAME}}"
+    status:
+      - test "$(cat "$VENDOR/.lock-sha256" 2>/dev/null)" = "$(shasum -a 256 "$LOCKFILE" | cut -d ' ' -f1)"
+    cmds:
+      - echo "Prepared {{.NAME}} Jsonnet vendor is missing or stale. Run pnpm prepare:inputs." >&2
+      - exit 1
 
   check:rules:
     cmds:

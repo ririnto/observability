@@ -34,38 +34,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Restore prepared upstream archives and Grafana schemas
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/observability-inputs
-          key: ${{ vars.OBSERVABILITY_INPUTS_CACHE_KEY || 'observability-inputs-Linux-v1' }}
-          fail-on-cache-miss: true
-      - name: Restore Kubernetes and Node Exporter Jsonnet vendor
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/observability-jsonnet-vendor
-          key: jsonnet-Linux-df175d92f30793dfd0dbd75a7706494ea4458410ccb5dced1041a8453b8eb10d
-          fail-on-cache-miss: true
-      - name: Restore Istio Jsonnet vendor
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/observability-istio-jsonnet-vendor
-          key: istio-jsonnet-Linux-a21d4d5e81726ddcc603db01e35b818941aba95e6cbbcb1324ec09f6caaee5e6
-          fail-on-cache-miss: true
-      - name: Restore NGINX VTS Jsonnet vendor
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor
-          key: nginx-vts-jsonnet-Linux-c92b0fbdfdafa7bd7e3f35edcbd99210635c07b691ca051020b1bfa3d25ac21c
-          fail-on-cache-miss: true
-      - name: Restore Grafonnet for Apache HTTP and CoreDNS
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
-          key: legacy-grafonnet-Linux-c3e40937a1695e8955a00aaef15a3a742b2a87b6d87b9b9e3c3e892e908d0de0
-          fail-on-cache-miss: true
       - run: pnpm install --frozen-lockfile
-      - name: Prepare Go check tools
+      - name: Prepare Go tools
         run: |-
           directory="$RUNNER_TEMP/observability-tools"
           mkdir -p "$directory"
@@ -73,6 +43,18 @@ jobs:
           go build ./cmd/...
           CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
           go test -c -o "$directory/workflowcheck.test" ./cmd/workflowcheck
+      - name: Restore prepared inputs
+        id: inputs
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/observability-inputs
+          key: observability-inputs-${{ runner.os }}-v1-${{ hashFiles('mixins/*-dependencies/jsonnetfile*.json') }}
+          restore-keys: observability-inputs-${{ runner.os }}-v1-
+      - name: Prepare missing inputs
+        if: steps.inputs.outputs.cache-hit != 'true'
+        run: pnpm prepare:inputs
+        env:
+          GOPROXY: off
       - name: Check within the test budget
         run: timeout 20s pnpm check
         env:
@@ -83,5 +65,6 @@ jobs:
           directory="$(mktemp -d)"
           trap 'rm -rf -- "$directory"' EXIT
           pnpm generate OUTPUT_DIR="$directory"
+          diff -rq rendered "$directory"
         env:
           GOPROXY: off

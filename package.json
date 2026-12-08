@@ -30,6 +30,7 @@
     "fix:ultracite": "ultracite fix",
     "generate": "go tool task generate",
     "prepare": "husky",
+    "prepare:inputs": "go tool task prepare",
     "render:statecharts": "pnpm --filter @observability/formal-verification render:statechart"
   },
   "devDependencies": {
