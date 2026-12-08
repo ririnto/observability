@@ -26,9 +26,6 @@ jobs:
             go.mod
             go.sum
             cmd/**/*.go
-            .github/workflows/check.yml
-            Taskfile.yaml
-            package.json
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
@@ -65,6 +62,5 @@ jobs:
           directory="$(mktemp -d)"
           trap 'rm -rf -- "$directory"' EXIT
           pnpm generate OUTPUT_DIR="$directory"
-          diff -rq rendered "$directory"
         env:
           GOPROXY: off

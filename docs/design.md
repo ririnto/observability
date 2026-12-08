@@ -20,13 +20,13 @@ Generation and checks read prepared inputs and never download them.
 `pnpm prepare:inputs` fetches the inputs below into `node_modules/.cache/observability/` and skips any input that is already current.
 Set `OBSERVABILITY_INPUTS_DIR` to use another directory.
 
-- `upstream/<name>/` holds one extracted upstream archive and its `.sha256` stamp.
-  The Taskfile pins each source and SHA-256 checksum, and the prepare step rejects a download with a different checksum.
-- `vendor/<name>/` holds the Jsonnet packages for one dependency lockfile and its `.lock-sha256` stamp.
-  Jsonnet Bundler installs the packages, and the prepare step rejects any change to the lockfile.
+- `upstream/<name>/` holds one extracted upstream archive and its `.source` stamp.
+  The Taskfile pins each archive by tag or commit, and the stamp records that reference.
+- `vendor/<name>/` is a Jsonnet Bundler project with its dependency manifest, lockfile, and `vendor/` packages.
+  The prepare step installs the packages and rejects any change to the lockfile.
 - `grafana/<version>/` holds the Grafana dashboard schemas at the paths that `dashboardcheck` reads.
 
-Generation and checks stop when a stamp does not match the Taskfile pin or the lockfile, so they never read a stale input.
+Generation and checks stop when a stamp or lockfile no longer matches the Taskfile or the repository, so they never read a stale input.
 
 GitHub Actions restores the directory with `actions/cache`.
 The cache key covers the dependency lockfiles, and its version covers the Taskfile pins.

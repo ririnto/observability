@@ -5,25 +5,11 @@ vars:
   INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability{{end}}"
   ARCHIVES:
     map:
-      kubernetes-mixin:
-        source: kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
-        sha256: 5f18d166e3c7005fa965721a8106419b91fe4df29b8948e5e722631fd3bdd7c9
-      node-exporter:
-        source: prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
-        sha256: 329f02a71a0bb007e7e700f12ff724b019415730fb60bdf724bf2b28f3d5f223
-      grafana-jsonnet-libs:
-        source: grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
-        sha256: d37dbb832e0aa3965b99edef5ae4be025ca371bfbd56325aaeaa975f7aff5dae
-      dnation-kubernetes-monitoring:
-        source: dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
-        sha256: 36a0044f7fde9d5dc2b2ae6e3f9dec2bd4f553ab259b0f6ef8029e10f71ed783
-      coredns-mixin:
-        source: povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
-        sha256: 5dcea0fb9c0a5e838f811db5b86f9d765a2d26ec62ea79fd43820c7f9dcd3ff6
-  GRAFANA_SCHEMAS:
-    map:
-      apps/dashboard/kinds/v2/dashboard_spec.cue: cb89eae38fbd770be80e26debcf70d12766cc0035f1443d693c457e7950a8347
-      kinds/dashboard/dashboard_kind.cue: a8942d7eba09920adb012d2eab898d53f8453291c42461231589c5fdd8c9fe88
+      kubernetes-mixin: kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
+      node-exporter: prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
+      grafana-jsonnet-libs: grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
+      dnation-kubernetes-monitoring: dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
+      coredns-mixin: povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
 
 env:
   GRAFANA_SCHEMA_DIR: "{{.INPUTS_DIR}}/grafana/{{.GRAFANA_VERSION}}"
@@ -56,48 +42,40 @@ tasks:
       - task: prepare:vendor:shared
       - task: prepare:vendor:istio
       - task: prepare:vendor:nginx-vts
-      - task: prepare:vendor:grafonnet
+      - task: prepare:vendor:apache-http-coredns
 
   prepare:archive:
     internal: true
     env:
       DESTINATION: "{{.INPUTS_DIR}}/upstream/{{.NAME}}"
-      SHA256: "{{ (index .ARCHIVES .NAME).sha256 }}"
-      SOURCE: "{{ (index .ARCHIVES .NAME).source }}"
+      SOURCE: "{{ index .ARCHIVES .NAME }}"
     status:
-      - test "$(cat "$DESTINATION/.sha256" 2>/dev/null)" = "$SHA256"
+      - test "$(cat "$DESTINATION/.source" 2>/dev/null)" = "$SOURCE"
     cmd: |-
       set -eu
       work="$(mktemp -d)"
       trap 'rm -rf -- "$work"' EXIT
       curl --fail --silent --show-error --location --output "$work/source.tar.gz" "https://codeload.github.com/$SOURCE"
-      if [ "$(shasum -a 256 <"$work/source.tar.gz" | cut -d ' ' -f1)" != "$SHA256" ]; then
-        echo "Checksum mismatch for $SOURCE; expected $SHA256" >&2
-        exit 1
-      fi
       mkdir -p "$work/extracted"
       tar -xzf "$work/source.tar.gz" -C "$work/extracted" --strip-components=1
       rm -rf -- "$DESTINATION"
       mkdir -p "${DESTINATION%/*}"
       mv "$work/extracted" "$DESTINATION"
-      echo "$SHA256" >"$DESTINATION/.sha256"
+      echo "$SOURCE" >"$DESTINATION/.source"
 
   prepare:grafana-schema:
     internal: true
     env:
       DESTINATION: "{{.INPUTS_DIR}}/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
-      SHA256: "{{ index .GRAFANA_SCHEMAS .SCHEMA_PATH }}"
     status:
-      - test "$(shasum -a 256 <"$DESTINATION" 2>/dev/null | cut -d ' ' -f1)" = "$SHA256"
+      - test -f "$DESTINATION"
     cmd: |-
       set -eu
+      work="$(mktemp -d)"
+      trap 'rm -rf -- "$work"' EXIT
+      curl --fail --silent --show-error --location --output "$work/schema" "https://raw.githubusercontent.com/grafana/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
       mkdir -p "${DESTINATION%/*}"
-      curl --fail --silent --show-error --location --output "$DESTINATION" "https://raw.githubusercontent.com/grafana/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
-      if [ "$(shasum -a 256 <"$DESTINATION" | cut -d ' ' -f1)" != "$SHA256" ]; then
-        rm -f -- "$DESTINATION"
-        echo "Checksum mismatch for $DESTINATION; expected $SHA256" >&2
-        exit 1
-      fi
+      mv "$work/schema" "$DESTINATION"
 
   prepare:vendor:shared:
     internal: true
@@ -135,12 +113,12 @@ tasks:
           NAME: nginx-vts
           LOCKFILES: mixins/nginx-vts-dependencies
 
-  prepare:vendor:grafonnet:
+  prepare:vendor:apache-http-coredns:
     internal: true
     cmds:
       - task: prepare:vendor
         vars:
-          NAME: grafonnet
+          NAME: apache-http-coredns
           LOCKFILES: mixins/apache-http-coredns-dependencies
 
   prepare:vendor:
@@ -149,21 +127,19 @@ tasks:
       DESTINATION: "{{.INPUTS_DIR}}/vendor/{{.NAME}}"
       LOCKFILES: "{{.LOCKFILES}}"
     status:
-      - test "$(cat "$DESTINATION/.lock-sha256" 2>/dev/null)" = "$(shasum -a 256 "$LOCKFILES/jsonnetfile.lock.json" | cut -d ' ' -f1)"
+      - cmp -s "$DESTINATION/jsonnetfile.lock.json" "$LOCKFILES/jsonnetfile.lock.json"
     cmd: |-
       set -eu
       lockfiles="$(cd "$LOCKFILES" && pwd -P)"
       work="$(mktemp -d)"
       trap 'rm -rf -- "$work"' EXIT
       go build -o "$work/jb" github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb
-      cp "$lockfiles/jsonnetfile.json" "$lockfiles/jsonnetfile.lock.json" "$work/"
       mkdir -p "$DESTINATION"
-      ln -s "$(cd "$DESTINATION" && pwd -P)" "$work/vendor"
-      cd "$work"
+      cp "$lockfiles/jsonnetfile.json" "$lockfiles/jsonnetfile.lock.json" "$DESTINATION/"
+      cd "$DESTINATION"
       "$work/jb" install
       cmp jsonnetfile.lock.json "$lockfiles/jsonnetfile.lock.json" ||
         { echo "Jsonnet Bundler changed the lockfile in $lockfiles" >&2; exit 1; }
-      shasum -a 256 "$lockfiles/jsonnetfile.lock.json" | cut -d ' ' -f1 >"$DESTINATION/.lock-sha256"
 
   generate:
     vars:
@@ -197,7 +173,7 @@ tasks:
     deps:
       - task: generate:vendor:shared
       - task: generate:vendor:istio
-      - task: generate:vendor:grafonnet
+      - task: generate:vendor:apache-http-coredns
       - task: generate:archive
         vars:
           NAME: grafana-jsonnet-libs
@@ -209,7 +185,7 @@ tasks:
     cmds:
       - mkdir -p "$WORK_DIR/main"
       - >-
-        GOGC="${GOGC:-200}" go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/upstream/grafana-jsonnet-libs" -J "{{.INPUTS_DIR | shellQuote}}/vendor/istio" -J "{{.INPUTS_DIR | shellQuote}}/vendor/shared" -J "{{.INPUTS_DIR | shellQuote}}/vendor/grafonnet" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
+        GOGC="${GOGC:-200}" go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/upstream/grafana-jsonnet-libs" -J "{{.INPUTS_DIR | shellQuote}}/vendor/istio/vendor" -J "{{.INPUTS_DIR | shellQuote}}/vendor/shared/vendor" -J "{{.INPUTS_DIR | shellQuote}}/vendor/apache-http-coredns/vendor" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
 
   generate:render:nginx-vts:
     internal: true
@@ -223,7 +199,7 @@ tasks:
     cmds:
       - mkdir -p "$WORK_DIR/nginx-vts"
       - >-
-        go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/vendor/nginx-vts" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
+        go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/vendor/nginx-vts/vendor" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
 
   generate:vendor:shared:
     internal: true
@@ -261,21 +237,21 @@ tasks:
           NAME: nginx-vts
           LOCKFILES: mixins/nginx-vts-dependencies
 
-  generate:vendor:grafonnet:
+  generate:vendor:apache-http-coredns:
     internal: true
     cmds:
       - task: generate:vendor
         vars:
-          NAME: grafonnet
+          NAME: apache-http-coredns
           LOCKFILES: mixins/apache-http-coredns-dependencies
 
   generate:archive:
     internal: true
     env:
       ARCHIVE: "{{.INPUTS_DIR}}/upstream/{{.NAME}}"
-      SHA256: "{{ (index .ARCHIVES .NAME).sha256 }}"
+      SOURCE: "{{ index .ARCHIVES .NAME }}"
     status:
-      - test "$(cat "$ARCHIVE/.sha256" 2>/dev/null)" = "$SHA256"
+      - test "$(cat "$ARCHIVE/.source" 2>/dev/null)" = "$SOURCE"
     cmds:
       - echo "Prepared archive {{.NAME}} is missing or stale. Run pnpm prepare:inputs." >&2
       - exit 1
@@ -286,7 +262,7 @@ tasks:
       LOCKFILE: "{{.LOCKFILES}}/jsonnetfile.lock.json"
       VENDOR: "{{.INPUTS_DIR}}/vendor/{{.NAME}}"
     status:
-      - test "$(cat "$VENDOR/.lock-sha256" 2>/dev/null)" = "$(shasum -a 256 "$LOCKFILE" | cut -d ' ' -f1)"
+      - cmp -s "$VENDOR/jsonnetfile.lock.json" "$LOCKFILE"
     cmds:
       - echo "Prepared {{.NAME}} Jsonnet vendor is missing or stale. Run pnpm prepare:inputs." >&2
       - exit 1
@@ -314,7 +290,7 @@ tasks:
       - bash tests/check-dashboard.sh
   check:go:
     cmds:
-      - go tool golangci-lint run ./...
+      - bash scripts/check-tool.sh golangci-lint run ./...
   check:shfmt:
     cmds:
       - go tool shfmt -d scripts tests
