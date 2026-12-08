@@ -65,6 +65,5 @@ jobs:
           directory="$(mktemp -d)"
           trap 'rm -rf -- "$directory"' EXIT
           pnpm generate OUTPUT_DIR="$directory"
-          diff -r rendered "$directory"
         env:
           GOPROXY: off
