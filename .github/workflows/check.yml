@@ -26,8 +26,6 @@ jobs:
             go.mod
             go.sum
             cmd/**/*.go
-            mixins/upstream.lock.json
-            mixins/*-dependencies/jsonnetfile.lock.json
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:

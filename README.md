@@ -18,7 +18,7 @@ The Go module supplies the tools used to generate and verify the configuration.
 - shfmt
 - golangci-lint
 
-`pnpm generate` reads the pinned upstream sources and Jsonnet libraries from the Go module cache and downloads a pinned module only when the cache lacks it.
+`pnpm generate` reads the pinned upstream sources and Jsonnet libraries from the Go module cache.
 See [Jsonnet inputs](docs/design.md#jsonnet-inputs).
 
 ```sh

@@ -2,19 +2,96 @@ version: 3
 
 vars:
   INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/inputs{{end}}"
+  APACHE_HTTP_COREDNS_DEPENDENCIES:
+    map:
+      github.com/grafana/grafonnet-lib/grafonnet: github.com/grafana/grafonnet-lib@a1d61cce1da59c71409b99b5c7568511fec661ea
+  ISTIO_DEPENDENCIES:
+    map:
+      github.com/grafana/grafonnet/gen/grafonnet-v11.0.0: github.com/grafana/grafonnet@8de2f3c83a38f68085c239df979f57d8dfdb7588
+      github.com/grafana/grafonnet/gen/grafonnet-v11.4.0: github.com/grafana/grafonnet@8de2f3c83a38f68085c239df979f57d8dfdb7588
+      github.com/jsonnet-libs/docsonnet/doc-util: github.com/jsonnet-libs/docsonnet@6ac6c69685b8c29c54515448eaca583da2d88150
+      github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd@63d430b69a95741061c2f7fc9d84b1a778511d9c
+  KUBERNETES_MIXIN_DEPENDENCIES:
+    map:
+      github.com/grafana/grafonnet/gen/grafonnet-latest: github.com/grafana/grafonnet@82a19822e54a0a12a51e24dbd48fcde717dc0864
+      github.com/grafana/grafonnet/gen/grafonnet-v11.1.0: github.com/grafana/grafonnet@82a19822e54a0a12a51e24dbd48fcde717dc0864
+      github.com/jsonnet-libs/docsonnet/doc-util: github.com/jsonnet-libs/docsonnet@6ac6c69685b8c29c54515448eaca583da2d88150
+      github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd@63d430b69a95741061c2f7fc9d84b1a778511d9c
+  NGINX_VTS_DEPENDENCIES:
+    map:
+      github.com/grafana/grafonnet/gen/grafonnet-latest: github.com/grafana/grafonnet@41e6bfcbe4ef1054298ffff8664f1354c897dd2d
+      github.com/grafana/grafonnet/gen/grafonnet-v13.0.0: github.com/grafana/grafonnet@8de2f3c83a38f68085c239df979f57d8dfdb7588
+      github.com/jsonnet-libs/docsonnet/doc-util: github.com/jsonnet-libs/docsonnet@bf6f08ae02a51c48bdcec4629b1c1a5a62c6f803
+      github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd@4d7f8cb24d613430799f9d56809cc6964f35cea9
+  UPSTREAM:
+    map:
+      coredns-mixin: github.com/povilasv/coredns-mixin@eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
+      dnation-kubernetes-monitoring: github.com/dNationCloud/kubernetes-monitoring@v3.0.0+incompatible
+      grafana-jsonnet-libs: github.com/grafana/jsonnet-libs@59b6c850610f7fa8816851c981bc76b92a55cde9
+      kubernetes-mixin: github.com/kubernetes-sigs/kubernetes-mixin@464d0ae592cb7d7b1c6f40741fc72fb7bb2449ac
+      node-exporter: github.com/prometheus/node_exporter@v1.13.1
 
 tasks:
   generate:inputs:
     desc: Links the pinned upstream sources and Jsonnet libraries from the Go module cache.
+    cmds:
+      - task: generate:links
+        vars:
+          LINKS:
+            ref: .UPSTREAM
+          TREE: upstream
+      - task: generate:links
+        vars:
+          LINKS:
+            ref: .KUBERNETES_MIXIN_DEPENDENCIES
+          TREE: vendor/kubernetes-mixin
+      - task: generate:links
+        vars:
+          LINKS:
+            ref: .ISTIO_DEPENDENCIES
+          TREE: vendor/istio
+      - task: generate:links
+        vars:
+          LINKS:
+            ref: .NGINX_VTS_DEPENDENCIES
+          TREE: vendor/nginx-vts
+      - task: generate:links
+        vars:
+          LINKS:
+            ref: .APACHE_HTTP_COREDNS_DEPENDENCIES
+          TREE: vendor/apache-http-coredns
+      - |-
+        if ! cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json"; then
+        echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2
+        exit 1
+        fi
+
+  generate:links:
+    internal: true
     env:
       GOFLAGS: ""
       GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}direct{{end}}"
       GOSUMDB: "off"
     cmds:
-      - >-
-        node scripts/link-jsonnet-inputs.ts "{{.INPUTS_DIR}}" mixins/upstream.lock.json "shared={{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.lock.json" istio=mixins/istio-dependencies/jsonnetfile.lock.json nginx-vts=mixins/nginx-vts-dependencies/jsonnetfile.lock.json apache-http-coredns=mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json
-      - >-
-        cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json" || { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
+      - |-
+        link() {
+        if ! json="$(go mod download -json "$2")"; then
+        echo "$json" >&2
+        echo "Go did not provide $2." >&2
+        return 1
+        fi
+        directory=${json#*\"Dir\": \"}
+        directory=${directory%%\"*}
+        subpath="${1#"${2%@*}"}"
+        if [ "$subpath" = "$1" ]; then
+        subpath=""
+        fi
+        mkdir -p "{{.INPUTS_DIR}}/{{.TREE}}/$(dirname "$1")"
+        ln -sfn "$directory$subpath" "{{.INPUTS_DIR}}/{{.TREE}}/$1"
+        }
+        {{range $path, $pin := .LINKS}}
+        link "{{$path}}" "{{$pin}}"
+        {{end}}
 
   generate:
     deps:
@@ -53,7 +130,7 @@ tasks:
     cmds:
       - mkdir -p "$WORK_DIR/main"
       - >-
-        GOGC="${GOGC:-200}" go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/istio" -J "$INPUTS_DIR/vendor/shared" -J "$INPUTS_DIR/vendor/apache-http-coredns" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
+        GOGC="${GOGC:-200}" go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/istio" -J "$INPUTS_DIR/vendor/kubernetes-mixin" -J "$INPUTS_DIR/vendor/apache-http-coredns" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
 
   generate:render:nginx-vts:
     internal: true

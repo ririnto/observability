@@ -1,7 +1,0 @@
-{
-  "coredns-mixin": "github.com/povilasv/coredns-mixin@eb356cfbdcb901fa1a3c3d008faa2a5773a917a1",
-  "dnation-kubernetes-monitoring": "github.com/dNationCloud/kubernetes-monitoring@b00ebd69a48421f985e340bda77617319ba7b776",
-  "grafana-jsonnet-libs": "github.com/grafana/jsonnet-libs@59b6c850610f7fa8816851c981bc76b92a55cde9",
-  "kubernetes-mixin": "github.com/kubernetes-sigs/kubernetes-mixin@464d0ae592cb7d7b1c6f40741fc72fb7bb2449ac",
-  "node-exporter": "github.com/prometheus/node_exporter@0192dd896337e6eeb5935024cd5d8aec431caf3a"
-}
