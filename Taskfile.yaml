@@ -70,7 +70,7 @@ tasks:
     internal: true
     env:
       GOFLAGS: ""
-      GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}direct{{end}}"
+      GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}https://proxy.golang.org,direct{{end}}"
       GOSUMDB: "off"
     cmds:
       - |-

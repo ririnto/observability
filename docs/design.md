@@ -22,7 +22,8 @@ The `generate:inputs` task runs `go mod download` for each pin and links the mod
 The directory defaults to `node_modules/.cache/observability/inputs/`.
 
 Go resolves a commit to a module version and stores it in the module cache.
-Set `GOPROXY=off` to require a warm cache, which is how CI runs generation.
+The task uses the public Go module proxy first and falls back to the source repository, because the proxy has not cached every pinned commit.
+Generation and checks run with `GOPROXY=off` in CI, so they read only the cache.
 
 ## Kubernetes inputs
 
