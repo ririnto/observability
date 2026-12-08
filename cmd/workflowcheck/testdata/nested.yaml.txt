@@ -20,11 +20,14 @@ jobs:
       - &step
         uses: actions/checkout@v6
         with: *inputs # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &steps actions/setup-go@v6 ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &steps &input-key &depth actions/setup-go@v6
-  step-alias: {steps: &reused-steps [*step]} # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &input-key &depth
+  step-alias:
+    steps: &reused-steps
+      - *step # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &input-key &depth
   sequence-alias: {steps: *steps} # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &steps ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &steps &input-key &depth
   nested: &job {steps: *reused-steps} # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps &job ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &job &input-key &depth
   job-alias: *job # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps &job ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &job &input-key &depth
-  key-alias: {steps: [
-    {uses: actions/checkout@v6, with: {
-      ? *input-key # want: actions/checkout@v6 fetch-depth hand-edit | &input-key
-      : 1}}]}
+  key-alias:
+    steps:
+      - {uses: actions/checkout@v6, with: {
+          ? *input-key # want: actions/checkout@v6 fetch-depth hand-edit | &input-key
+          : 1}}

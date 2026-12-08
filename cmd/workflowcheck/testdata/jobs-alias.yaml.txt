@@ -1,3 +1,6 @@
 env: {DEPTH: &depth 1}
-x-template: &job-map {validate: {steps: [{uses: actions/checkout@v6, with: {filter: '', fetch-depth: *depth}}]}}
+x-template: &job-map
+  validate:
+    steps:
+      - {uses: actions/checkout@v6, with: {filter: '', fetch-depth: *depth}}
 jobs: *job-map # want: actions/checkout@v6 filter detach-and-omit | &job-map ; actions/checkout@v6 fetch-depth detach-and-omit | &job-map &depth
