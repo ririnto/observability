@@ -12,15 +12,13 @@ Install Java for the Node Exporter textfile model check.
 The Go module supplies the tools used to generate and verify the configuration.
 
 - Jsonnet
-- Jsonnet Bundler
 - promtool
 - amtool
 - Task
 - shfmt
 - golangci-lint
 
-Prepare the [Grafonnet vendor directory](docs/design.md#apache-http-server-inputs) under `node_modules/.cache/observability/grafonnet/vendor/`.
-Set `JSONNET_PATH` only to use a different prepared directory.
+Prepare the [build and check inputs](docs/design.md#prepared-inputs) before running these commands.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -38,9 +36,10 @@ CI runs the following configuration checks.
 - Require a Grafana and a Prometheus rule for each alert, including each variant with distinct labels.
 - Check Alertmanager configuration and routing.
 - Validate the dashboards against Grafana's published V2 and Classic CUE schemas.
-  The check downloads the schemas over HTTPS and rejects a V2 fixture with a numeric title.
+  The check uses the prepared schemas and rejects a V2 fixture with a numeric title.
 
-CI generates the full mixin bundle in a separate step.
+CI prepares tools and dependencies before running `pnpm check` with a 20-second limit.
+Full bundle generation runs in a separate step.
 
 ## Load the configuration
 

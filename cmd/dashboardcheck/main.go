@@ -2,19 +2,16 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
-	"time"
+	"path/filepath"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"cuelang.org/go/cue/errors"
+	cueerrors "cuelang.org/go/cue/errors"
 )
-
-const schemaBase = "https://raw.githubusercontent.com/grafana/grafana/v13.3.1/"
 
 type dashboard struct {
 	APIVersion string `json:"apiVersion"`
@@ -46,20 +43,13 @@ func check(paths []string, classic bool) error {
 		specPath = "lineage.schemas[0].schema.spec"
 	}
 
-	client := http.Client{Timeout: 30 * time.Second}
-	response, err := client.Get(schemaBase + schemaPath)
-	if err != nil {
-		return err
+	schemaDir := os.Getenv("GRAFANA_SCHEMA_DIR")
+	if schemaDir == "" {
+		return errors.New("set GRAFANA_SCHEMA_DIR to the prepared Grafana schema directory")
 	}
-	defer func() {
-		_ = response.Body.Close()
-	}()
-	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetch Grafana schema: %s", response.Status)
-	}
-	schema, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	schema, err := os.ReadFile(filepath.Join(schemaDir, schemaPath))
 	if err != nil {
-		return err
+		return fmt.Errorf("read prepared Grafana schema: %w", err)
 	}
 
 	ctx := cuecontext.New()
@@ -92,7 +82,7 @@ func check(paths []string, classic bool) error {
 			return fmt.Errorf("%s: invalid JSON", path)
 		}
 		if err := spec.Unify(ctx.CompileBytes(data)).Validate(cue.Final(), cue.Concrete(!classic)); err != nil {
-			return fmt.Errorf("%s: %s", path, errors.Details(err, nil))
+			return fmt.Errorf("%s: %s", path, cueerrors.Details(err, nil))
 		}
 		fmt.Println(path, "matches the Grafana dashboard schema")
 	}

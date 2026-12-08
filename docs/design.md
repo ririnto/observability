@@ -14,11 +14,30 @@ It emits plain configuration for Prometheus, Grafana, and Alertmanager.
 - The [upstream Node Exporter mixin](https://github.com/prometheus/node_exporter/blob/v1.13.1/docs/node-mixin/alerts/alerts.libsonnet) supplies the textfile error signal.
   This repository scopes it to the `node-exporter` job, checks that Prometheus reached the exporter, and waits five minutes before firing.
 
+## Prepared inputs
+
+Generation and checks use prepared files rather than downloading build inputs.
+The Taskfile supplies local defaults under `node_modules/.cache/observability/`.
+
+- `JSONNET_UPSTREAM_CACHE_DIR` points to the `upstream/` directory.
+  Store each pinned mixin archive under its source path from the Taskfile.
+  Name each archive with its SHA-256 checksum followed by `.tar.gz`.
+- `JSONNET_PATH` defaults to `grafonnet/vendor/` and must include the prepared Grafonnet import.
+- The local `jsonnet/` directory holds vendor archives named for their dependency manifests and lockfiles.
+  Set `JSONNET_VENDOR_CACHE`, `ISTIO_JSONNET_VENDOR_CACHE`, or `NGINX_VTS_JSONNET_VENDOR_CACHE` to use prepared vendor directories instead.
+- `GRAFANA_SCHEMA_DIR` points to `grafana/v13.3.1/`.
+  Preserve the upstream paths for `apps/dashboard/kinds/v2/dashboard_spec.cue` and `kinds/dashboard/dashboard_kind.cue`.
+
+GitHub Actions restores the prepared `upstream/` and `grafana/` directories from `OBSERVABILITY_INPUTS_CACHE_KEY`.
+The default key is `observability-inputs-Linux-v1`.
+Provision that cache before running CI.
+The workflow also restores the existing vendor caches and rejects missing inputs.
+Go tool preparation precedes the timed checks.
+
 ## Kubernetes inputs
 
-Generation downloads [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6).
-Jsonnet Bundler reads the release's lockfile in a temporary directory.
-Generation verifies that the lockfile stays byte-identical.
+Generation uses the prepared archive for [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6).
+The prepared vendor packages match the release lockfile.
 Go-managed Jsonnet renders the dashboards and rules.
 The repository retains the [mixin license](../licenses/kubernetes-mixin-LICENSE), [mixin notices](../licenses/kubernetes-mixin-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
@@ -33,12 +52,11 @@ The Kubernetes mixin has no definitions for those signals.
 
 ## Node Exporter inputs
 
-Generation downloads the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin).
+Generation uses the prepared archive for the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin).
 The Node Exporter release has no Jsonnet lockfile.
 Generation requires its dependency manifest to match the Kubernetes manifest and uses the Kubernetes lockfile for both.
-CI caches the Jsonnet dependencies.
-Jsonnet Bundler verifies package checksums before reusing dependencies.
-Generation compares the resolved lockfile with the upstream copy.
+CI restores the prepared vendor packages.
+The generator does not install missing packages.
 The repository retains the [Node Exporter license](../licenses/node-exporter-LICENSE) and [notice](../licenses/node-exporter-NOTICE).
 
 The adapter uses the repository's `node-exporter` job name and evaluates alerts once per minute.
@@ -50,8 +68,8 @@ Promtool tests exercise both severity variants where present, pending and recove
 
 Generation pins the [Grafana Istio mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/istio-2-mixin) by commit.
 The same archive supplies its Common and Logs Jsonnet libraries.
-Jsonnet Bundler uses the [Istio dependency lockfile](../mixins/istio-dependencies/jsonnetfile.lock.json) for the Grafonnet versions required by those libraries and the mixin.
-CI caches that vendor directory separately and generation verifies the resolved lockfile.
+The prepared Istio vendor packages follow the [Istio dependency lockfile](../mixins/istio-dependencies/jsonnetfile.lock.json) for the Grafonnet versions required by those libraries and the mixin.
+CI restores that vendor directory separately.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
 The Classic dashboard schema requires a nonzero width.
@@ -66,7 +84,7 @@ Promtool tests cover firing, pending, and recovery for each alert.
 
 ## NGINX VTS inputs
 
-Generation downloads the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet).
+Generation uses the prepared archive for the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet).
 It renders the two dashboards for `nginx_vts_*` metrics using their own [Jsonnet dependency lockfile](../mixins/nginx-vts-dependencies/jsonnetfile.lock.json) and CI vendor cache.
 The separate render keeps each mixin on its locked Jsonnet dependency versions.
 The enhanced dashboard renders the upstream metrics panels with Loki disabled.
