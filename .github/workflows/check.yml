@@ -52,9 +52,15 @@ jobs:
         run: pnpm prepare:inputs
         env:
           GOPROXY: off
+      - name: Restore the golangci-lint cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/observability-golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
       - name: Check within the test budget
         run: timeout 20s pnpm check
         env:
+          GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
           OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
       - name: Generate monitoring files
