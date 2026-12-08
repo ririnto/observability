@@ -6,10 +6,10 @@ includes:
     flatten: true
 
 env:
-  ISTIO_JSONNET_VENDOR_CACHE: '{{if .ISTIO_JSONNET_VENDOR_CACHE}}{{.ISTIO_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-istio-jsonnet-vendor{{end}}'
-  JSONNET_PATH: '{{if .JSONNET_PATH}}{{.JSONNET_PATH}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-legacy-grafonnet-vendor{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/grafonnet/vendor{{end}}'
-  JSONNET_VENDOR_CACHE: '{{if .JSONNET_VENDOR_CACHE}}{{.JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-jsonnet-vendor{{end}}'
-  NGINX_VTS_JSONNET_VENDOR_CACHE: '{{if .NGINX_VTS_JSONNET_VENDOR_CACHE}}{{.NGINX_VTS_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-nginx-vts-jsonnet-vendor{{end}}'
+  ISTIO_JSONNET_VENDOR_CACHE: "{{if .ISTIO_JSONNET_VENDOR_CACHE}}{{.ISTIO_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-istio-jsonnet-vendor{{end}}"
+  JSONNET_PATH: "{{if .JSONNET_PATH}}{{.JSONNET_PATH}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-legacy-grafonnet-vendor{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/grafonnet/vendor{{end}}"
+  JSONNET_VENDOR_CACHE: "{{if .JSONNET_VENDOR_CACHE}}{{.JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-jsonnet-vendor{{end}}"
+  NGINX_VTS_JSONNET_VENDOR_CACHE: "{{if .NGINX_VTS_JSONNET_VENDOR_CACHE}}{{.NGINX_VTS_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-nginx-vts-jsonnet-vendor{{end}}"
 
 tasks:
   check:rules:
