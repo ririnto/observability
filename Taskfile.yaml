@@ -11,15 +11,10 @@ tasks:
       GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}direct{{end}}"
       GOSUMDB: "off"
     cmds:
-      - |-
-        node scripts/link-jsonnet-inputs.ts "{{.INPUTS_DIR}}" mixins/upstream.lock.json
-          "shared={{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.lock.json"
-          istio=mixins/istio-dependencies/jsonnetfile.lock.json
-          nginx-vts=mixins/nginx-vts-dependencies/jsonnetfile.lock.json
-          apache-http-coredns=mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json
-      - |-
-        cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json" ||
-          { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
+      - >-
+        node scripts/link-jsonnet-inputs.ts "{{.INPUTS_DIR}}" mixins/upstream.lock.json "shared={{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.lock.json" istio=mixins/istio-dependencies/jsonnetfile.lock.json nginx-vts=mixins/nginx-vts-dependencies/jsonnetfile.lock.json apache-http-coredns=mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json
+      - >-
+        cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json" || { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
 
   generate:
     deps:
