@@ -9,7 +9,7 @@ tasks:
   check:rules:
     cmds:
       - bash scripts/check-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
-      - |
+      - |-
         set -e
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT

@@ -15,14 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Set Go cache paths
-        run: |
+        run: |-
           directory="$RUNNER_TEMP/observability-go"
           echo "GOMODCACHE=$directory/modules" >> "$GITHUB_ENV"
           echo "GOCACHE=$directory/build" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-          cache-dependency-path: |
+          cache-dependency-path: |-
             go.mod
             go.sum
             cmd/**/*.go
@@ -59,7 +59,7 @@ jobs:
         env:
           OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
       - name: Generate monitoring files
-        run: |
+        run: |-
           directory="$(mktemp -d)"
           trap 'rm -rf -- "$directory"' EXIT
           pnpm generate OUTPUT_DIR="$directory"
