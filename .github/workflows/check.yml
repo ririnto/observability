@@ -48,6 +48,12 @@ jobs:
         with:
           path: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor
           key: nginx-vts-jsonnet-${{ runner.os }}-${{ hashFiles('mixins/nginx-vts-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
+      - name: Restore Grafonnet for Apache HTTP and CoreDNS
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
+          key: legacy-grafonnet-Linux-c3e40937a1695e8955a00aaef15a3a742b2a87b6d87b9b9e3c3e892e908d0de0
+          fail-on-cache-miss: true
       - run: pnpm install --frozen-lockfile
       - name: Install Prometheus tools
         run: bash scripts/install-ci-tools.sh "$RUNNER_TEMP/observability-tools"
@@ -60,6 +66,7 @@ jobs:
           trap 'rm -rf -- "$directory"' EXIT
           pnpm generate OUTPUT_DIR="$directory"
         env:
+          JSONNET_PATH: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
           JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-jsonnet-vendor
           ISTIO_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-istio-jsonnet-vendor
           NGINX_VTS_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor

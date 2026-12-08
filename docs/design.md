@@ -85,8 +85,10 @@ Grafana can retain that alert until it evicts the missing series, as described b
 Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
 The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
 The current `grafana/grafonnet` library does not provide that import path.
-Both dashboards use the [vendored Grafonnet sources](../mixins/vendor/github.com/grafana/grafonnet-lib/grafonnet/) at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
-Generation reads these files from the checkout without downloading Grafonnet.
+Both dashboards use the prepared Grafonnet vendor files at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
+Set `JSONNET_PATH` to the vendor directory that contains `github.com/`.
+CI restores the existing vendor cache and fails if that cache is missing.
+Generation does not fetch Grafonnet or fall back to a different revision.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
 
 The dashboard adapter omits obsolete fields and uses Classic data source references for the query variables.

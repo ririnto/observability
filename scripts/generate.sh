@@ -85,7 +85,6 @@ install_dependencies mixins/nginx-vts-dependencies "$dependencies/nginx-vts" "${
 
 GOGC="${GOGC:-200}" go tool jsonnet -J "$upstream" -J "$upstream/grafana-jsonnet-libs" \
 	-J "$dependencies/istio/vendor" -J "$dependencies/shared/vendor" \
-	-J mixins/vendor \
 	-S -c -m "$OUTPUT_DIR" mixins/main.jsonnet
 go tool jsonnet -J "$upstream" -J "$dependencies/nginx-vts/vendor" \
 	-S -c -m "$OUTPUT_DIR" mixins/nginx-vts.libsonnet

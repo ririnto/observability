@@ -19,6 +19,8 @@ The Go module supplies the tools used to generate and verify the configuration.
 - shfmt
 - golangci-lint
 
+Set `JSONNET_PATH` to the prepared [Grafonnet vendor directory](docs/design.md#apache-http-server-inputs) before generating.
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm generate
