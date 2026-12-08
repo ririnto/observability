@@ -1,15 +1,17 @@
 version: 3
 
+includes:
+  generation:
+    taskfile: taskfiles/generate.yaml
+    flatten: true
+
+env:
+  ISTIO_JSONNET_VENDOR_CACHE: '{{if .ISTIO_JSONNET_VENDOR_CACHE}}{{.ISTIO_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-istio-jsonnet-vendor{{end}}'
+  JSONNET_PATH: '{{if .JSONNET_PATH}}{{.JSONNET_PATH}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-legacy-grafonnet-vendor{{else}}{{.ROOT_DIR}}/vendor{{end}}'
+  JSONNET_VENDOR_CACHE: '{{if .JSONNET_VENDOR_CACHE}}{{.JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-jsonnet-vendor{{end}}'
+  NGINX_VTS_JSONNET_VENDOR_CACHE: '{{if .NGINX_VTS_JSONNET_VENDOR_CACHE}}{{.NGINX_VTS_JSONNET_VENDOR_CACHE}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-nginx-vts-jsonnet-vendor{{end}}'
+
 tasks:
-  generate:
-    env:
-      ISTIO_JSONNET_VENDOR_CACHE: '{{.ISTIO_JSONNET_VENDOR_CACHE | default ""}}'
-      JSONNET_PATH: '{{.JSONNET_PATH | default ""}}'
-      JSONNET_VENDOR_CACHE: '{{.JSONNET_VENDOR_CACHE | default ""}}'
-      NGINX_VTS_JSONNET_VENDOR_CACHE: '{{.NGINX_VTS_JSONNET_VENDOR_CACHE | default ""}}'
-      OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
-    cmds:
-      - bash scripts/generate.sh
   check:rules:
     cmds:
       - bash scripts/check-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml

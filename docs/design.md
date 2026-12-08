@@ -86,7 +86,7 @@ Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonn
 The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
 The current `grafana/grafonnet` library does not provide that import path.
 Both dashboards use the prepared Grafonnet vendor files at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
-Set `JSONNET_PATH` to the vendor directory that contains `github.com/`.
+The `generate` task looks for `github.com/` in the prepared `vendor/` directory unless you set `JSONNET_PATH`.
 CI restores the existing vendor cache and fails if that cache is missing.
 Generation does not fetch Grafonnet or fall back to a different revision.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.

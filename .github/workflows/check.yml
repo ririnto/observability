@@ -29,7 +29,7 @@ jobs:
             .github/workflows/check.yml
             Taskfile.yaml
             package.json
-            scripts/generate.sh
+            taskfiles/generate.yaml
             scripts/install-ci-tools.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/observability-jsonnet-vendor
-          key: jsonnet-${{ runner.os }}-${{ hashFiles('scripts/generate.sh', 'go.mod', 'go.sum') }}
+          key: jsonnet-${{ runner.os }}-${{ hashFiles('taskfiles/generate.yaml', 'go.mod', 'go.sum') }}
       - uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/observability-istio-jsonnet-vendor
@@ -64,9 +64,4 @@ jobs:
         run: |-
           directory="$(mktemp -d)"
           trap 'rm -rf -- "$directory"' EXIT
-          pnpm generate \
-            OUTPUT_DIR="$directory" \
-            JSONNET_PATH="$RUNNER_TEMP/observability-legacy-grafonnet-vendor" \
-            JSONNET_VENDOR_CACHE="$RUNNER_TEMP/observability-jsonnet-vendor" \
-            ISTIO_JSONNET_VENDOR_CACHE="$RUNNER_TEMP/observability-istio-jsonnet-vendor" \
-            NGINX_VTS_JSONNET_VENDOR_CACHE="$RUNNER_TEMP/observability-nginx-vts-jsonnet-vendor"
+          pnpm generate OUTPUT_DIR="$directory"

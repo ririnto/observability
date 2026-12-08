@@ -1,0 +1,193 @@
+version: 3
+
+tasks:
+  generate:
+    vars:
+      WORK_DIR:
+        sh: mktemp -d
+    cmds:
+      - defer: rm -rf -- {{.WORK_DIR | shellQuote}}
+      - task: generate:format
+        vars: &work
+          WORK_DIR: '{{.WORK_DIR}}'
+
+  generate:format:
+    internal: true
+    deps:
+      - task: generate:render:main
+        vars: *work
+      - task: generate:render:nginx-vts
+        vars: *work
+    env:
+      OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
+      WORK_DIR: '{{.WORK_DIR}}'
+    cmds:
+      - mkdir -p "$OUTPUT_DIR"
+      - cp -R "$WORK_DIR/main/." "$OUTPUT_DIR/"
+      - cp -R "$WORK_DIR/nginx-vts/." "$OUTPUT_DIR/"
+      - CGO_ENABLED=0 go run ./cmd/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+      - pnpm fix:ultracite --no-error-on-unmatched-pattern "$OUTPUT_DIR"
+
+  generate:render:main:
+    internal: true
+    deps:
+      - task: generate:vendor:shared
+        vars: *work
+      - task: generate:vendor:istio
+        vars: *work
+      - task: generate:archive
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          NAME: grafana-jsonnet-libs
+          SOURCE: grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
+      - task: generate:archive
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          NAME: coredns-mixin
+          SOURCE: povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
+    env:
+      WORK_DIR: '{{.WORK_DIR}}'
+    cmds:
+      - mkdir -p "$WORK_DIR/main"
+      - >-
+        GOGC="${GOGC:-200}" go tool jsonnet
+        -J "$WORK_DIR/upstream" -J "$WORK_DIR/upstream/grafana-jsonnet-libs"
+        -J "$WORK_DIR/dependencies/istio/vendor" -J "$WORK_DIR/dependencies/shared/vendor"
+        -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
+
+  generate:render:nginx-vts:
+    internal: true
+    deps:
+      - task: generate:vendor:nginx-vts
+        vars: *work
+      - task: generate:archive
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          NAME: dnation-kubernetes-monitoring
+          SOURCE: dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
+    env:
+      WORK_DIR: '{{.WORK_DIR}}'
+    cmds:
+      - mkdir -p "$WORK_DIR/nginx-vts"
+      - >-
+        go tool jsonnet -J "$WORK_DIR/upstream" -J "$WORK_DIR/dependencies/nginx-vts/vendor"
+        -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
+
+  generate:vendor:shared:
+    internal: true
+    deps:
+      - task: generate:bundler
+        vars: *work
+      - task: generate:archive
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          NAME: kubernetes-mixin
+          SOURCE: kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
+      - task: generate:archive
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          NAME: node-exporter
+          SOURCE: prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
+    env:
+      WORK_DIR: '{{.WORK_DIR}}'
+    cmds:
+      - >-
+        cmp "$WORK_DIR/upstream/kubernetes-mixin/jsonnetfile.json"
+        "$WORK_DIR/upstream/node-exporter/docs/node-mixin/jsonnetfile.json"
+      - task: generate:install-vendor
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          SOURCE: '{{.WORK_DIR}}/upstream/kubernetes-mixin'
+          NAME: shared
+          CACHE_DIR: '{{.JSONNET_VENDOR_CACHE}}'
+
+  generate:vendor:istio:
+    internal: true
+    deps:
+      - task: generate:bundler
+        vars: *work
+    cmds:
+      - task: generate:install-vendor
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          SOURCE: mixins/istio-dependencies
+          NAME: istio
+          CACHE_DIR: '{{.ISTIO_JSONNET_VENDOR_CACHE}}'
+
+  generate:vendor:nginx-vts:
+    internal: true
+    deps:
+      - task: generate:bundler
+        vars: *work
+    cmds:
+      - task: generate:install-vendor
+        vars:
+          WORK_DIR: '{{.WORK_DIR}}'
+          SOURCE: mixins/nginx-vts-dependencies
+          NAME: nginx-vts
+          CACHE_DIR: '{{.NGINX_VTS_JSONNET_VENDOR_CACHE}}'
+
+  generate:bundler:
+    internal: true
+    run: when_changed
+    cmd: go build -o {{joinPath .WORK_DIR "jb" | shellQuote}} github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb
+
+  generate:archive:
+    internal: true
+    env:
+      ARCHIVE_SOURCE: '{{.SOURCE}}'
+      DESTINATION: '{{.WORK_DIR}}/upstream/{{.NAME}}'
+    cmd: |-
+      set -eu
+      cache="node_modules/.cache/observability/upstream/$ARCHIVE_SOURCE"
+      mkdir -p "$DESTINATION" "$cache"
+      for archive in "$cache/"*.tar.gz; do
+        if [ -f "$archive" ] && checksum="$(shasum -a 256 <"$archive")" &&
+          [ "${archive##*/}" = "${checksum%% *}.tar.gz" ]; then
+          if tar -xzf "$archive" -C "$DESTINATION" --strip-components=1; then
+            exit 0
+          fi
+          rm -rf -- "$DESTINATION"
+          mkdir -p "$DESTINATION"
+        fi
+      done
+      staging="$(mktemp "$cache/.download.XXXXXX")"
+      trap 'rm -f -- "$staging"' EXIT
+      curl --fail --silent --show-error --location --output "$staging" "https://codeload.github.com/$ARCHIVE_SOURCE"
+      tar -xzf "$staging" -C "$DESTINATION" --strip-components=1
+      checksum="$(shasum -a 256 <"$staging")"
+      mv -f -- "$staging" "$cache/${checksum%% *}.tar.gz"
+
+  generate:install-vendor:
+    internal: true
+    env:
+      CACHE_DIR: '{{.CACHE_DIR}}'
+      DEPENDENCIES: '{{.SOURCE}}'
+      DESTINATION: '{{.WORK_DIR}}/dependencies/{{.NAME}}'
+      JB: '{{.WORK_DIR}}/jb'
+    cmd: |-
+      set -eu
+      archive=
+      mkdir -p "$DESTINATION"
+      cp "$DEPENDENCIES/jsonnetfile.json" "$DEPENDENCIES/jsonnetfile.lock.json" "$DESTINATION/"
+      if [ -d "$CACHE_DIR" ]; then
+        cp -R "$CACHE_DIR" "$DESTINATION/vendor"
+      elif [ -z "$CACHE_DIR" ]; then
+        cache_key="$(git hash-object "$DEPENDENCIES/jsonnetfile.json" "$DEPENDENCIES/jsonnetfile.lock.json")"
+        cache_key="$(echo "$cache_key" | tr '\n' '-')"
+        archive="node_modules/.cache/observability/jsonnet/${DESTINATION##*/}-${cache_key%-}.tar"
+        if [ -f "$archive" ] && ! tar -xf "$archive" -C "$DESTINATION"; then
+          rm -rf -- "$DESTINATION/vendor"
+        fi
+      fi
+      (cd "$DESTINATION" && "$JB" install)
+      cmp "$DEPENDENCIES/jsonnetfile.lock.json" "$DESTINATION/jsonnetfile.lock.json"
+      if [ -n "$CACHE_DIR" ] && [ ! -d "$CACHE_DIR" ]; then
+        cp -R "$DESTINATION/vendor" "$CACHE_DIR"
+      elif [ -n "$archive" ]; then
+        mkdir -p "${archive%/*}"
+        staging="$(mktemp "$archive.XXXXXX")"
+        trap 'rm -f -- "$staging"' EXIT
+        tar -cf "$staging" -C "$DESTINATION" vendor
+        mv -f -- "$staging" "$archive"
+      fi
