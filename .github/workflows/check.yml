@@ -14,28 +14,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
-        id: go
-        with:
-          cache: false
-          go-version-file: go.mod
       - name: Set Go cache paths
-        id: go-cache
         run: |
           directory="$RUNNER_TEMP/observability-go"
-          {
-            printf 'GOMODCACHE=%s/modules\n' "$directory"
-            printf 'GOCACHE=%s/build\n' "$directory"
-            printf 'GOLANGCI_LINT_CACHE=%s/lint\n' "$directory"
-          } >> "$GITHUB_ENV"
-          printf 'image=%s\n' "$ImageOS" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v5
+          echo "GOMODCACHE=$directory/modules" >> "$GITHUB_ENV"
+          echo "GOCACHE=$directory/build" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@v6
         with:
-          path: ${{ runner.temp }}/observability-go
-          key: >-
-            go-checks-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.go-cache.outputs.image }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.mod', 'go.sum') }}-${{ hashFiles('cmd/**/*.go', '.github/workflows/check.yml', 'Taskfile.yaml', 'package.json', 'scripts/generate.sh', 'scripts/install-ci-tools.sh') }}
-          restore-keys: >-
-            go-checks-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.go-cache.outputs.image }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.mod', 'go.sum') }}-
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.mod
+            go.sum
+            cmd/**/*.go
+            .github/workflows/check.yml
+            Taskfile.yaml
+            package.json
+            scripts/generate.sh
+            scripts/install-ci-tools.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
