@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "run-p check:*",
+    "check": "run-p --node-run check:*",
     "check:alert-parity": "go tool task check:alert-parity",
     "check:alertmanager": "go tool task check:alertmanager",
     "check:dashboard": "go tool task check:dashboard",
