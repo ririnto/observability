@@ -30,9 +30,12 @@ tasks:
   check:go:
     cmds:
       - go tool golangci-lint run ./...
-  check:shell:
+  check:shfmt:
     cmds:
       - go tool shfmt -d scripts tests
+  fix:shfmt:
+    cmds:
+      - go tool shfmt -w scripts tests
   check:jsonnet:
     cmds:
       - go tool jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
