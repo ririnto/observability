@@ -1,147 +1,29 @@
 version: 3
 
 vars:
-  GRAFANA_VERSION: v13.3.1
-  INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability{{end}}"
-  ARCHIVES:
-    map:
-      kubernetes-mixin: kubernetes-sigs/kubernetes-mixin/tar.gz/refs/tags/version-1.5.6
-      node-exporter: prometheus/node_exporter/tar.gz/refs/tags/v1.13.1
-      grafana-jsonnet-libs: grafana/jsonnet-libs/tar.gz/59b6c850610f7fa8816851c981bc76b92a55cde9
-      dnation-kubernetes-monitoring: dNationCloud/kubernetes-monitoring/tar.gz/refs/tags/v3.0.0
-      coredns-mixin: povilasv/coredns-mixin/tar.gz/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1
-
-env:
-  GRAFANA_SCHEMA_DIR: "{{.INPUTS_DIR}}/grafana/{{.GRAFANA_VERSION}}"
+  INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/inputs{{end}}"
 
 tasks:
-  prepare:
-    desc: Fetch the pinned archives, Grafana schemas, and Jsonnet vendor packages.
-    deps:
-      - task: prepare:archive
-        vars:
-          NAME: kubernetes-mixin
-      - task: prepare:archive
-        vars:
-          NAME: node-exporter
-      - task: prepare:archive
-        vars:
-          NAME: grafana-jsonnet-libs
-      - task: prepare:archive
-        vars:
-          NAME: dnation-kubernetes-monitoring
-      - task: prepare:archive
-        vars:
-          NAME: coredns-mixin
-      - task: prepare:grafana-schema
-        vars:
-          SCHEMA_PATH: apps/dashboard/kinds/v2/dashboard_spec.cue
-      - task: prepare:grafana-schema
-        vars:
-          SCHEMA_PATH: kinds/dashboard/dashboard_kind.cue
-      - task: prepare:vendor:shared
-      - task: prepare:vendor:istio
-      - task: prepare:vendor:nginx-vts
-      - task: prepare:vendor:apache-http-coredns
-
-  prepare:archive:
-    internal: true
+  generate:inputs:
+    desc: Links the pinned upstream sources and Jsonnet libraries from the Go module cache.
     env:
-      DESTINATION: "{{.INPUTS_DIR}}/upstream/{{.NAME}}"
-      SOURCE: "{{ index .ARCHIVES .NAME }}"
-    status:
-      - test "$(cat "$DESTINATION/.source" 2>/dev/null)" = "$SOURCE"
-    cmd: |-
-      set -eu
-      work="$(mktemp -d)"
-      trap 'rm -rf -- "$work"' EXIT
-      curl --fail --silent --show-error --location --output "$work/source.tar.gz" "https://codeload.github.com/$SOURCE"
-      mkdir -p "$work/extracted"
-      tar -xzf "$work/source.tar.gz" -C "$work/extracted" --strip-components=1
-      rm -rf -- "$DESTINATION"
-      mkdir -p "${DESTINATION%/*}"
-      mv "$work/extracted" "$DESTINATION"
-      echo "$SOURCE" >"$DESTINATION/.source"
-
-  prepare:grafana-schema:
-    internal: true
-    env:
-      DESTINATION: "{{.INPUTS_DIR}}/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
-    status:
-      - test -f "$DESTINATION"
-    cmd: |-
-      set -eu
-      work="$(mktemp -d)"
-      trap 'rm -rf -- "$work"' EXIT
-      curl --fail --silent --show-error --location --output "$work/schema" "https://raw.githubusercontent.com/grafana/grafana/{{.GRAFANA_VERSION}}/{{.SCHEMA_PATH}}"
-      mkdir -p "${DESTINATION%/*}"
-      mv "$work/schema" "$DESTINATION"
-
-  prepare:vendor:shared:
-    internal: true
-    deps:
-      - task: prepare:archive
-        vars:
-          NAME: kubernetes-mixin
-      - task: prepare:archive
-        vars:
-          NAME: node-exporter
+      GOFLAGS: ""
+      GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}direct{{end}}"
+      GOSUMDB: "off"
     cmds:
       - |-
-        set -eu
-        upstream="{{.INPUTS_DIR}}/upstream"
-        cmp "$upstream/kubernetes-mixin/jsonnetfile.json" "$upstream/node-exporter/docs/node-mixin/jsonnetfile.json" ||
+        node scripts/link-jsonnet-inputs.ts "{{.INPUTS_DIR}}" mixins/upstream.lock.json
+          "shared={{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.lock.json"
+          istio=mixins/istio-dependencies/jsonnetfile.lock.json
+          nginx-vts=mixins/nginx-vts-dependencies/jsonnetfile.lock.json
+          apache-http-coredns=mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json
+      - |-
+        cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json" ||
           { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
-      - task: prepare:vendor
-        vars:
-          NAME: shared
-          LOCKFILES: "{{.INPUTS_DIR}}/upstream/kubernetes-mixin"
-
-  prepare:vendor:istio:
-    internal: true
-    cmds:
-      - task: prepare:vendor
-        vars:
-          NAME: istio
-          LOCKFILES: mixins/istio-dependencies
-
-  prepare:vendor:nginx-vts:
-    internal: true
-    cmds:
-      - task: prepare:vendor
-        vars:
-          NAME: nginx-vts
-          LOCKFILES: mixins/nginx-vts-dependencies
-
-  prepare:vendor:apache-http-coredns:
-    internal: true
-    cmds:
-      - task: prepare:vendor
-        vars:
-          NAME: apache-http-coredns
-          LOCKFILES: mixins/apache-http-coredns-dependencies
-
-  prepare:vendor:
-    internal: true
-    env:
-      DESTINATION: "{{.INPUTS_DIR}}/vendor/{{.NAME}}"
-      LOCKFILES: "{{.LOCKFILES}}"
-    status:
-      - cmp -s "$DESTINATION/jsonnetfile.lock.json" "$LOCKFILES/jsonnetfile.lock.json"
-    cmd: |-
-      set -eu
-      lockfiles="$(cd "$LOCKFILES" && pwd -P)"
-      work="$(mktemp -d)"
-      trap 'rm -rf -- "$work"' EXIT
-      go build -o "$work/jb" github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb
-      mkdir -p "$DESTINATION"
-      cp "$lockfiles/jsonnetfile.json" "$lockfiles/jsonnetfile.lock.json" "$DESTINATION/"
-      cd "$DESTINATION"
-      "$work/jb" install
-      cmp jsonnetfile.lock.json "$lockfiles/jsonnetfile.lock.json" ||
-        { echo "Jsonnet Bundler changed the lockfile in $lockfiles" >&2; exit 1; }
 
   generate:
+    deps:
+      - generate:inputs
     vars:
       WORK_DIR:
         sh: mktemp -d
@@ -170,102 +52,23 @@ tasks:
 
   generate:render:main:
     internal: true
-    deps:
-      - task: generate:vendor:shared
-      - task: generate:vendor:istio
-      - task: generate:vendor:apache-http-coredns
-      - task: generate:archive
-        vars:
-          NAME: grafana-jsonnet-libs
-      - task: generate:archive
-        vars:
-          NAME: coredns-mixin
     env:
+      INPUTS_DIR: "{{.INPUTS_DIR}}"
       WORK_DIR: "{{.WORK_DIR}}"
     cmds:
       - mkdir -p "$WORK_DIR/main"
       - >-
-        GOGC="${GOGC:-200}" go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/upstream/grafana-jsonnet-libs" -J "{{.INPUTS_DIR | shellQuote}}/vendor/istio/vendor" -J "{{.INPUTS_DIR | shellQuote}}/vendor/shared/vendor" -J "{{.INPUTS_DIR | shellQuote}}/vendor/apache-http-coredns/vendor" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
+        GOGC="${GOGC:-200}" go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/istio" -J "$INPUTS_DIR/vendor/shared" -J "$INPUTS_DIR/vendor/apache-http-coredns" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
 
   generate:render:nginx-vts:
     internal: true
-    deps:
-      - task: generate:vendor:nginx-vts
-      - task: generate:archive
-        vars:
-          NAME: dnation-kubernetes-monitoring
     env:
+      INPUTS_DIR: "{{.INPUTS_DIR}}"
       WORK_DIR: "{{.WORK_DIR}}"
     cmds:
       - mkdir -p "$WORK_DIR/nginx-vts"
       - >-
-        go tool jsonnet -J "{{.INPUTS_DIR | shellQuote}}/upstream" -J "{{.INPUTS_DIR | shellQuote}}/vendor/nginx-vts/vendor" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
-
-  generate:vendor:shared:
-    internal: true
-    deps:
-      - task: generate:archive
-        vars:
-          NAME: kubernetes-mixin
-      - task: generate:archive
-        vars:
-          NAME: node-exporter
-    cmds:
-      - |-
-        set -eu
-        upstream="{{.INPUTS_DIR}}/upstream"
-        cmp "$upstream/kubernetes-mixin/jsonnetfile.json" "$upstream/node-exporter/docs/node-mixin/jsonnetfile.json" ||
-          { echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2; exit 1; }
-      - task: generate:vendor
-        vars:
-          NAME: shared
-          LOCKFILES: "{{.INPUTS_DIR}}/upstream/kubernetes-mixin"
-
-  generate:vendor:istio:
-    internal: true
-    cmds:
-      - task: generate:vendor
-        vars:
-          NAME: istio
-          LOCKFILES: mixins/istio-dependencies
-
-  generate:vendor:nginx-vts:
-    internal: true
-    cmds:
-      - task: generate:vendor
-        vars:
-          NAME: nginx-vts
-          LOCKFILES: mixins/nginx-vts-dependencies
-
-  generate:vendor:apache-http-coredns:
-    internal: true
-    cmds:
-      - task: generate:vendor
-        vars:
-          NAME: apache-http-coredns
-          LOCKFILES: mixins/apache-http-coredns-dependencies
-
-  generate:archive:
-    internal: true
-    env:
-      ARCHIVE: "{{.INPUTS_DIR}}/upstream/{{.NAME}}"
-      SOURCE: "{{ index .ARCHIVES .NAME }}"
-    status:
-      - test "$(cat "$ARCHIVE/.source" 2>/dev/null)" = "$SOURCE"
-    cmds:
-      - echo "Prepared archive {{.NAME}} is missing or stale. Run pnpm prepare:inputs." >&2
-      - exit 1
-
-  generate:vendor:
-    internal: true
-    env:
-      LOCKFILE: "{{.LOCKFILES}}/jsonnetfile.lock.json"
-      VENDOR: "{{.INPUTS_DIR}}/vendor/{{.NAME}}"
-    status:
-      - cmp -s "$VENDOR/jsonnetfile.lock.json" "$LOCKFILE"
-    cmds:
-      - echo "Prepared {{.NAME}} Jsonnet vendor is missing or stale. Run pnpm prepare:inputs." >&2
-      - exit 1
+        go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/vendor/nginx-vts" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
 
   check:rules:
     cmds:

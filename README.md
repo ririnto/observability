@@ -12,20 +12,17 @@ Install Java for the Node Exporter textfile model check.
 The Go module supplies the tools used to generate and verify the configuration.
 
 - Jsonnet
-- Jsonnet Bundler
 - promtool
 - amtool
 - Task
 - shfmt
 - golangci-lint
 
-`pnpm prepare:inputs` downloads the pinned upstream archives, Grafana schemas, and Jsonnet dependencies into `node_modules/.cache/observability/`.
-Generation and checks read only those prepared inputs.
-See [prepared inputs](docs/design.md#prepared-inputs).
+`pnpm generate` reads the pinned upstream sources and Jsonnet libraries from the Go module cache and downloads a pinned module only when the cache lacks it.
+See [Jsonnet inputs](docs/design.md#jsonnet-inputs).
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm prepare:inputs
 pnpm generate
 pnpm check
 ```
@@ -40,11 +37,10 @@ CI runs the following configuration checks.
 - Require a Grafana and a Prometheus rule for each alert, including each variant with distinct labels.
 - Check Alertmanager configuration and routing.
 - Validate the dashboards against Grafana's published V2 and Classic CUE schemas.
-  The check uses the prepared schemas and rejects a V2 fixture with a numeric title.
+  The check rejects a V2 fixture with a numeric title.
 
 CI prepares tools and dependencies before running `pnpm check` with a 20-second limit.
-Full bundle generation runs in a separate step.
-CI downloads inputs only when its prepared-inputs cache is missing.
+Full bundle generation runs in a separate step with `GOPROXY=off`, so generation cannot download anything.
 
 ## Load the configuration
 
