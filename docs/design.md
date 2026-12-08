@@ -14,11 +14,20 @@ It emits plain configuration for Prometheus, Grafana, and Alertmanager.
 - The [upstream Node Exporter mixin](https://github.com/prometheus/node_exporter/blob/v1.13.1/docs/node-mixin/alerts/alerts.libsonnet) supplies the textfile error signal.
   This repository scopes it to the `node-exporter` job, checks that Prometheus reached the exporter, and waits five minutes before firing.
 
+## Jsonnet inputs
+
+Generation reads every upstream source and Jsonnet library from the Go module cache.
+[Taskfile.yaml](../Taskfile.yaml) pins each input to a Go module version or commit.
+The `generate:inputs` task runs `go mod download` for each pin and links the module directories under their Jsonnet import paths in `OBSERVABILITY_INPUTS_DIR`.
+The directory defaults to `node_modules/.cache/observability/inputs/`.
+
+Go resolves a commit to a module version and stores it in the module cache.
+The task uses the public Go module proxy first and falls back to the source repository, because the proxy has not cached every pinned commit.
+Generation and checks run with `GOPROXY=off` in CI, so they read only the cache.
+
 ## Kubernetes inputs
 
-Generation downloads [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6).
-Jsonnet Bundler reads the release's lockfile in a temporary directory.
-Generation verifies that the lockfile stays byte-identical.
+Generation reads [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6) from the Go module cache.
 Go-managed Jsonnet renders the dashboards and rules.
 The repository retains the [mixin license](../licenses/kubernetes-mixin-LICENSE), [mixin notices](../licenses/kubernetes-mixin-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
@@ -33,12 +42,9 @@ The Kubernetes mixin has no definitions for those signals.
 
 ## Node Exporter inputs
 
-Generation downloads the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin).
-The Node Exporter release has no Jsonnet lockfile.
-Generation requires its dependency manifest to match the Kubernetes manifest and uses the Kubernetes lockfile for both.
-CI caches the Jsonnet dependencies.
-Jsonnet Bundler verifies package checksums before reusing dependencies.
-Generation compares the resolved lockfile with the upstream copy.
+Generation reads the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin) from the Go module cache.
+The Node Exporter mixin shares the libraries of the Kubernetes mixin.
+Generation requires its dependency manifest to match the Kubernetes manifest.
 The repository retains the [Node Exporter license](../licenses/node-exporter-LICENSE) and [notice](../licenses/node-exporter-NOTICE).
 
 The adapter uses the repository's `node-exporter` job name and evaluates alerts once per minute.
@@ -50,8 +56,7 @@ Promtool tests exercise both severity variants where present, pending and recove
 
 Generation pins the [Grafana Istio mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/istio-2-mixin) by commit.
 The same archive supplies its Common and Logs Jsonnet libraries.
-Jsonnet Bundler uses the [Istio dependency lockfile](../mixins/istio-dependencies/jsonnetfile.lock.json) for the Grafonnet versions required by those libraries and the mixin.
-CI caches that vendor directory separately and generation verifies the resolved lockfile.
+The pinned Grafonnet versions satisfy the Istio libraries and the mixin.
 The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
 The Classic dashboard schema requires a nonzero width.
@@ -66,9 +71,8 @@ Promtool tests cover firing, pending, and recovery for each alert.
 
 ## NGINX VTS inputs
 
-Generation downloads the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet).
-It renders the two dashboards for `nginx_vts_*` metrics using their own [Jsonnet dependency lockfile](../mixins/nginx-vts-dependencies/jsonnetfile.lock.json) and CI vendor cache.
-The separate render keeps each mixin on its locked Jsonnet dependency versions.
+Generation reads the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet) from the Go module cache.
+It renders the two dashboards for `nginx_vts_*` metrics with their own pinned Jsonnet libraries.
 The enhanced dashboard renders the upstream metrics panels with Loki disabled.
 The repository retains the [dNation license](../licenses/dnation-kubernetes-monitoring-LICENSE), [dNation notice](../licenses/dnation-kubernetes-monitoring-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), [Docsonnet license](../licenses/docsonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
 
@@ -83,10 +87,10 @@ Grafana can retain that alert until it evicts the missing series, as described b
 ## Apache HTTP Server inputs
 
 Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
-The Apache HTTP and CoreDNS mixins share the [legacy Grafonnet dependency lockfile](../mixins/legacy-grafonnet-dependencies/jsonnetfile.lock.json).
-CI caches the shared vendor directory.
-Generation verifies the resolved lockfile.
-The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [legacy Grafonnet license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
+The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
+The current `grafana/grafonnet` library does not provide that import path.
+Both dashboards use that library at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
+The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
 
 The dashboard adapter omits obsolete fields and uses Classic data source references for the query variables.
 It orders rows by their upstream vertical positions and uses each row's tallest panel to place the next row.
@@ -102,6 +106,7 @@ The mixin has no recording rules.
 ## CoreDNS inputs
 
 Generation pins the [CoreDNS mixin](https://github.com/povilasv/coredns-mixin/tree/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1) by commit and retains its [license](../licenses/coredns-mixin-LICENSE).
+The dashboard uses the [shared Grafonnet dependency](#apache-http-server-inputs).
 The adapter sets the `coredns` job and uses `instance` in the dashboard.
 It preserves the upstream layout in Classic stat and time-series panels and derives cache misses from requests and hits.
 The forwarding panels and alerts select the `forward` proxy metrics from [CoreDNS 1.15.0](targets.md#coredns-metrics).
@@ -134,7 +139,8 @@ See [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/
 - [Prometheus rule tests](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [promtool commands](https://github.com/prometheus/prometheus/blob/main/docs/command-line/promtool.md) define the native rule checks.
 - [Alertmanager configuration](https://github.com/prometheus/alertmanager/blob/main/docs/configuration.md) defines receiver and grouping behavior.
 - Grafana's [V2 dashboard specification](https://github.com/grafana/grafana/blob/main/apps/dashboard/kinds/v2/dashboard_spec.cue) defines the resource's panel, query, and layout shape.
-  The checker uses Grafana `v13.3.1` for the V2 and [Classic](https://github.com/grafana/grafana/blob/v13.3.1/kinds/dashboard/dashboard_kind.cue) specifications.
+  The checker validates against the Grafana `v13.3.1` V2 and Classic specifications embedded from `cmd/dashboardcheck/schema/`.
+  The repository retains the [Grafana license](../licenses/grafana-LICENSE) for those files.
   The Classic check requires a populated UID, title, and panel list.
 - Grafana's [alert provisioning implementation](https://github.com/grafana/grafana/blob/main/pkg/services/provisioning/alerting/rules_types.go) defines rule group, query, and no-data fields.
 - Grafana Core provides guidance for three parts of the configuration.

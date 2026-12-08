@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-go run ./cmd/dashboardcheck rendered/static-targets.json
-go run ./cmd/dashboardcheck -classic rendered/{kubernetes,node-exporter,istio,nginx-vts,apache-http,coredns}-dashboards/*.json
-if result="$(go run ./cmd/dashboardcheck tests/fixtures/invalid-dashboard.json 2>&1)"; then
+directory="$(mktemp -d)"
+trap 'rm -rf -- "$directory"' EXIT
+go build -o "$directory/dashboardcheck" ./cmd/dashboardcheck
+"$directory/dashboardcheck" rendered/static-targets.json
+"$directory/dashboardcheck" -classic rendered/{kubernetes,node-exporter,istio,nginx-vts,apache-http,coredns}-dashboards/*.json
+if result="$("$directory/dashboardcheck" tests/fixtures/invalid-dashboard.json 2>&1)"; then
 	printf '%s\n' 'Invalid Grafana fixture passed.' >&2
 	exit 1
 fi

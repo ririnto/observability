@@ -26,37 +26,31 @@ jobs:
             go.mod
             go.sum
             cmd/**/*.go
-            .github/workflows/check.yml
-            Taskfile.yaml
-            package.json
-            scripts/generate.sh
-            scripts/install-ci-tools.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/observability-jsonnet-vendor
-          key: jsonnet-${{ runner.os }}-${{ hashFiles('scripts/generate.sh', 'go.mod', 'go.sum') }}
-      - uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/observability-istio-jsonnet-vendor
-          key: istio-jsonnet-${{ runner.os }}-${{ hashFiles('mixins/istio-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
-      - uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor
-          key: nginx-vts-jsonnet-${{ runner.os }}-${{ hashFiles('mixins/nginx-vts-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
-      - uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
-          key: legacy-grafonnet-${{ runner.os }}-${{ hashFiles('mixins/legacy-grafonnet-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
       - run: pnpm install --frozen-lockfile
-      - name: Install Prometheus tools
-        run: bash scripts/install-ci-tools.sh "$RUNNER_TEMP/observability-tools"
-      - run: pnpm check
+      - name: Prepare Go tools
+        run: |-
+          directory="$RUNNER_TEMP/observability-tools"
+          mkdir -p "$directory"
+          GOBIN="$directory" go install tool
+          go build ./cmd/...
+          CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
+          go test -c -o "$directory/workflowcheck.test" ./cmd/workflowcheck
+          go tool task generate:inputs
+      - name: Restore golangci-lint cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/observability-golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+      - name: Check within the test budget
+        run: timeout 20s pnpm check
         env:
+          GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
+          GOPROXY: off
           OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
       - name: Generate monitoring files
         run: |-
@@ -64,7 +58,4 @@ jobs:
           trap 'rm -rf -- "$directory"' EXIT
           pnpm generate OUTPUT_DIR="$directory"
         env:
-          JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-jsonnet-vendor
-          ISTIO_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-istio-jsonnet-vendor
-          NGINX_VTS_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-nginx-vts-jsonnet-vendor
-          LEGACY_GRAFONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
+          GOPROXY: off
