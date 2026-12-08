@@ -1,6 +1,6 @@
 module github.com/ririnto/observability
 
-go 1.27.3
+go 1.26.11
 
 tool (
 	github.com/go-task/task/v3/cmd/task
