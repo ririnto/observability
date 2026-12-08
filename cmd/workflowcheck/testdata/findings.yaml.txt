@@ -25,7 +25,9 @@ jobs:
       - {uses: actions/checkout@v6, with: {fetch-depth: +1}} # want: actions/checkout@v6 fetch-depth omit-input
       - {uses: actions/cache@v5, with: {path: build-cache, key: test-cache, lookup-only: 'false'}} # want: actions/cache@v5 lookup-only omit-input
       - {uses: actions/setup-node@v6, with: {package-manager-cache: true}} # want: actions/setup-node@v6 package-manager-cache omit-input
-  unused: {steps: [{uses: actions/checkout@v6, with: {fetch-depth: &unused 1}}]} # want: actions/checkout@v6 fetch-depth omit-input | &unused
+  unused:
+    steps:
+      - {uses: actions/checkout@v6, with: {fetch-depth: &unused 1}} # want: actions/checkout@v6 fetch-depth omit-input | &unused
   keys-and-ref:
     steps:
       - {uses: *setup-go, with: {cache: true}} # want: actions/setup-go@v6 cache hand-edit | &setup-go
