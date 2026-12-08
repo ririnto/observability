@@ -1,13 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 
-const {
-  positionals: [generatedOutput]
-} = parseArgs({ allowPositionals: true });
+import { parseDocument } from "yaml";
 
 const configuredJar = process.env.TLA2TOOLS;
 const jar =
@@ -23,14 +20,10 @@ const samplesPerHistory = holdMinutes + 2;
 const evaluationInterval = "1m";
 const alert = "NodeTextFileCollectorScrapeError";
 const firing = `count by (job, instance) (ALERTS{alertname="${alert}",alertstate="firing"})`;
-const expected = [
-  { labels: '{instance="fixture",job="node-exporter"}', value: 1 }
-];
 
 try {
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
-  const output = generatedOutput ?? path.join(scratch, "rendered");
   execFileSync(
     "java",
     [
@@ -50,71 +43,65 @@ try {
     { cwd: scratchModel, stdio: "inherit" }
   );
 
-  if (generatedOutput === undefined) {
-    mkdirSync(output);
-    execFileSync("go", ["tool", "task", "generate", `OUTPUT_DIR=${output}`], {
-      cwd: root,
-      stdio: "inherit"
-    });
-  }
-
-  const renderedInterval = execFileSync(
+  const rules = execFileSync(
     "go",
     [
       "tool",
       "jsonnet",
       "-S",
       "-J",
-      output,
+      "mixins",
       "-e",
-      `local groups = std.parseYaml(importstr "prometheus-rules.yaml").groups;
-      [group.interval for group in groups for rule in group.rules if std.get(rule, "alert") == "${alert}"][0]`
+      '(import "static-targets.libsonnet")["prometheus-rules.yaml"]'
     ],
     { cwd: root, encoding: "utf-8" }
-  ).trim();
+  );
+  const renderedInterval: unknown = parseDocument(rules).getIn([
+    "groups",
+    0,
+    "interval"
+  ]);
   if (renderedInterval !== evaluationInterval) {
     throw new Error(
-      `Expected ${evaluationInterval} rule interval, got ${renderedInterval}.`
+      `Expected ${evaluationInterval} rule interval, got ${String(renderedInterval)}.`
     );
   }
+  const ruleFile = path.join(scratch, "prometheus-rules.yaml");
+  writeFileSync(ruleFile, rules);
 
-  const tests = [];
   const always = `1x${samplesPerHistory - 1}`;
+  const inputSeries = [
+    {
+      series: 'up{job="node-exporter",instance="other"}',
+      values: always
+    }
+  ];
+  const assertions = Array.from({ length: samplesPerHistory }, (_, minute) => ({
+    eval_time: `${minute}m`,
+    exp_samples: new Array<{ labels: string; value: number }>(),
+    expr: firing
+  }));
   const requiredStreak = "1".repeat(holdMinutes + 1);
   for (let pattern = 0; pattern < 2 ** samplesPerHistory; pattern += 1) {
     const history = pattern.toString(2).padStart(samplesPerHistory, "0");
     const series = Array.from({ length: samplesPerHistory }, (_, minute) =>
       history.charAt(minute)
     ).join(" ");
-    const assertions = Array.from(
-      { length: samplesPerHistory },
-      (_, minute) => ({
-        eval_time: `${minute}m`,
-        exp_samples: history.slice(0, minute + 1).endsWith(requiredStreak)
-          ? expected
-          : [],
-        expr: firing
-      })
-    );
-
     for (const [cause, up, collector] of [
       ["reachability", series, always],
-      ["collector error", always, series]
+      ["collector-error", always, series]
     ]) {
-      tests.push({
-        input_series: [
-          { series: 'up{job="node-exporter",instance="fixture"}', values: up },
-          {
-            series:
-              'node_textfile_scrape_error{job="node-exporter",instance="fixture"}',
-            values: collector
-          },
-          { series: 'up{job="node-exporter",instance="other"}', values: always }
-        ],
-        interval: evaluationInterval,
-        name: `${cause} ${history}`,
-        promql_expr_test: assertions
-      });
+      const instance = `${cause}-${history}`;
+      const labels = `{instance="${instance}",job="node-exporter"}`;
+      inputSeries.push(
+        { series: `up${labels}`, values: up },
+        { series: `node_textfile_scrape_error${labels}`, values: collector }
+      );
+      for (const [minute, assertion] of assertions.entries()) {
+        if (history.slice(0, minute + 1).endsWith(requiredStreak)) {
+          assertion.exp_samples.push({ labels, value: 1 });
+        }
+      }
     }
   }
 
@@ -123,14 +110,18 @@ try {
     fixture,
     JSON.stringify({
       evaluation_interval: evaluationInterval,
-      rule_files: [path.join(output, "prometheus-rules.yaml")],
-      tests
+      rule_files: [ruleFile],
+      tests: [{ input_series: inputSeries, promql_expr_test: assertions }]
     })
   );
-  execFileSync("go", ["tool", "promtool", "test", "rules", fixture], {
-    cwd: root,
-    stdio: "inherit"
-  });
+  execFileSync(
+    "bash",
+    ["scripts/check-tool.sh", "promtool", "test", "rules", fixture],
+    {
+      cwd: root,
+      stdio: "inherit"
+    }
+  );
 } finally {
   rmSync(scratch, { force: true, recursive: true });
 }

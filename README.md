@@ -26,14 +26,18 @@ pnpm check
 ```
 
 After editing `mixins/`, regenerate and commit the output in `rendered/`.
+The pre-commit hook checks staged whitespace.
+The pre-push hook runs `pnpm check`.
 CI runs the following configuration checks.
 
 - Check and test Prometheus rules.
-- Check the Node Exporter textfile model and replay its alert against the generated rules.
+- Check the Node Exporter textfile model and replay its alert against freshly rendered static-target rules.
 - Require a Grafana and a Prometheus rule for each alert, including each variant with distinct labels.
 - Check Alertmanager configuration and routing.
 - Validate the dashboards against Grafana's published V2 and Classic CUE schemas.
   The check downloads the schemas over HTTPS and rejects a V2 fixture with a numeric title.
+
+CI generates the full mixin bundle in a separate step.
 
 ## Load the configuration
 

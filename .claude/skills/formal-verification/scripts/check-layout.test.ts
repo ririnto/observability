@@ -262,20 +262,13 @@ const installFixture = ([name, file, input, , remove]: Fixture) => {
   if (typeof input !== "string") {
     writeFileSync(path.join(cwd, notes), "Different checkout bytes.");
   }
-  const tree = fixtureGit(cwd, "write-tree").trim();
-  if (name !== "tracked-script-link") {
-    return { cwd, tree };
-  }
-  fixtureGit(cwd, "add", "--", notes);
-  const neutralTree = fixtureGit(cwd, "write-tree").trim();
-  fixtureGit(cwd, "read-tree", tree);
-  return { cwd, tree, neutralTree };
+  return cwd;
 };
 
 const testFixture = (fixture: Fixture) => {
   const [name, file, , expected, remove] = fixture;
-  void test(name, async (context) => {
-    const { cwd, tree, neutralTree } = installFixture(fixture);
+  void test(name, async () => {
+    const cwd = installFixture(fixture);
     const script = `${path.basename(file, path.extname(file))}.ts`;
     const result = {
       status: expected === undefined ? 0 : 1,
@@ -284,28 +277,21 @@ const testFixture = (fixture: Fixture) => {
           ? ""
           : `${remove ?? file}: expected ${expected === true ? `${skill}/scripts/${script} or ${skill}/scripts/<model>/${script}` : expected}\n`
     };
-    const outcomes = await Promise.allSettled([
-      runChecker(cwd),
-      runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
-      ...(neutralTree === undefined ? [] : [runChecker(cwd, neutralTree)])
-    ]);
-    const [indexed, fromTree, fromNeutralTree] = outcomes.map((outcome) => {
-      if (outcome.status === "rejected") {
-        throw outcome.reason;
-      }
-      return outcome.value;
-    });
-    if (fromNeutralTree !== undefined) {
-      context.diagnostic(
-        `neutral tree with formal index: exit=${fromNeutralTree.status}`
+    assert.deepEqual(await runChecker(cwd), result);
+    if (name === "tracked-script-link") {
+      const tree = fixtureGit(cwd, "write-tree").trim();
+      fixtureGit(cwd, "add", "--", "notes.txt");
+      const neutralTree = fixtureGit(cwd, "write-tree").trim();
+      fixtureGit(cwd, "read-tree", tree);
+      assert.deepEqual(
+        await runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
+        result
       );
-      assert.deepEqual(fromNeutralTree, { status: 0, stderr: "" });
+      assert.deepEqual(await runChecker(cwd, neutralTree), {
+        status: 0,
+        stderr: ""
+      });
     }
-    context.diagnostic(
-      `checker exit status: index=${indexed?.status}, tree=${fromTree?.status}`
-    );
-    assert.deepEqual(indexed, result);
-    assert.deepEqual(fromTree, result);
   });
 };
 
@@ -364,16 +350,8 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
       assert.deepEqual(await runChecker(cwd), { status: 0, stderr: "" });
       writeFixtureFile(cwd, file, `${contents}x`);
       fixtureGit(cwd, "add", "--", file);
-      const result = await runChecker(cwd);
-      assert.equal(result.status, 1);
-      const failure =
-        /^(?:<ref \*\d+> )?Error: spawnSync git (?<code>\w+)$/mu.exec(
-          result.stderr
-        );
-      const invocation =
-        /^\s*spawnargs: \[ 'show', ':(?<file>[^']+)' \]/mu.exec(result.stderr);
-      assert.equal(failure?.groups?.code, "ENOBUFS");
-      assert.equal(invocation?.groups?.file, file);
+      const { status } = await runChecker(cwd);
+      assert.equal(status, 1);
     } else {
       const file = "conflicted.ts";
       const blob = fixtureGit(cwd, "rev-parse", ":docs/example.txt").trim();

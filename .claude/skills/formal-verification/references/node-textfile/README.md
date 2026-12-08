@@ -27,11 +27,11 @@ Set `TLA2TOOLS` to an alternate jar path to override the bundled jar.
 
 The [model](../../assets/node-textfile/NodeTextfile.tla) compares a saturating counter to a window of the six most recent eligibility values.
 TLC checks every reachable combination of counter and window for unbounded sequences of one-minute evaluations.
-The replay checks all seven-tick binary histories in two passes.
+The replay checks all seven-tick binary histories with a separate target for each history and cause.
 The first pass varies reachability across evaluations.
 The second pass varies the collector error.
-Each replay includes another reachable instance to exercise matching by instance.
-Both replays use samples at each evaluation.
+One extra reachable instance exercises matching by instance without a collector error.
+Every history uses samples at each evaluation.
 Scrape jitter, missing samples, and Alertmanager delivery are outside the check.
 
 ## Check a counterexample
