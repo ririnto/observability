@@ -83,10 +83,11 @@ Grafana can retain that alert until it evicts the missing series, as described b
 ## Apache HTTP Server inputs
 
 Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
-The Apache HTTP and CoreDNS mixins share the [legacy Grafonnet dependency lockfile](../mixins/legacy-grafonnet-dependencies/jsonnetfile.lock.json).
-CI caches the shared vendor directory.
+The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
+The current `grafana/grafonnet` library does not provide that import path.
+The dashboards share the [Apache HTTP and CoreDNS dependency lockfile](../mixins/apache-http-coredns-dependencies/jsonnetfile.lock.json) and a CI vendor cache.
 Generation verifies the resolved lockfile.
-The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [legacy Grafonnet license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
+The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
 
 The dashboard adapter omits obsolete fields and uses Classic data source references for the query variables.
 It orders rows by their upstream vertical positions and uses each row's tallest panel to place the next row.
@@ -102,6 +103,7 @@ The mixin has no recording rules.
 ## CoreDNS inputs
 
 Generation pins the [CoreDNS mixin](https://github.com/povilasv/coredns-mixin/tree/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1) by commit and retains its [license](../licenses/coredns-mixin-LICENSE).
+The dashboard uses the [shared Grafonnet dependency](#apache-http-server-inputs).
 The adapter sets the `coredns` job and uses `instance` in the dashboard.
 It preserves the upstream layout in Classic stat and time-series panels and derives cache misses from requests and hits.
 The forwarding panels and alerts select the `forward` proxy metrics from [CoreDNS 1.15.0](targets.md#coredns-metrics).
