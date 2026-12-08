@@ -5,12 +5,9 @@ directory="$(mktemp -d)"
 trap 'rm -rf -- "$directory"' EXIT
 
 CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
-if [[ ${1:-} == --check-rendered ]]; then
-	"$directory/formatyaml" -check rendered/*.yaml
-fi
+"$directory/formatyaml" -check rendered/*.yaml
 cd "$directory"
-mkdir rendered tests
-cat >rendered/passing.yaml <<'YAML'
+cat >passing.yaml <<'YAML'
 rules:
   - expr: |-
       (0 < requests_total) and (errors_total <= requests_total)
@@ -25,28 +22,25 @@ rules:
   - type: math
     expression: (-0.5 <= ${latency result}) && ($A != 0)
 YAML
-sed 's/description: |-/description: |/' rendered/passing.yaml >rendered/block.yaml
-sed 's/0 < requests_total/requests_total > 0/' rendered/passing.yaml >rendered/comparison.yaml
-printf 'summary: &summary Requests detected\n' >rendered/anchor.yaml
-sed 's/(-0.5 <= ${latency result})/(${latency result} >= -0.5)/' rendered/passing.yaml >rendered/math.yaml
-cp -R rendered tests/prometheus
+sed 's/description: |-/description: |/' passing.yaml >block.yaml
+sed 's/0 < requests_total/requests_total > 0/' passing.yaml >comparison.yaml
+printf 'summary: &summary Requests detected\n' >anchor.yaml
+sed "s/(-0.5 <= \${latency result})/(\${latency result} >= -0.5)/" passing.yaml >math.yaml
 
-for target in rendered tests/prometheus; do
-	./formatyaml -check "$target/passing.yaml"
-	for fixture in block comparison anchor math; do
-		case "$fixture" in
-		block) expected='use |- for a multiline scalar' ;;
-		comparison | math) expected='put numeric literals on the left of ordering comparisons' ;;
-		anchor) expected='use an anchor on a mapping with a merge key' ;;
-		esac
-		if diagnostic="$(./formatyaml -check "$target/$fixture.yaml" 2>&1)"; then
-			printf 'Accepted invalid rule YAML: %s\n' "$fixture" >&2
-			exit 1
-		elif [[ $diagnostic != *"$expected"* ]]; then
-			printf '%s\n' "$diagnostic" >&2
-			exit 1
-		fi
-	done
+./formatyaml -check passing.yaml
+for fixture in block comparison anchor math; do
+	case "$fixture" in
+	block) expected='use |- for a multiline scalar' ;;
+	comparison | math) expected='put numeric literals on the left of ordering comparisons' ;;
+	anchor) expected='use an anchor on a mapping with a merge key' ;;
+	esac
+	if diagnostic="$(./formatyaml -check "$fixture.yaml" 2>&1)"; then
+		printf 'Accepted invalid rule YAML: %s\n' "$fixture" >&2
+		exit 1
+	elif [[ $diagnostic != *"$expected"* ]]; then
+		printf '%s\n' "$diagnostic" >&2
+		exit 1
+	fi
 done
 
 cat >generate.yaml <<'YAML'

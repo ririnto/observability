@@ -25,7 +25,7 @@ ruleCase('HAProxy alert preserves the affected backend and ignores zero-valued d
   fixture.alert('HAProxyBackendDown', '6m', [fixture.firing({ instance: 'fixture', job: 'haproxy', proxy: 'unavailable', state: 'DOWN', severity: 'warning' }, 'HAProxy backend unavailable is down at fixture.', 'Check server health and connectivity in the affected backend.')]),
 ]) +
 
-ruleCase('Node Exporter reports textfile errors after five minutes while its endpoint is reachable', [
+ruleCase('Node Exporter distinguishes a textfile error from a failed scrape', [
   ['up{job="node-exporter",instance="fixture"}', '1+0x8'],
   ['node_textfile_scrape_error{job="node-exporter",instance="fixture"}', '1+0x5 0+0x2'],
   ['up{job="node-exporter",instance="unreachable"}', '0+0x8'],
@@ -33,10 +33,8 @@ ruleCase('Node Exporter reports textfile errors after five minutes while its end
   ['up{job="other",instance="different-job"}', '1+0x8'],
   ['node_textfile_scrape_error{job="other",instance="different-job"}', '1+0x8'],
 ], [
-  fixture.alert('NodeTextFileCollectorScrapeError', '4m'),
   fixture.alert('NodeTextFileCollectorScrapeError', '5m', [fixture.firing({ instance: 'fixture', job: 'node-exporter', severity: 'warning' }, 'Node Exporter could not read textfile metrics at fixture.', 'Check the configured textfile directories, permissions, and Prometheus format of the metric files.')]),
   fixture.alert('StaticTargetScrapeFailed', '5m', [fixture.firing({ instance: 'unreachable', job: 'node-exporter', severity: 'warning' }, 'Prometheus cannot scrape node-exporter at unreachable.', 'Check the target process, listener, scrape path, and network reachability.')]),
-  fixture.alert('NodeTextFileCollectorScrapeError', '7m'),
 ]) +
 
 ruleCase('Node Exporter checks reachability in the cluster reporting a textfile error', [

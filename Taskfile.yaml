@@ -8,7 +8,7 @@ tasks:
       - bash scripts/generate.sh
   check:rules:
     cmds:
-      - go tool promtool check rules --lint-fatal rendered/*-rules.yaml
+      - bash scripts/check-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
       - |
         set -e
         directory="$(mktemp -d)"
@@ -16,14 +16,14 @@ tasks:
         mkdir -p "$directory/tests/prometheus"
         ln -s "$PWD/rendered" "$directory/rendered"
         go tool jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
-        go tool promtool test rules "$directory/tests/prometheus/"*.json
+        bash scripts/check-tool.sh promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
     cmds:
       - go run ./cmd/alertparity rendered
   check:alertmanager:
     cmds:
-      - go tool amtool check-config rendered/alertmanager.yaml
-      - go tool amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
+      - bash scripts/check-tool.sh amtool check-config rendered/alertmanager.yaml
+      - bash scripts/check-tool.sh amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
   check:dashboard:
     cmds:
       - bash tests/check-dashboard.sh
@@ -39,6 +39,3 @@ tasks:
   check:jsonnet:
     cmds:
       - go tool jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
-  check:workflow-input-defaults:
-    cmds:
-      - pnpm check:workflow-input-defaults

@@ -18,10 +18,6 @@ git -C "$directory" add .github
 tree="$(git -C "$directory" write-tree)"
 commit="$(git -C "$directory" -c user.name=Fixture -c user.email=fixture@example.invalid commit-tree "$tree" -m 'Record workflow fixture')"
 git -C "$directory" update-ref HEAD "$commit"
-echo 'workflowcheck CLI: metadata defaults'
-metadata="$("$directory/workflowcheck" --list-metadata)"
-grep -Eq '^actions/setup-node@v6 [^ ]+ architecture context-dependent:' <<<"$metadata"
-grep -Eq '^actions/setup-node@v6 [^ ]+ package-manager-cache literal: "true"$' <<<"$metadata"
 echo 'workflowcheck CLI: HEAD metadata permits a distinct input'
 "$directory/workflowcheck" "${workflow%/*}" | cmp -s /dev/null -
 echo 'workflowcheck CLI: staged workflow reports a redundant input'

@@ -39,7 +39,16 @@ jobs:
           path: ${{ runner.temp }}/observability-legacy-grafonnet-vendor
           key: legacy-grafonnet-${{ runner.os }}-${{ hashFiles('mixins/legacy-grafonnet-dependencies/jsonnetfile*.json', 'go.mod', 'go.sum') }}
       - run: pnpm install --frozen-lockfile
+      - name: Install Prometheus tools
+        run: bash scripts/install-ci-tools.sh "$RUNNER_TEMP/observability-tools"
       - run: pnpm check
+        env:
+          OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
+      - name: Generate monitoring files
+        run: |
+          directory="$(mktemp -d)"
+          trap 'rm -rf -- "$directory"' EXIT
+          pnpm generate OUTPUT_DIR="$directory"
         env:
           JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-jsonnet-vendor
           ISTIO_JSONNET_VENDOR_CACHE: ${{ runner.temp }}/observability-istio-jsonnet-vendor
