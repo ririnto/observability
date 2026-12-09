@@ -2,20 +2,9 @@
   "name": "@observability/formal-verification",
   "private": true,
   "type": "module",
-  "scripts": {
-    "check": "run-p check:*",
-    "check:formal-layout": "node scripts/check-layout.ts",
-    "check:formal-layout-regressions": "node scripts/check-layout.test.ts",
-    "check:node-textfile": "node scripts/node-textfile/check.ts",
-    "check:statecharts": "node scripts/node-textfile/render-statechart.ts --check",
-    "check:typescript": "tsc",
-    "render:statechart": "run-p render:statechart:*",
-    "render:statechart:node-textfile": "node scripts/node-textfile/render-statechart.ts"
-  },
   "devDependencies": {
     "@tsconfig/node-lts": "catalog:",
     "@types/node": "catalog:",
-    "npm-run-all2": "catalog:",
     "pele": "catalog:",
     "tla-chaos-loop": "catalog:",
     "typescript": "catalog:",

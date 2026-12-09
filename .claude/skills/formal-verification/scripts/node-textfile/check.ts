@@ -6,6 +6,11 @@ import { fileURLToPath } from "node:url";
 
 import { parseDocument } from "yaml";
 
+const toolDirectory = process.argv.at(2);
+if (toolDirectory === undefined) {
+  throw new Error("Run go tool task check:node-textfile.");
+}
+
 const configuredJar = process.env.TLA2TOOLS;
 const jar =
   configuredJar === undefined || configuredJar === ""
@@ -50,10 +55,8 @@ try {
   );
 
   const rules = execFileSync(
-    "bash",
+    path.join(toolDirectory, "jsonnet"),
     [
-      "scripts/go-tool.sh",
-      "jsonnet",
       "-S",
       "-J",
       "mixins",
@@ -121,8 +124,8 @@ try {
     })
   );
   execFileSync(
-    "bash",
-    ["scripts/go-tool.sh", "promtool", "test", "rules", fixture],
+    path.join(toolDirectory, "promtool"),
+    ["test", "rules", fixture],
     {
       cwd: root,
       stdio: "inherit"

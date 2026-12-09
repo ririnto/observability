@@ -8,8 +8,8 @@ Install pnpm, Go, and a JDK.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm generate
-pnpm check
+go tool task generate
+go tool task check
 ```
 
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.

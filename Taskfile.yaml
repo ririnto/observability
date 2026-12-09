@@ -1,6 +1,9 @@
 version: 3
 
 vars:
+  GO_TOOL: "{{if .OBSERVABILITY_TOOL_DIR}}{{.OBSERVABILITY_TOOL_DIR | shellQuote}}/{{else}}go tool {{end}}"
+  GO_RUN: "{{if .OBSERVABILITY_TOOL_DIR}}{{.OBSERVABILITY_TOOL_DIR | shellQuote}}/{{else}}go run ./cmd/{{end}}"
+  FORMAL_DIR: .claude/skills/formal-verification
   INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/inputs{{end}}"
   APACHE_HTTP_COREDNS_DEPENDENCIES:
     map:
@@ -32,6 +35,44 @@ vars:
       node-exporter: github.com/prometheus/node_exporter@v1.13.1
 
 tasks:
+  check:
+    desc: Runs the full verification suite in parallel.
+    deps:
+      - check:alert-parity
+      - check:alertmanager
+      - check:dashboard
+      - check:formal-verification
+      - check:go
+      - check:jsonnet
+      - check:markdown
+      - check:rendered
+      - check:rule-style
+      - check:rules
+      - check:shfmt
+      - check:test
+      - check:typescript
+      - check:ultracite
+      - check:workflow-input-defaults
+
+  fix:
+    desc: Applies available formatting and lint fixes.
+    cmds:
+      - task: fix:jsonnet
+      - task: fix:markdown
+      - task: fix:shfmt
+      - task: fix:ultracite
+
+  prepare:ci:
+    desc: Builds the executables and links the Jsonnet inputs for CI.
+    requires:
+      vars: [OBSERVABILITY_TOOL_DIR]
+    cmds:
+      - mkdir -p "$OBSERVABILITY_TOOL_DIR"
+      - GOBIN="$OBSERVABILITY_TOOL_DIR" go install tool
+      - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml
+      - go test -c -o "$OBSERVABILITY_TOOL_DIR/workflowcheck.test" ./cmd/workflowcheck
+      - task: generate:inputs
+
   generate:inputs:
     desc: Links the pinned upstream sources and Jsonnet libraries from the Go module cache.
     cmds:
@@ -142,8 +183,8 @@ tasks:
         for bundle in "$WORK_DIR"/*; do
           cp -R "$bundle/." "$OUTPUT_DIR/"
         done
-      - CGO_ENABLED=0 bash scripts/go-tool.sh formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
-      - pnpm fix:ultracite --no-error-on-unmatched-pattern "$OUTPUT_DIR"
+      - CGO_ENABLED=0 {{.GO_RUN}}formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+      - pnpm exec ultracite fix --no-error-on-unmatched-pattern "$OUTPUT_DIR"
 
   generate:bundle:
     internal: true
@@ -155,52 +196,176 @@ tasks:
     cmds:
       - mkdir -p "$BUNDLE_DIR"
       - >-
-        GOGC="${GOGC:-200}" bash scripts/go-tool.sh jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/$VENDOR" -S -c -m "$BUNDLE_DIR" "$SOURCE"
+        GOGC="${GOGC:-200}" {{.GO_TOOL}}jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/$VENDOR" -S -c -m "$BUNDLE_DIR" "$SOURCE"
 
   check:rules:
     desc: Validates the Prometheus rule files and runs the promtool unit tests under tests/prometheus/.
     cmds:
-      - bash scripts/go-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
+      - "{{.GO_TOOL}}promtool check rules --lint-fatal rendered/*-rules.yaml"
       - |-
         set -e
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT
         mkdir -p "$directory/tests/prometheus"
         ln -s "$PWD/rendered" "$directory/rendered"
-        bash scripts/go-tool.sh jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
-        bash scripts/go-tool.sh promtool test rules "$directory/tests/prometheus/"*.json
+        {{.GO_TOOL}}jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
+        {{.GO_TOOL}}promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
     desc: Requires a Prometheus and a Grafana rule for every alert and label variant.
     cmds:
-      - bash scripts/go-tool.sh alertparity rendered
+      - "{{.GO_RUN}}alertparity rendered"
   check:alertmanager:
     desc: Validates the Alertmanager configuration and its routing test.
     cmds:
-      - bash scripts/go-tool.sh amtool check-config rendered/alertmanager.yaml
-      - bash scripts/go-tool.sh amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
+      - "{{.GO_TOOL}}amtool check-config rendered/alertmanager.yaml"
+      - "{{.GO_TOOL}}amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns"
   check:dashboard:
     desc: Validates the dashboards against the embedded Grafana schemas and rejects the invalid fixture.
     cmds:
-      - bash tests/check-dashboard.sh
+      - "{{.GO_RUN}}dashboardcheck rendered/*.json"
+      - "{{.GO_RUN}}dashboardcheck -classic rendered/*-dashboards/*.json"
+      - |-
+        if result="$({{.GO_RUN}}dashboardcheck tests/fixtures/invalid-dashboard.json 2>&1)"; then
+          printf '%s\n' 'Invalid Grafana fixture passed.' >&2
+          exit 1
+        fi
+        case "$result" in
+          *'title: conflicting values'*) printf '%s\n' 'Grafana schema rejected the numeric title in the negative fixture.' ;;
+          *) printf '%s\n' "$result" >&2; exit 1 ;;
+        esac
+
+  check:rule-style:
+    desc: Checks YAML rule style and the formatter regression fixtures.
+    cmds:
+      - |-
+        directory="${OBSERVABILITY_TOOL_DIR:-}"
+        if [ -z "$directory" ]; then
+          directory="$(mktemp -d)"
+          trap 'rm -rf -- "$directory"' EXIT
+          CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
+        fi
+        bash tests/check-rule-style.sh "$directory/formatyaml"
+
+  check:workflow-input-defaults:
+    desc: Checks workflow inputs and runs the workflow checker tests.
+    cmds:
+      - |-
+        directory="${OBSERVABILITY_TOOL_DIR:-}"
+        if [ -n "$directory" ]; then
+          (cd cmd/workflowcheck && "$directory/workflowcheck.test" -test.v)
+        else
+          go test -count=1 -v ./cmd/workflowcheck
+          directory="$(mktemp -d)"
+          trap 'rm -rf -- "$directory"' EXIT
+          go build -o "$directory/workflowcheck" ./cmd/workflowcheck
+        fi
+        bash tests/check-workflow-input-defaults.sh "$directory/workflowcheck"
+
+  check:formal-verification:
+    desc: Checks the formal verification skill, model replay, and statechart.
+    deps:
+      - check:formal-layout
+      - check:formal-layout-regressions
+      - check:formal-typescript
+      - check:node-textfile
+      - check:statecharts
+
+  check:formal-layout:
+    internal: true
+    dir: "{{.FORMAL_DIR}}"
+    cmds:
+      - node scripts/check-layout.ts
+
+  check:formal-layout-regressions:
+    internal: true
+    dir: "{{.FORMAL_DIR}}"
+    cmds:
+      - node scripts/check-layout.test.ts
+
+  check:formal-typescript:
+    internal: true
+    dir: "{{.FORMAL_DIR}}"
+    cmds:
+      - pnpm exec tsc
+
+  check:node-textfile:
+    desc: Model-checks the Node Exporter textfile alert and replays it against Prometheus.
+    cmds:
+      - |-
+        directory="${OBSERVABILITY_TOOL_DIR:-}"
+        if [ -z "$directory" ]; then
+          directory="$(mktemp -d)"
+          trap 'rm -rf -- "$directory"' EXIT
+          go build -o "$directory/" github.com/google/go-jsonnet/cmd/jsonnet github.com/prometheus/prometheus/cmd/promtool
+        fi
+        node "{{.FORMAL_DIR}}/scripts/node-textfile/check.ts" "$directory"
+
+  check:statecharts:
+    desc: Checks that the rendered formal verification statechart is current.
+    dir: "{{.FORMAL_DIR}}"
+    cmds:
+      - node scripts/node-textfile/render-statechart.ts --check
+
+  render:statecharts:
+    desc: Renders the formal verification statechart.
+    dir: "{{.FORMAL_DIR}}"
+    cmds:
+      - node scripts/node-textfile/render-statechart.ts
+
+  check:markdown:
+    desc: Lints the Markdown files.
+    cmds:
+      - pnpm exec markdownlint-cli2
+
+  fix:markdown:
+    desc: Applies Markdown lint fixes.
+    cmds:
+      - pnpm exec markdownlint-cli2 --fix
+
+  check:test:
+    desc: Runs the TypeScript regression tests.
+    cmds:
+      - pnpm exec vitest run tests
+
+  check:typescript:
+    desc: Type-checks the repository TypeScript scripts.
+    cmds:
+      - pnpm exec tsc --noEmit
+
+  check:ultracite:
+    desc: Lints and checks formatting with Ultracite.
+    cmds:
+      - pnpm exec ultracite check
+
+  fix:ultracite:
+    desc: Applies Ultracite lint and formatting fixes.
+    cmds:
+      - pnpm exec ultracite fix
+
   check:go:
     desc: Runs golangci-lint over the Go sources.
     cmds:
-      - bash scripts/go-tool.sh golangci-lint run ./...
+      - "{{.GO_TOOL}}golangci-lint run ./..."
   check:shfmt:
-    desc: Reports shell formatting differences in scripts/ and tests/.
+    desc: Reports shell formatting differences in tests/.
     cmds:
-      - bash scripts/go-tool.sh shfmt -d scripts tests
+      - "{{.GO_TOOL}}shfmt -d tests"
   fix:shfmt:
-    desc: Rewrites shell formatting in scripts/ and tests/.
+    desc: Rewrites shell formatting in tests/.
     cmds:
-      - bash scripts/go-tool.sh shfmt -w scripts tests
+      - "{{.GO_TOOL}}shfmt -w tests"
   check:jsonnet:
     desc: Reports Jsonnet formatting differences.
     cmds:
-      - bash scripts/go-tool.sh jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
+      - "{{.GO_TOOL}}jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
+
+  fix:jsonnet:
+    desc: Rewrites Jsonnet formatting.
+    cmds:
+      - "{{.GO_TOOL}}jsonnetfmt -i mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
 
   check:rendered:
-    desc: Compares rendered/ with a fresh generation in temporary directories. Run pnpm generate once to populate the Jsonnet inputs.
+    desc: Compares rendered/ with a fresh generation in temporary directories. Run go tool task generate once to populate the Jsonnet inputs.
     vars:
       OUTPUT_DIR:
         sh: mktemp -d "${TMPDIR:-/tmp}/observability-rendered.XXXXXX"
@@ -210,7 +375,7 @@ tasks:
       - defer: rm -rf -- {{.WORK_DIR | shellQuote}} {{.OUTPUT_DIR | shellQuote}}
       - |-
         if [ ! -d "{{.INPUTS_DIR}}/upstream" ]; then
-        echo "No Jsonnet inputs at {{.INPUTS_DIR}}. Run pnpm generate once to populate them." >&2
+        echo "No Jsonnet inputs at {{.INPUTS_DIR}}. Run go tool task generate once to populate them." >&2
         exit 1
         fi
       - task: generate:format
@@ -219,6 +384,6 @@ tasks:
           WORK_DIR: "{{.WORK_DIR}}"
       - |-
         if ! diff -qr rendered "{{.OUTPUT_DIR}}"; then
-        echo "rendered/ differs from a fresh generation. Run pnpm generate and commit the output." >&2
+        echo "rendered/ differs from a fresh generation. Run go tool task generate and commit the output." >&2
         exit 1
         fi
