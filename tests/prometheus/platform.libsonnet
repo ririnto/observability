@@ -1,0 +1,64 @@
+local fixture = import 'fixture.libsonnet';
+local cases = fixture.buildRuleCase(['../../rendered/platform-alert-rules.yaml']);
+local firing(time, names) = fixture.query('count by (alertname) (ALERTS{alertstate="firing"})', time, [
+  ['{alertname="%s"}' % name, 1]
+  for name in names
+]);
+
+cases('reloads, evaluations and both delivery hops fire and clear without confusing idle receivers', [
+  ['prometheus_config_last_reload_successful{job="prometheus"}', '0x20 1x20'],
+  ['alertmanager_config_last_reload_successful{job="alertmanager"}', '0x20 1x20'],
+  ['prometheus_rule_evaluation_failures_total{job="prometheus",rule_group="work"}', '0+1x20 20x20'],
+  ['prometheus_notifications_errors_total{job="prometheus",alertmanager="a"}', '0+1x20 20x20'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="a"}', '0+10x40'],
+  ['alertmanager_notifications_failed_total{job="alertmanager",integration="email",reason="serverError"}', '0+1x20 20x20'],
+  ['alertmanager_notifications_failed_total{job="alertmanager",integration="email",reason="clientError"}', '0+1x20 20x20'],
+  ['alertmanager_notifications_total{job="alertmanager",integration="email"}', '0+100x40'],
+  ['alertmanager_notifications_total{job="alertmanager",integration="idle"}', '0x40'],
+  ['alertmanager_notifications_failed_total{job="alertmanager",integration="idle",reason="serverError"}', '0x40'],
+], [], [
+  firing('5m', []),
+  firing('16m', ['PrometheusConfigReloadFailed', 'AlertmanagerConfigReloadFailed', 'PrometheusRuleEvaluationFailures', 'PrometheusAlertDeliveryErrors', 'AlertmanagerNotificationFailures']),
+  firing('36m', []),
+]) +
+
+cases('an unreachable probe exporter is distinct from a responding exporter with a failed service check', [
+  ['up{job="dnsmasq",instance="resolver"}', '1x10'],
+  ['probe_success{job="dnsmasq",instance="resolver"}', '0x5 1x5'],
+  ['up{job="monit",instance="monitor"}', '0x5 1x5'],
+  ['probe_success{job="monit",instance="monitor"}', '_ _ _ _ _ _ 1x4'],
+], [], [firing('4m', []), firing('5m', ['ServiceProbeFailed', 'PlatformTargetScrapeFailed']), firing('6m', [])]) +
+
+cases('only stream is unavailable when HTTP has a ready backup and a separate upstream is disabled', [
+  ['nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck",instance="proxy",upstream="api",peer="a",backup="0"}', '0x8'],
+  ['nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck",instance="proxy",upstream="api",peer="a",backup="0"}', '0x8'],
+  ['nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck",instance="proxy",upstream="api",peer="b",backup="1"}', '1x8'],
+  ['nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck",instance="proxy",upstream="api",peer="b",backup="1"}', '0x8'],
+  ['nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck",instance="proxy",upstream="api",peer="a"}', '0x5 1x2'],
+  ['nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck",instance="proxy",upstream="api",peer="a"}', '0x8'],
+  ['nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck",instance="proxy",upstream="disabled",peer="a"}', '0x8'],
+  ['nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck",instance="proxy",upstream="disabled",peer="a"}', '1x8'],
+], [
+  fixture.alert('NginxUpstreamNoReadyPeers', '5m', [fixture.firing({ job: 'nginx-upstream-healthcheck', instance: 'proxy', upstream: 'api', protocol: 'stream', severity: 'warning' }, 'No eligible peer is ready for api.', 'Check primary and backup peers, probe thresholds and recent reloads.')]),
+  fixture.alert('NginxUpstreamNoReadyPeers', '6m'),
+]) +
+
+cases('platform alerts respect pod selection, heap bounds and minimum HTTP volume', [
+  ['up{job="kube-state-metrics"}', '0x15 1x10'],
+  ['up{job="integrations/istio",pod="istiod-a"}', '0x15 1x10'],
+  ['up{job="integrations/istio",pod="gateway"}', '0x25'],
+  ['node_vmstat_oom_kill{job="node-exporter"}', '0+1x15 15x10'],
+  ['envoy_cluster_upstream_cx_overflow{job="envoy"}', '0+1x15 15x10'],
+  ['nodejs_eventloop_lag_p99_seconds{job="nodejs"}', '0.3x15 0x10'],
+  ['jmx_scrape_error{job="jvm-exporter"}', '1x15 0x10'],
+  ['jvm_memory_used_bytes{job="jvm-exporter",instance="hot",area="heap"}', '95x15 10x10'],
+  ['jvm_memory_max_bytes{job="jvm-exporter",instance="hot",area="heap"}', '100x25'],
+  ['jvm_memory_used_bytes{job="jvm-exporter",instance="unknown",area="heap"}', '95x25'],
+  ['jvm_memory_max_bytes{job="jvm-exporter",instance="unknown",area="heap"}', '-1x25'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="busy",status="500"}', '0+1x15 15x10'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="busy",status="200"}', '0+9x25'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="quiet",status="500"}', '0+1x25'],
+], [], [
+  firing('11m', ['KubeStateMetricsScrapeFailed', 'IstiodScrapeFailed', 'NodeKernelOOMKill', 'EnvoyUpstreamConnectionOverflow', 'NodejsEventLoopLagHigh', 'JvmExporterScrapeError', 'JvmHeapNearLimit', 'SpringHttpServerErrors']),
+  firing('25m', []),
+])

@@ -11,3 +11,12 @@ groups:
         labels:
           owner: prometheus
           severity: warning
+      - alert: VectorUnintentionalEventLoss
+        annotations:
+          description: Inspect the affected component, sink capacity and error logs to determine which events were lost.
+          summary: Vector discarded events unexpectedly.
+        expr: 0 < sum by (job, instance, cluster, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))
+        for: 0s
+        labels:
+          owner: prometheus
+          severity: warning

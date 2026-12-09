@@ -180,3 +180,37 @@ groups:
         noDataState: OK
         title: Vector component errors
         uid: static-vector-component-errors
+      - annotations:
+          description: Inspect the affected component, sink capacity and error logs to determine which events were lost.
+          summary: Vector discarded events unexpectedly.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0 < sum by (job, instance, cluster, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 0s
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: VectorUnintentionalEventLoss
+          severity: warning
+        noDataState: OK
+        title: VectorUnintentionalEventLoss
+        uid: obs-3c7d8c90587f19402e2f3f5b8a5370f1

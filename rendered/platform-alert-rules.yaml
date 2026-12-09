@@ -1,0 +1,165 @@
+groups:
+  - interval: 1m
+    name: monitoring-stack
+    rules:
+      - alert: PlatformTargetScrapeFailed
+        annotations:
+          description: Check discovery, the metrics endpoint and any probe exporter for {{ $labels.instance }}.
+          summary: Scrape failed for {{ $labels.job }}.
+        expr: up{job=~"alertmanager|dnsmasq|envoy|jvm-exporter|monit|nodejs|prometheus|spring-actuator"} == 0
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: PrometheusConfigReloadFailed
+        annotations:
+          description: Inspect reload errors and validate the active configuration before retrying.
+          summary: Prometheus rejected its configuration.
+        expr: max_over_time(prometheus_config_last_reload_successful{job="prometheus"}[5m]) == 0
+        for: 10m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: AlertmanagerConfigReloadFailed
+        annotations:
+          description: Validate the routing configuration and templates before retrying.
+          summary: Alertmanager rejected its configuration.
+        expr: max_over_time(alertmanager_config_last_reload_successful{job="alertmanager"}[5m]) == 0
+        for: 10m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: PrometheusRuleEvaluationFailures
+        annotations:
+          description: Inspect the failing rule group and its last evaluation error.
+          summary: Prometheus rule evaluations are failing.
+        expr: 0 < increase(prometheus_rule_evaluation_failures_total{job="prometheus"}[5m])
+        for: 15m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: PrometheusAlertDeliveryErrors
+        annotations:
+          description: Inspect the Alertmanager endpoint, client credentials and notification queue.
+          summary: Prometheus cannot reliably deliver alerts.
+        expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (0 < rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
+        for: 15m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: AlertmanagerNotificationFailures
+        annotations:
+          description: Inspect receiver errors for {{ $labels.integration }} and verify delivery outside this notification path.
+          summary: Alertmanager notification delivery is failing.
+        expr: 0.01 < sum without (reason) (rate(alertmanager_notifications_failed_total{job="alertmanager"}[15m])) / (0 < rate(alertmanager_notifications_total{job="alertmanager"}[15m]))
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+  - interval: 1m
+    name: service-probes
+    rules:
+      - alert: ServiceProbeFailed
+        annotations:
+          description: Check the configured probe from the exporter and verify the expected service response.
+          summary: The {{ $labels.job }} service probe failed.
+        expr: probe_success{job=~"dnsmasq|monit"} == 0
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: NginxUpstreamNoReadyPeers
+        annotations:
+          description: Check primary and backup peers, probe thresholds and recent reloads.
+          summary: No eligible peer is ready for {{ $labels.upstream }}.
+        expr: max by (job, instance, cluster, upstream) (nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
+        for: 5m
+        labels:
+          owner: prometheus
+          protocol: http
+          severity: warning
+      - alert: NginxUpstreamNoReadyPeers
+        annotations:
+          description: Check primary and backup peers, probe thresholds and recent reloads.
+          summary: No eligible peer is ready for {{ $labels.upstream }}.
+        expr: max by (job, instance, cluster, upstream) (nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
+        for: 5m
+        labels:
+          owner: prometheus
+          protocol: stream
+          severity: warning
+  - interval: 1m
+    name: platform-runtime
+    rules:
+      - alert: KubeStateMetricsScrapeFailed
+        annotations:
+          description: Check the kube-state-metrics service and its scrape endpoint.
+          summary: Kubernetes object metrics cannot be scraped.
+        expr: up{job="kube-state-metrics"} == 0
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: IstiodScrapeFailed
+        annotations:
+          description: Inspect the istiod pod and its monitoring port.
+          summary: The Istio control plane cannot be scraped.
+        expr: up{job="integrations/istio",pod=~"istiod.*"} == 0
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: NodeKernelOOMKill
+        annotations:
+          description: Inspect kernel events and identify the affected workload or cgroup.
+          summary: The kernel killed a process under memory pressure.
+        expr: 0 < increase(node_vmstat_oom_kill{job="node-exporter"}[5m])
+        for: 0s
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: EnvoyUpstreamConnectionOverflow
+        annotations:
+          description: Inspect connection circuit breakers and upstream capacity.
+          summary: Envoy is rejecting upstream connections.
+        expr: 0 < increase(envoy_cluster_upstream_cx_overflow{job="envoy"}[5m])
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: NodejsEventLoopLagHigh
+        annotations:
+          description: Inspect blocking handlers, CPU contention and garbage collection.
+          summary: Node.js event loop lag is sustained.
+        expr: 0.25 < nodejs_eventloop_lag_p99_seconds{job="nodejs"}
+        for: 10m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: JvmExporterScrapeError
+        annotations:
+          description: Check the JMX connection, exporter configuration and collection logs.
+          summary: The JMX exporter cannot collect JVM metrics.
+        expr: 0 < jmx_scrape_error{job="jvm-exporter"}
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: JvmHeapNearLimit
+        annotations:
+          description: Compare live heap after collection with the configured heap limit.
+          summary: JVM heap use is sustained near its maximum.
+        expr: 0.9 < jvm_memory_used_bytes{job="jvm-exporter",area="heap"} / (0 < jvm_memory_max_bytes{job="jvm-exporter",area="heap"})
+        for: 10m
+        labels:
+          owner: prometheus
+          severity: warning
+      - alert: SpringHttpServerErrors
+        annotations:
+          description: Inspect application exceptions, recent releases and upstream dependencies.
+          summary: Spring is returning sustained HTTP server errors.
+        expr: (0.05 < sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"5.."}[5m])) / (0 < sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator"}[5m])))) and (20 <= sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator"}[5m])))
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning

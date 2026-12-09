@@ -1,20 +1,29 @@
-local targets = import 'targets.libsonnet';
+local scrapes = (import 'targets.libsonnet').scrapes + (import 'platform-jobs.libsonnet');
 local inventory(job) = 'targets/' + job + '.json';
 local useAlertmanager = std.extVar('engine') == 'prometheus';
 
 {
   ['prometheus/' + inventory(job)]: '[]\n'
-  for job in targets.jobs
+  for job in std.objectFields(scrapes)
 } + {
   [if useAlertmanager then 'prometheus/alertmanagers.json']: '[]\n',
+  'blackbox/blackbox.yml': std.manifestYamlDoc({
+    modules: {
+      dnsmasq_dns: {
+        prober: 'dns',
+        dns: { query_name: 'probe.example.invalid.', query_type: 'A', validate_answer_rrs: { fail_if_none_matches_regexp: ['[[:space:]]IN[[:space:]]+A[[:space:]]'] } },
+      },
+      monit_http: { prober: 'http', http: { fail_if_body_not_matches_regexp: ['<monit[[:space:]>]'] } },
+    },
+  }) + '\n',
   'prometheus/prometheus.yml': std.manifestYamlDoc({
     rule_files: ['rules/*.yaml'],
     scrape_configs: [
-      targets.scrapes[job] {
+      scrapes[job] {
         job_name: job,
         file_sd_configs: [{ files: [inventory(job)] }],
       }
-      for job in targets.jobs
+      for job in std.objectFields(scrapes)
     ],
     [if useAlertmanager then 'alerting']: {
       alertmanagers: [{ file_sd_configs: [{ files: ['alertmanagers.json'] }] }],

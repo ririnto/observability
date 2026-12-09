@@ -1,0 +1,597 @@
+apiVersion: 1
+groups:
+  - folder: Platform health
+    interval: 1m
+    name: monitoring-stack
+    orgId: 1
+    rules:
+      - annotations:
+          description: Check discovery, the metrics endpoint and any probe exporter for {{ $labels.instance }}.
+          summary: Scrape failed for {{ $labels.job }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: up{job=~"alertmanager|dnsmasq|envoy|jvm-exporter|monit|nodejs|prometheus|spring-actuator"} == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: PlatformTargetScrapeFailed
+          severity: warning
+        noDataState: OK
+        title: PlatformTargetScrapeFailed
+        uid: obs-bb7d4fe569777f5abc9fb87884c3ed56
+      - annotations:
+          description: Inspect reload errors and validate the active configuration before retrying.
+          summary: Prometheus rejected its configuration.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: max_over_time(prometheus_config_last_reload_successful{job="prometheus"}[5m]) == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 10m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: PrometheusConfigReloadFailed
+          severity: warning
+        noDataState: OK
+        title: PrometheusConfigReloadFailed
+        uid: obs-faef5ee120fd69070978adc6b8ca5410
+      - annotations:
+          description: Validate the routing configuration and templates before retrying.
+          summary: Alertmanager rejected its configuration.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: max_over_time(alertmanager_config_last_reload_successful{job="alertmanager"}[5m]) == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 10m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: AlertmanagerConfigReloadFailed
+          severity: warning
+        noDataState: OK
+        title: AlertmanagerConfigReloadFailed
+        uid: obs-63ca6c3967b78385cee07f672e94f809
+      - annotations:
+          description: Inspect the failing rule group and its last evaluation error.
+          summary: Prometheus rule evaluations are failing.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0 < increase(prometheus_rule_evaluation_failures_total{job="prometheus"}[5m])
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 15m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: PrometheusRuleEvaluationFailures
+          severity: warning
+        noDataState: OK
+        title: PrometheusRuleEvaluationFailures
+        uid: obs-a73f1b50f9bfe94977c030b3d1d91c60
+      - annotations:
+          description: Inspect the Alertmanager endpoint, client credentials and notification queue.
+          summary: Prometheus cannot reliably deliver alerts.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (0 < rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 15m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: PrometheusAlertDeliveryErrors
+          severity: warning
+        noDataState: OK
+        title: PrometheusAlertDeliveryErrors
+        uid: obs-864b01313d1b266ec85c12d832c7c149
+      - annotations:
+          description: Inspect receiver errors for {{ $labels.integration }} and verify delivery outside this notification path.
+          summary: Alertmanager notification delivery is failing.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.01 < sum without (reason) (rate(alertmanager_notifications_failed_total{job="alertmanager"}[15m])) / (0 < rate(alertmanager_notifications_total{job="alertmanager"}[15m]))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: AlertmanagerNotificationFailures
+          severity: warning
+        noDataState: OK
+        title: AlertmanagerNotificationFailures
+        uid: obs-bd79fe0f2695ce76a951be8308edab06
+  - folder: Platform health
+    interval: 1m
+    name: service-probes
+    orgId: 1
+    rules:
+      - annotations:
+          description: Check the configured probe from the exporter and verify the expected service response.
+          summary: The {{ $labels.job }} service probe failed.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: probe_success{job=~"dnsmasq|monit"} == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: ServiceProbeFailed
+          severity: warning
+        noDataState: OK
+        title: ServiceProbeFailed
+        uid: obs-3703dcb213411eaad70352227ea7d146
+      - annotations:
+          description: Check primary and backup peers, probe thresholds and recent reloads.
+          summary: No eligible peer is ready for {{ $labels.upstream }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: max by (job, instance, cluster, upstream) (nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NginxUpstreamNoReadyPeers
+          protocol: http
+          severity: warning
+        noDataState: OK
+        title: NginxUpstreamNoReadyPeers (protocol=http, severity=warning)
+        uid: obs-91376fa8860535c2d826441fff16c39f
+      - annotations:
+          description: Check primary and backup peers, probe thresholds and recent reloads.
+          summary: No eligible peer is ready for {{ $labels.upstream }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: max by (job, instance, cluster, upstream) (nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NginxUpstreamNoReadyPeers
+          protocol: stream
+          severity: warning
+        noDataState: OK
+        title: NginxUpstreamNoReadyPeers (protocol=stream, severity=warning)
+        uid: obs-bac1978cfb0d9688925b123f0ec7716c
+  - folder: Platform health
+    interval: 1m
+    name: platform-runtime
+    orgId: 1
+    rules:
+      - annotations:
+          description: Check the kube-state-metrics service and its scrape endpoint.
+          summary: Kubernetes object metrics cannot be scraped.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: up{job="kube-state-metrics"} == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: KubeStateMetricsScrapeFailed
+          severity: warning
+        noDataState: OK
+        title: KubeStateMetricsScrapeFailed
+        uid: obs-2c80d30e17d0de8f06e27b33ad1e1808
+      - annotations:
+          description: Inspect the istiod pod and its monitoring port.
+          summary: The Istio control plane cannot be scraped.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: up{job="integrations/istio",pod=~"istiod.*"} == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: IstiodScrapeFailed
+          severity: warning
+        noDataState: OK
+        title: IstiodScrapeFailed
+        uid: obs-4644b0e52baced1e8c42f2c47ec44914
+      - annotations:
+          description: Inspect kernel events and identify the affected workload or cgroup.
+          summary: The kernel killed a process under memory pressure.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0 < increase(node_vmstat_oom_kill{job="node-exporter"}[5m])
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 0s
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NodeKernelOOMKill
+          severity: warning
+        noDataState: OK
+        title: NodeKernelOOMKill
+        uid: obs-fff97eb54221650681218c3cf3532a25
+      - annotations:
+          description: Inspect connection circuit breakers and upstream capacity.
+          summary: Envoy is rejecting upstream connections.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0 < increase(envoy_cluster_upstream_cx_overflow{job="envoy"}[5m])
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: EnvoyUpstreamConnectionOverflow
+          severity: warning
+        noDataState: OK
+        title: EnvoyUpstreamConnectionOverflow
+        uid: obs-988591a4fe55da9ffc438a8b615afe96
+      - annotations:
+          description: Inspect blocking handlers, CPU contention and garbage collection.
+          summary: Node.js event loop lag is sustained.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.25 < nodejs_eventloop_lag_p99_seconds{job="nodejs"}
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 10m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NodejsEventLoopLagHigh
+          severity: warning
+        noDataState: OK
+        title: NodejsEventLoopLagHigh
+        uid: obs-80e1caef96dca6c292e57780ae70b8b8
+      - annotations:
+          description: Check the JMX connection, exporter configuration and collection logs.
+          summary: The JMX exporter cannot collect JVM metrics.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0 < jmx_scrape_error{job="jvm-exporter"}
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: JvmExporterScrapeError
+          severity: warning
+        noDataState: OK
+        title: JvmExporterScrapeError
+        uid: obs-9410555fc2fe862e65726d507fdd8dcd
+      - annotations:
+          description: Compare live heap after collection with the configured heap limit.
+          summary: JVM heap use is sustained near its maximum.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.9 < jvm_memory_used_bytes{job="jvm-exporter",area="heap"} / (0 < jvm_memory_max_bytes{job="jvm-exporter",area="heap"})
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 10m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: JvmHeapNearLimit
+          severity: warning
+        noDataState: OK
+        title: JvmHeapNearLimit
+        uid: obs-66d6f77abbafe7bc40b12d3b19aa681d
+      - annotations:
+          description: Inspect application exceptions, recent releases and upstream dependencies.
+          summary: Spring is returning sustained HTTP server errors.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: (0.05 < sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"5.."}[5m])) / (0 < sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator"}[5m])))) and (20 <= sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator"}[5m])))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: SpringHttpServerErrors
+          severity: warning
+        noDataState: OK
+        title: SpringHttpServerErrors
+        uid: obs-54bdd23ff4f6a10e83e1f8cdc47f5870
