@@ -45,20 +45,15 @@ Restore the conjunct and rerun the check.
 
 ![NodeTextfile statechart](statechart.svg)
 
-Set `STATECHART` to the path of `scripts/statechart` in pstack's `statechart` skill.
-Set `TLA2TOOLS` to a TLC jar supported by the statechart tool.
-Run these commands from the repository root.
+[statechart.mmd](statechart.mmd) is the source of the chart, and it hides evaluations that stay in the same display state.
+Its states map to the model as follows.
 
-```sh
-model=.claude/skills/formal-verification/assets/node-textfile
-out="$(mktemp -d)"
-"$STATECHART" "$model/NodeTextfile.tla" \
-  --config "$model/NodeTextfile.cfg" \
-  --view .claude/skills/formal-verification/scripts/node-textfile/view.ts \
-  --out "$out"
-diff -u .claude/skills/formal-verification/references/node-textfile/statechart.mmd "$out/chart.mmd"
-```
+| Display state | Model condition |
+| --- | --- |
+| Inactive | `streak = 0` |
+| Pending | `0 < streak < SamplesToFire` |
+| Firing | `streak = SamplesToFire` |
+| Reset to Inactive | Any evaluation that keeps the window from six consecutive eligible samples |
 
-After a model or view change, inspect `report.md` in the output directory before copying `chart.mmd` over the [committed statechart](statechart.mmd).
-Run `pnpm render:statecharts` after you update the Mermaid source.
-The chart hides evaluations that stay in the same display state.
+Update the Mermaid source when a model or `SamplesToFire` change moves a transition, then run `pnpm render:statecharts` from the repository root to redraw the SVG with the bundled renderer.
+`pnpm check:statecharts` fails when the SVG is older than the Mermaid source.
