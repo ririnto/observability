@@ -148,7 +148,9 @@ test("resolves Markdown syntax and reports malformed destinations without crashi
       "[top](#top)",
       "[external](//example.org/path)",
       "[bad](docs/%xx.md)",
-      "[image]: missing.png",
+      "![image][missing-image]",
+      "",
+      "[missing-image]: missing.png",
       "[setext]: <docs/guide (v2).md#next-steps>",
       "",
       "<!-- [ignored](missing.md) -->"
@@ -171,6 +173,6 @@ test("resolves Markdown syntax and reports malformed destinations without crashi
       .map(({ lineNumber, errorDetail }) => [lineNumber, errorDetail])
   ).toEqual([
     [8, "docs/%xx.md contains invalid URL encoding"],
-    [9, "missing.png does not exist"]
+    [11, "missing.png does not exist"]
   ]);
 });

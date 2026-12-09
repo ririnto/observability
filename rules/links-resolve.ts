@@ -7,14 +7,14 @@ import type { MicromarkToken, Rule } from "markdownlint";
 
 const markdown = new MarkdownIt({ html: true });
 
-function* tokensOf(
+const tokensOf = function* (
   tokens: readonly MicromarkToken[]
 ): Generator<MicromarkToken> {
   for (const token of tokens) {
     yield token;
     yield* tokensOf(token.children);
   }
-}
+};
 
 const headingAnchors = (source: string): Set<string> => {
   const slugger = new GithubSlugger();
@@ -29,12 +29,66 @@ const headingAnchors = (source: string): Set<string> => {
         )
         .map(({ content }) => content)
         .join("");
-      if (text) {
+      if (text !== undefined && text !== "") {
         anchors.add(slugger.slug(text));
       }
     }
   }
   return anchors;
+};
+
+const destinationError = (
+  target: string,
+  source: string,
+  lines: readonly string[],
+  anchors: Map<string, Set<string>>
+): string | undefined => {
+  const [locator = "", ...fragments] = target.split("#");
+  const fragment = fragments.join("#");
+  const pathname = locator.split("?", 1).at(0) ?? "";
+  let destination: string;
+  let anchor: string;
+  try {
+    const decoded = decodeURIComponent(pathname);
+    if (decoded.includes("\0")) {
+      return `${target} contains an invalid path`;
+    }
+    destination =
+      decoded === "" ? source : path.resolve(path.dirname(source), decoded);
+    anchor = decodeURIComponent(fragment);
+  } catch (error) {
+    if (!(error instanceof URIError)) {
+      throw error;
+    }
+    return `${target} contains invalid URL encoding`;
+  }
+  const info =
+    pathname === ""
+      ? undefined
+      : statSync(destination, { throwIfNoEntry: false });
+  if (pathname !== "" && info === undefined) {
+    return `${pathname} does not exist`;
+  }
+  if (pathname.endsWith("/") && info?.isDirectory() !== true) {
+    return `${pathname} is not a directory`;
+  }
+  const isMarkdown = info?.isFile() === true && /\.md$/iu.test(destination);
+  if (anchor === "" || (destination !== source && !isMarkdown)) {
+    return undefined;
+  }
+  let known = anchors.get(destination);
+  if (known === undefined) {
+    known = headingAnchors(
+      destination === source
+        ? lines.join("\n")
+        : readFileSync(destination, "utf-8")
+    );
+    anchors.set(destination, known);
+  }
+  if (!known.has(anchor)) {
+    return `${pathname === "" ? `#${fragment}` : pathname} has no heading ${fragment}`;
+  }
+  return undefined;
 };
 
 /**
@@ -56,53 +110,9 @@ export default {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(target)) {
         continue;
       }
-      const hash = target.indexOf("#");
-      const locator = hash === -1 ? target : target.slice(0, hash);
-      const fragment = hash === -1 ? "" : target.slice(hash + 1);
-      const pathname = locator.split("?", 1).at(0) ?? "";
-      const report = (detail: string) =>
+      const detail = destinationError(target, source, lines, anchors);
+      if (detail !== undefined) {
         onError({ lineNumber: token.startLine, detail });
-      let destination: string;
-      let anchor: string;
-      try {
-        destination =
-          pathname === ""
-            ? source
-            : path.resolve(path.dirname(source), decodeURIComponent(pathname));
-        anchor = decodeURIComponent(fragment);
-      } catch (error) {
-        if (!(error instanceof URIError)) {
-          throw error;
-        }
-        report(`${target} contains invalid URL encoding`);
-        continue;
-      }
-      const detail = pathname === "" ? `#${fragment}` : pathname;
-      const info =
-        pathname === ""
-          ? undefined
-          : statSync(destination, { throwIfNoEntry: false });
-      if (pathname !== "" && info === undefined) {
-        report(`${detail} does not exist`);
-      } else if (pathname.endsWith("/") && !info?.isDirectory()) {
-        report(`${detail} is not a directory`);
-      } else if (
-        anchor !== "" &&
-        (destination === source ||
-          (info?.isFile() && /\.md$/iu.test(destination)))
-      ) {
-        let known = anchors.get(destination);
-        if (known === undefined) {
-          known = headingAnchors(
-            destination === source
-              ? lines.join("\n")
-              : readFileSync(destination, "utf-8")
-          );
-          anchors.set(destination, known);
-        }
-        if (!known.has(anchor)) {
-          report(`${detail} has no heading ${fragment}`);
-        }
       }
     }
   },
