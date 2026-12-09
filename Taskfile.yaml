@@ -103,20 +103,36 @@ tasks:
     cmds:
       - defer: rm -rf -- {{.WORK_DIR | shellQuote}}
       - task: generate:format
-        vars: &work
+        vars:
           WORK_DIR: "{{.WORK_DIR}}"
 
   generate:format:
     internal: true
     deps:
       - task: generate:bundle
-        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: exporters, SOURCE: exporters.jsonnet, VENDOR: apache-http-coredns }
+        vars:
+          WORK_DIR: "{{.WORK_DIR}}"
+          BUNDLE: exporters
+          SOURCE: exporters.jsonnet
+          VENDOR: apache-http-coredns
       - task: generate:bundle
-        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: kubernetes, SOURCE: kubernetes-stack.jsonnet, VENDOR: kubernetes-mixin }
+        vars:
+          WORK_DIR: "{{.WORK_DIR}}"
+          BUNDLE: kubernetes
+          SOURCE: kubernetes-stack.jsonnet
+          VENDOR: kubernetes-mixin
       - task: generate:bundle
-        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: istio, SOURCE: istio.libsonnet, VENDOR: istio }
+        vars:
+          WORK_DIR: "{{.WORK_DIR}}"
+          BUNDLE: istio
+          SOURCE: istio.libsonnet
+          VENDOR: istio
       - task: generate:bundle
-        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: nginx-vts, SOURCE: nginx-vts.libsonnet, VENDOR: nginx-vts }
+        vars:
+          WORK_DIR: "{{.WORK_DIR}}"
+          BUNDLE: nginx-vts
+          SOURCE: nginx-vts.libsonnet
+          VENDOR: nginx-vts
     env:
       OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
       WORK_DIR: "{{.WORK_DIR}}"
@@ -171,11 +187,11 @@ tasks:
     cmds:
       - bash scripts/go-tool.sh golangci-lint run ./...
   check:shfmt:
-    desc: Reports shell formatting differences in tests/.
+    desc: Reports shell formatting differences in scripts/ and tests/.
     cmds:
       - bash scripts/go-tool.sh shfmt -d scripts tests
   fix:shfmt:
-    desc: Rewrites shell formatting in tests/.
+    desc: Rewrites shell formatting in scripts/ and tests/.
     cmds:
       - bash scripts/go-tool.sh shfmt -w scripts tests
   check:jsonnet:

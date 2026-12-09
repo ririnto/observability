@@ -44,6 +44,7 @@ jobs:
           directory="$RUNNER_TEMP/observability-tools"
           mkdir -p "$directory"
           GOBIN="$directory" go install tool
+          CGO_ENABLED=0 go build -o "$directory/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml
           go test -c -o "$directory/workflowcheck.test" ./cmd/workflowcheck
           "$directory/task" generate:inputs
       - name: Restore golangci-lint cache
