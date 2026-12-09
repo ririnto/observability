@@ -1,0 +1,73 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestAlertProvisioning(t *testing.T) {
+	t.Parallel()
+	const prometheus = `groups:
+- name: fixture
+  interval: 1m
+  rules:
+  - alert: Example
+    expr: 0 < up
+    for: 5m
+    labels: {owner: prometheus, severity: warning}
+`
+	const grafana = `groups:
+- name: fixture
+  interval: 1m
+  rules:
+  - title: Example
+    for: 5m
+    condition: B
+    isPaused: true
+    noDataState: OK
+    execErrState: Error
+    labels: {owner: grafana, prometheus_alertname: Example, severity: warning}
+    data:
+    - refId: A
+      datasourceUid: prometheus
+      model: {refId: A, instant: true, range: false, expr: 0 < up}
+    - refId: B
+      datasourceUid: __expr__
+      model: {refId: B, type: math, expression: is_null($A) == 0}
+`
+	for _, fixture := range []struct{ name, from, to, diagnostic string }{
+		{name: "equivalent"},
+		{"evaluation interval", "interval: 1m", "interval: 30s", "interval=1m"},
+		{"pending period", "for: 5m", "for: 3m", "pending=5m"},
+		{"keep firing", "condition: B", "keepFiringFor: 5m\n    condition: B", "keep-firing=5m"},
+		{"changed threshold", "0 < up", "1 < up", `expr="0 < up"`},
+		{"historical query", "model: {refId: A", "relativeTimeRange: {to: 60}\n      model: {refId: A", "evaluation time"},
+		{"wrong condition", "expression: is_null($A) == 0", "expression: 0 < $A", "unsupported math condition"},
+		{"unpaused", "isPaused: true", "isPaused: false", "must start paused"},
+		{"routing owner", "owner: grafana", "owner: prometheus", `must use owner "grafana"`},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			t.Parallel()
+			directory := t.TempDir()
+			rules := grafana
+			if fixture.from != "" {
+				rules = strings.Replace(grafana, fixture.from, fixture.to, 1)
+			}
+			for file, content := range map[string]string{"fixture-rules.yaml": prometheus, "fixture-grafana-alerts.yaml": rules} {
+				if err := os.WriteFile(filepath.Join(directory, file), []byte(content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err := check(directory)
+			if fixture.diagnostic == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), fixture.diagnostic) {
+				t.Fatalf("wanted %q, got %v", fixture.diagnostic, err)
+			}
+		})
+	}
+}

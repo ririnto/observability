@@ -70,7 +70,7 @@ tasks:
       - mkdir -p "$OBSERVABILITY_TOOL_DIR"
       - GOBIN="$OBSERVABILITY_TOOL_DIR" go install tool
       - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml
-      - go test -c -o "$OBSERVABILITY_TOOL_DIR/workflowcheck.test" ./cmd/workflowcheck
+      - go test -c -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/workflowcheck
       - task: generate:inputs
 
   generate:inputs:
@@ -239,9 +239,15 @@ tasks:
         {{.GO_TOOL}}jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
         {{.GO_TOOL}}promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
-    desc: Requires a Prometheus and a Grafana rule for every alert and label variant.
+    desc: Compares Prometheus and Grafana alert evaluation, routing labels, and provisioning defaults.
     cmds:
       - "{{.GO_RUN}}alertparity rendered"
+      - |-
+        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ]; then
+          "$OBSERVABILITY_TOOL_DIR/alertparity.test" -test.v
+        else
+          go test -count=1 -v ./cmd/alertparity
+        fi
   check:alertmanager:
     desc: Validates the Alertmanager configuration and its routing test.
     cmds:

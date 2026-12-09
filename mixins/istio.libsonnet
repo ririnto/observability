@@ -39,10 +39,16 @@ local alertGroups = [
   'istio-grafana-alerts.yaml': std.manifestYamlDoc(grafanaAlerts(alertGroups, 'Istio')) + '\n',
 } + {
   local dashboard = mixin.grafana.dashboards[file],
+  local overviewRows = {
+    'Open file descriptors': 'vCPU usage',
+    'Heap memory': 'Virtual & resident memory',
+  },
   ['istio-dashboards/' + file]: std.manifestJsonEx(
     dashboard {
       panels: [
         if panel.type == 'row' && panel.gridPos.w == 0 then panel { gridPos+: { w: 24 } }
+        else if file == 'istio-overview.json' && std.objectHas(overviewRows, panel.title) then
+          panel { gridPos+: { y: [peer.gridPos.y for peer in dashboard.panels if peer.title == overviewRows[panel.title]][0] } }
         else panel
         for panel in dashboard.panels
       ],
