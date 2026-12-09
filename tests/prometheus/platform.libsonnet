@@ -5,12 +5,10 @@ local firing(time, names) = fixture.query('count by (alertname) (ALERTS{alertsta
   for name in names
 ]);
 
-cases('reloads, evaluations and both delivery hops fire and clear without confusing idle receivers', [
+cases('reloads, evaluations and downstream notifications fire and clear without confusing idle receivers', [
   ['prometheus_config_last_reload_successful{job="prometheus"}', '0x20 1x20'],
   ['alertmanager_config_last_reload_successful{job="alertmanager"}', '0x20 1x20'],
   ['prometheus_rule_evaluation_failures_total{job="prometheus",rule_group="work"}', '0+1x20 20x20'],
-  ['prometheus_notifications_errors_total{job="prometheus",alertmanager="a"}', '0+1x20 20x20'],
-  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="a"}', '0+10x40'],
   ['alertmanager_notifications_failed_total{job="alertmanager",integration="email",reason="serverError"}', '0+1x20 20x20'],
   ['alertmanager_notifications_failed_total{job="alertmanager",integration="email",reason="clientError"}', '0+1x20 20x20'],
   ['alertmanager_notifications_total{job="alertmanager",integration="email"}', '0+100x40'],
@@ -18,8 +16,23 @@ cases('reloads, evaluations and both delivery hops fire and clear without confus
   ['alertmanager_notifications_failed_total{job="alertmanager",integration="idle",reason="serverError"}', '0x40'],
 ], [], [
   firing('5m', []),
-  firing('16m', ['PrometheusConfigReloadFailed', 'AlertmanagerConfigReloadFailed', 'PrometheusRuleEvaluationFailures', 'PrometheusAlertDeliveryErrors', 'AlertmanagerNotificationFailures']),
+  firing('16m', ['PrometheusConfigReloadFailed', 'AlertmanagerConfigReloadFailed', 'PrometheusRuleEvaluationFailures', 'AlertmanagerNotificationFailures']),
   firing('36m', []),
+]) +
+
+cases('delivery uses failed and successful sends from the same endpoint and clears after recovery', [
+  ['prometheus_notifications_errors_total{job="prometheus",alertmanager="outage"}', '0+1x20 20x20'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="outage"}', '0x20 0+9x19'],
+  ['prometheus_notifications_errors_total{job="prometheus",alertmanager="partial"}', '0+2x20 40x20'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="partial"}', '0+98x40'],
+  ['prometheus_notifications_errors_total{job="prometheus",alertmanager="below"}', '0+2x40'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="below"}', '0+199x40'],
+  ['prometheus_notifications_errors_total{job="prometheus",alertmanager="idle"}', '0x40'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="idle"}', '0x40'],
+], [], [
+  firing('15m', []),
+  fixture.query('count by (alertmanager) (ALERTS{alertname="PrometheusAlertDeliveryErrors",alertstate="firing"})', '16m', [['{alertmanager="outage"}', 1], ['{alertmanager="partial"}', 1]]),
+  firing('26m', []),
 ]) +
 
 cases('an unreachable probe exporter is distinct from a responding exporter with a failed service check', [
@@ -43,10 +56,8 @@ cases('only stream is unavailable when HTTP has a ready backup and a separate up
   fixture.alert('NginxUpstreamNoReadyPeers', '6m'),
 ]) +
 
-cases('platform alerts respect pod selection, heap bounds and minimum HTTP volume', [
+cases('platform alerts respect heap bounds and minimum HTTP volume', [
   ['up{job="kube-state-metrics"}', '0x15 1x10'],
-  ['up{job="integrations/istio",pod="istiod-a"}', '0x15 1x10'],
-  ['up{job="integrations/istio",pod="gateway"}', '0x25'],
   ['node_vmstat_oom_kill{job="node-exporter"}', '0+1x15 15x10'],
   ['envoy_cluster_upstream_cx_overflow{job="envoy"}', '0+1x15 15x10'],
   ['nodejs_eventloop_lag_p99_seconds{job="nodejs"}', '0.3x15 0x10'],
@@ -59,6 +70,6 @@ cases('platform alerts respect pod selection, heap bounds and minimum HTTP volum
   ['http_server_requests_seconds_count{job="spring-actuator",instance="busy",status="200"}', '0+9x25'],
   ['http_server_requests_seconds_count{job="spring-actuator",instance="quiet",status="500"}', '0+1x25'],
 ], [], [
-  firing('11m', ['KubeStateMetricsScrapeFailed', 'IstiodScrapeFailed', 'NodeKernelOOMKill', 'EnvoyUpstreamConnectionOverflow', 'NodejsEventLoopLagHigh', 'JvmExporterScrapeError', 'JvmHeapNearLimit', 'SpringHttpServerErrors']),
+  firing('11m', ['KubeStateMetricsScrapeFailed', 'NodeKernelOOMKill', 'EnvoyUpstreamConnectionOverflow', 'NodejsEventLoopLagHigh', 'JvmExporterScrapeError', 'JvmHeapNearLimit', 'SpringHttpServerErrors']),
   firing('25m', []),
 ])

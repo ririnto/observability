@@ -42,7 +42,7 @@ groups:
         annotations:
           description: Inspect the Alertmanager endpoint, client credentials and notification queue.
           summary: Prometheus cannot reliably deliver alerts.
-        expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (0 < rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
+        expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) + rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
         for: 15m
         labels:
           owner: prometheus
@@ -96,15 +96,6 @@ groups:
           description: Check the kube-state-metrics service and its scrape endpoint.
           summary: Kubernetes object metrics cannot be scraped.
         expr: up{job="kube-state-metrics"} == 0
-        for: 5m
-        labels:
-          owner: prometheus
-          severity: warning
-      - alert: IstiodScrapeFailed
-        annotations:
-          description: Inspect the istiod pod and its monitoring port.
-          summary: The Istio control plane cannot be scraped.
-        expr: up{job="integrations/istio",pod=~"istiod.*"} == 0
         for: 5m
         labels:
           owner: prometheus

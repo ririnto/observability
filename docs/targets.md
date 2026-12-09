@@ -23,7 +23,7 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 | `prometheus` | Prometheus `/metrics` | Configuration reload, rule evaluation and delivery to Alertmanager. |
 | `alertmanager` | Alertmanager `/metrics` | Configuration reload and downstream notification failures by integration. |
 | `kube-state-metrics` | Existing Kubernetes scrape configuration | Unreachable Kubernetes object-state exporter, alongside the Kubernetes workload and control-plane rules. |
-| `integrations/istio` | Existing Istio scrape configuration with `pod` identifying istiod | Unreachable istiod pod, alongside the mesh request and control-plane rules. |
+| `integrations/istio` | Existing Istio scrape configuration with `pod` identifying istiod | `IstioMetricsDown` covers unreachable istiod and proxy endpoints alongside the mesh request and control-plane rules. |
 | `envoy` | Private Envoy admin `/stats/prometheus` with upstream cluster statistics enabled | Connection circuit-breaker overflow by upstream cluster. |
 | `nodejs` | `/metrics` exposing [prom-client default metrics](https://github.com/siimon/prom-client#default-metrics) | Sustained p99 event loop lag. |
 | `jvm-exporter` | `/metrics` from [JMX Exporter](https://prometheus.github.io/jmx_exporter/) | JMX collection errors and sustained heap pressure when `jvm_memory_used_bytes` and a positive `jvm_memory_max_bytes` with `area="heap"` are exported. |

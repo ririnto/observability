@@ -126,6 +126,7 @@ See the [textfile collector model](../.claude/skills/formal-verification/referen
 1. Scrape Istiod's `/metrics` monitoring port and the proxies' `/stats/prometheus`, including gateways, at least once a minute, following [Istio's Prometheus integration](https://istio.io/latest/docs/ops/integrations/prometheus/).
 2. Label both scrape sets `job="integrations/istio"` and attach `cluster` and `pod`.
    Control-plane alerts match pod names that start with `istiod`, and request alerts use the canonical service labels.
+   When upgrading an existing Grafana installation, use [file provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/#delete-alert-rules) to remove the superseded `IstiodScrapeFailed` rule (`obs-4644b0e52baced1e8c42f2c47ec44914`) after confirming `IstioMetricsDown` is enabled for the same targets.
 3. For the optional **Istio logs** dashboard, select a Loki data source with the Envoy access log labels that the [upstream mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/istio-2-mixin#istio-logs) expects.
 
 ## Monitor NGINX VTS

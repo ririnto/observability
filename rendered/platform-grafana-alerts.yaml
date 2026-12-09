@@ -148,7 +148,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (0 < rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
+              expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) + rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
               instant: true
               range: false
               refId: A
@@ -357,40 +357,6 @@ groups:
         noDataState: OK
         title: KubeStateMetricsScrapeFailed
         uid: obs-2c80d30e17d0de8f06e27b33ad1e1808
-      - annotations:
-          description: Inspect the istiod pod and its monitoring port.
-          summary: The Istio control plane cannot be scraped.
-        condition: B
-        data:
-          - datasourceUid: prometheus
-            model:
-              expr: up{job="integrations/istio",pod=~"istiod.*"} == 0
-              instant: true
-              range: false
-              refId: A
-            refId: A
-            relativeTimeRange:
-              from: 300
-              to: 0
-          - datasourceUid: __expr__
-            model:
-              expression: is_null($A) == 0
-              refId: B
-              type: math
-            refId: B
-            relativeTimeRange:
-              from: 0
-              to: 0
-        execErrState: Error
-        for: 5m
-        isPaused: true
-        labels:
-          owner: grafana
-          prometheus_alertname: IstiodScrapeFailed
-          severity: warning
-        noDataState: OK
-        title: IstiodScrapeFailed
-        uid: obs-4644b0e52baced1e8c42f2c47ec44914
       - annotations:
           description: Inspect kernel events and identify the affected workload or cgroup.
           summary: The kernel killed a process under memory pressure.
