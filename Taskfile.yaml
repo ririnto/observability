@@ -84,10 +84,17 @@ tasks:
     env:
       ENGINE: "{{.ENGINE}}"
       DESTINATION: "{{.OUTPUT_DIR}}"
+      NOTIFICATIONS: '{{.GRAFANA_NOTIFICATIONS | default "policy"}}'
     cmds:
       - |-
+        case "$ENGINE:$NOTIFICATIONS" in
+          prometheus:policy|grafana:policy|grafana:webhook) ;;
+          *) echo 'GRAFANA_NOTIFICATIONS=webhook requires ENGINE=grafana, otherwise use policy.' >&2; exit 1 ;;
+        esac
         mkdir -- "$DESTINATION"
         mkdir -p -- "$DESTINATION/alertmanager" "$DESTINATION/prometheus/rules" "$DESTINATION/grafana/dashboards" "$DESTINATION/grafana/v2"
+        mkdir -p -- "$DESTINATION/examples/vector"
+        cp -- examples/vector/apache-http-status.yaml "$DESTINATION/examples/vector/"
         cp -- rendered/alertmanager.yaml "$DESTINATION/alertmanager/"
         cp -R -- rendered/*-dashboards "$DESTINATION/grafana/dashboards/"
         cp -- rendered/static-targets.json "$DESTINATION/grafana/v2/"
@@ -96,9 +103,15 @@ tasks:
         else
           cp -- rendered/*-recording-rules.yaml "$DESTINATION/prometheus/rules/"
           mkdir -p -- "$DESTINATION/grafana/provisioning/alerting"
-          cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
+          if [ "$NOTIFICATIONS" = webhook ]; then
+            for alerts in rendered/*grafana-alerts.yaml; do
+              {{.GO_TOOL}}jsonnet -S --ext-str-file alerts="$alerts" mixins/webhook-alerts.jsonnet > "$DESTINATION/grafana/provisioning/alerting/${alerts##*/}"
+            done
+          else
+            cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
+          fi
         fi
-        {{.GO_TOOL}}jsonnet --ext-str engine="$ENGINE" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
+        {{.GO_TOOL}}jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
 
   check:deployment:
     desc: Verifies both generated deployment bundles with the native Prometheus checker.
@@ -115,8 +128,22 @@ tasks:
         vars:
           ENGINE: grafana
           OUTPUT_DIR: "{{.BUNDLES}}/grafana"
+      - task: package:deployment
+        vars:
+          ENGINE: grafana
+          OUTPUT_DIR: "{{.BUNDLES}}/webhook"
+          GRAFANA_NOTIFICATIONS: webhook
       - |-
         root={{.BUNDLES | shellQuote}}
+        test ! -e "$root/grafana/grafana/provisioning/alerting/contact-points.yaml"
+        directory="$root/webhook/grafana/provisioning/alerting"
+        {{.GO_TOOL}}jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
+          local rules = std.parseYaml(std.extVar("rules")).groups[0].rules;
+          local contact = std.parseYaml(std.extVar("contact")).contactPoints[0];
+          local dashboard = std.extVar("dashboard");
+          assert contact.receivers[0].settings.url == "$OBSERVABILITY_WEBHOOK_URL";
+          assert std.all([r.notification_settings.receiver == contact.name && r.isPaused && r.dashboardUid == dashboard.uid && std.member([p.id for p in dashboard.panels], r.panelId) for r in rules]);
+          true'
         test -f "$root/prometheus/prometheus/rules/vector-rules.yaml"
         test ! -e "$root/prometheus/grafana/provisioning/alerting"
         test ! -e "$root/grafana/prometheus/rules/vector-rules.yaml"

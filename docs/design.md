@@ -35,6 +35,14 @@ Generation formats the complete artifact tree before publishing it, rejects over
 Each adapter in `mixins/` applies its upstream source to this repository's contracts.
 The deviations below exist for the stated reasons.
 
+### HTTP responses
+
+The [HTTP adapter](../mixins/http-status.libsonnet) normalizes valid completed responses into five classes after applying `increase` to each original counter, preserving reset handling.
+It retains the observer and routing scope but drops per-URL, raw status and method labels before storing the rolling counts.
+Each ratio uses volume from the same scope and five-minute window, with a minimum volume and pending period to avoid paging on one bad request.
+The [HAProxy exporter](https://github.com/haproxy/haproxy/tree/master/addons/promex) labels classes as `4xx`, while [Envoy](https://github.com/envoyproxy/envoy/blob/main/source/common/config/well_known_names.cc) extracts the digit into `envoy_response_code_class`.
+The Apache access-log adapter counts only completed responses and exports no paths or client identities.
+
 ### Platform health
 
 The [platform rules](../mixins/platform-alerts.libsonnet) select reload, evaluation and delivery signals from the [Prometheus](https://github.com/prometheus/prometheus/tree/main/documentation/prometheus-mixin) and [Alertmanager](https://github.com/prometheus/alertmanager/tree/main/doc/alertmanager-mixin) monitoring guidance rather than assuming an HA topology.

@@ -1,0 +1,30 @@
+sources:
+  apache_access:
+    type: file
+    include: [/var/log/apache2/access.log]
+    read_from: end
+transforms:
+  apache_status:
+    type: remap
+    inputs: [apache_access]
+    drop_on_error: true
+    source: |-
+      entry = parse_apache_log!(.message, format: "combined")
+      status = to_int!(entry.status)
+      if status < 100 || status > 599 { abort }
+      . = {"status": to_string(status)}
+  apache_counter:
+    type: log_to_metric
+    inputs: [apache_status]
+    metrics:
+      - type: counter
+        field: status
+        name: http_responses_total
+        namespace: apache
+        tags:
+          status: "{{status}}"
+sinks:
+  apache_metrics:
+    type: prometheus_exporter
+    inputs: [apache_counter]
+    address: 127.0.0.1:9599

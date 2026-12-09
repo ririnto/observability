@@ -10,6 +10,8 @@ local probe(module) = {
   ],
 };
 {
+  'apache-access': {},
+  grafana: {},
   prometheus: {},
   alertmanager: {},
   dnsmasq: probe('dnsmasq_dns'),

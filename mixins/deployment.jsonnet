@@ -31,6 +31,14 @@ local useAlertmanager = std.extVar('engine') == 'prometheus';
       alertmanagers: [{ file_sd_configs: [{ files: ['alertmanagers.json'] }] }],
     },
   }) + '\n',
+  [if !useAlertmanager && std.extVar('notifications') == 'webhook' then 'grafana/provisioning/alerting/contact-points.yaml']: std.manifestYamlDoc({
+    apiVersion: 1,
+    contactPoints: [{
+      orgId: 1,
+      name: 'observability-webhook',
+      receivers: [{ uid: 'obs-webhook', type: 'webhook', settings: { url: '$OBSERVABILITY_WEBHOOK_URL' } }],
+    }],
+  }) + '\n',
   'grafana/provisioning/dashboards/classic.yaml': std.manifestYamlDoc({
     apiVersion: 1,
     providers: [{

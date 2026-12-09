@@ -90,5 +90,7 @@ local groups = [
 ];
 {
   'platform-alert-rules.yaml': std.manifestYamlDoc({ groups: groups }) + '\n',
-  'platform-grafana-alerts.yaml': std.manifestYamlDoc(grafana(groups, 'Platform health')) + '\n',
+  'platform-grafana-alerts.yaml': std.manifestYamlDoc(grafana(groups, 'Platform health', {
+    SpringHttpServerErrors: { panel: { dashboard: 'obs-http-responses', id: 4 } },
+  })) + '\n',
 }

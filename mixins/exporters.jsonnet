@@ -1,1 +1,1 @@
-(import 'static-targets.libsonnet') + (import 'apache-http.libsonnet') + (import 'coredns.libsonnet') + (import 'platform-alerts.libsonnet')
+(import 'static-targets.libsonnet') + (import 'apache-http.libsonnet') + (import 'coredns.libsonnet') + (import 'platform-alerts.libsonnet') + (import 'http-status.libsonnet') + (import 'platform-dashboard.libsonnet')
