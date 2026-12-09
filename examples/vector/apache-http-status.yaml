@@ -10,7 +10,7 @@ transforms:
     drop_on_error: true
     source: |-
       entry = parse_apache_log!(.message, format: "combined")
-      status = to_int!(entry.status)
+      status = int!(entry.status)
       if status < 100 || status > 599 { abort }
       . = {"status": to_string(status)}
   apache_counter:
