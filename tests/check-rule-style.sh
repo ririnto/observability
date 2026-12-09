@@ -4,11 +4,8 @@ set -euo pipefail
 directory="$(mktemp -d)"
 trap 'rm -rf -- "$directory"' EXIT
 
-export CGO_ENABLED=0
-formatyaml() {
-	bash scripts/go-tool.sh formatyaml "$@"
-}
-formatyaml -check rendered/*.yaml
+formatyaml="$1"
+"$formatyaml" -check rendered/*.yaml
 cat >"$directory/passing.yaml" <<'YAML'
 rules:
   - expr: |-
@@ -29,14 +26,14 @@ sed 's/0 < requests_total/requests_total > 0/' "$directory/passing.yaml" >"$dire
 printf 'summary: &summary Requests detected\n' >"$directory/anchor.yaml"
 sed "s/(-0.5 <= \${latency result})/(\${latency result} >= -0.5)/" "$directory/passing.yaml" >"$directory/math.yaml"
 
-formatyaml -check "$directory/passing.yaml"
+"$formatyaml" -check "$directory/passing.yaml"
 for fixture in block comparison anchor math; do
 	case "$fixture" in
 	block) expected='use |- for a multiline scalar' ;;
 	comparison | math) expected='put numeric literals on the left of ordering comparisons' ;;
 	anchor) expected='use an anchor on a mapping with a merge key' ;;
 	esac
-	if diagnostic="$(formatyaml -check "$directory/$fixture.yaml" 2>&1)"; then
+	if diagnostic="$("$formatyaml" -check "$directory/$fixture.yaml" 2>&1)"; then
 		printf 'Accepted invalid rule YAML: %s\n' "$fixture" >&2
 		exit 1
 	elif [[ $diagnostic != *"$expected"* ]]; then
@@ -58,8 +55,8 @@ rules:
   - type: math
     expression: abs(${latency result}) ** 2 > 3
 YAML
-formatyaml "$directory/generate.yaml"
-formatyaml -check "$directory/generate.yaml"
+"$formatyaml" "$directory/generate.yaml"
+"$formatyaml" -check "$directory/generate.yaml"
 cat >"$directory/expected.yaml" <<'YAML'
 expr: |-
     (0 < up{path="a > 2"}) and (errors_total <= requests_total)

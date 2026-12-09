@@ -9,7 +9,7 @@ A firing alert during a scrape outage can send the operator to investigate the c
 Run this command from the repository root to use the TLC jar bundled with `tla-chaos-loop`.
 
 ```sh
-pnpm --filter @observability/formal-verification check:node-textfile
+go tool task check:node-textfile
 ```
 
 Set `TLA2TOOLS` to an alternate jar path to override the bundled jar.
@@ -55,5 +55,5 @@ Its states map to the model as follows.
 | Firing | `streak = SamplesToFire` |
 | Reset to Inactive | Any evaluation that keeps the window from six consecutive eligible samples |
 
-Update the Mermaid source when a model or `SamplesToFire` change moves a transition, then run `pnpm render:statecharts` from the repository root to redraw the SVG with the bundled renderer.
-`pnpm check:statecharts` fails when the SVG is older than the Mermaid source.
+Update the Mermaid source when a model or `SamplesToFire` change moves a transition, then run `go tool task render:statecharts` from the repository root to redraw the SVG with the bundled renderer.
+`go tool task check:statecharts` fails when the SVG is older than the Mermaid source.
