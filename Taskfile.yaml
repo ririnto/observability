@@ -142,8 +142,9 @@ tasks:
         printf '%s\n' '[{"targets":["dns.invalid:53"],"labels":{"prober":"blackbox.invalid:9115","cluster":"test"}}]' > "$directory/targets/dnsmasq.json"
         {{.GO_TOOL}}promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
         {{.GO_TOOL}}promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
-        {{.GO_TOOL}}jsonnet --ext-code-file discovered="$root/discovered.json" -e '
+        {{.GO_TOOL}}jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
           local target = std.extVar("discovered")[0].labels;
+          assert target.__scrape_interval__ == std.parseYaml(std.extVar("source")).datasources[0].jsonData.timeInterval;
           assert target.job == "nginx" && target.cluster == "test" && target.__metrics_path__ == "/status/format/prometheus";
           true'
         {{.GO_TOOL}}promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"

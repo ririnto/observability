@@ -109,6 +109,11 @@ func check(directory string) error {
 		org int
 		id  string
 	}]string)
+	type folderTitle struct {
+		org           int
+		folder, title string
+	}
+	titles := make(map[folderTitle]string)
 	for _, file := range files {
 		isGrafana := strings.HasSuffix(file.Name(), "grafana-alerts.yaml")
 		if isGrafana || strings.HasSuffix(file.Name(), "-rules.yaml") {
@@ -146,6 +151,11 @@ func check(directory string) error {
 							return fmt.Errorf("%s: duplicate Grafana UID %q in organization %d, previously in %s", path, rule.UID, group.OrgID, prior)
 						}
 						uids[key] = path
+						title := folderTitle{group.OrgID, group.Folder, rule.Title}
+						if prior, ok := titles[title]; ok {
+							return fmt.Errorf("%s: duplicate Grafana title %q in organization %d folder %q, previously in %s", path, rule.Title, group.OrgID, group.Folder, prior)
+						}
+						titles[title] = path
 						name, owner, counts = rule.Labels["prometheus_alertname"], "grafana", grafana
 						if name == "" {
 							return fmt.Errorf("%s: Grafana alert %q is missing the prometheus_alertname label", path, rule.Title)
@@ -178,6 +188,9 @@ func check(directory string) error {
 				}
 			}
 		}
+	}
+	if len(prometheus) == 0 && len(grafana) == 0 {
+		return fmt.Errorf("%s: no alert rules to compare", directory)
 	}
 	var missing []string
 	for _, alert := range slices.Sorted(maps.Keys(prometheus)) {

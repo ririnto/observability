@@ -1,4 +1,5 @@
 local scrapes = (import 'targets.libsonnet').scrapes + (import 'platform-jobs.libsonnet');
+local scrapeInterval = '1m';
 local inventory(job) = 'targets/' + job + '.json';
 local useAlertmanager = std.extVar('engine') == 'prometheus';
 
@@ -17,6 +18,7 @@ local useAlertmanager = std.extVar('engine') == 'prometheus';
     },
   }) + '\n',
   'prometheus/prometheus.yml': std.manifestYamlDoc({
+    global: { scrape_interval: scrapeInterval },
     rule_files: ['rules/*.yaml'],
     scrape_configs: [
       scrapes[job] {
@@ -47,6 +49,7 @@ local useAlertmanager = std.extVar('engine') == 'prometheus';
       type: 'prometheus',
       access: 'proxy',
       url: '$PROMETHEUS_URL',
+      jsonData: { timeInterval: scrapeInterval },
       editable: false,
     }],
   }) + '\n',
