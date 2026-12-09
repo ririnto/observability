@@ -131,15 +131,15 @@
       "pluginVersion": "v13.0.0",
       "targets": [
         {
-          "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", container!~\"POD|\"}) by (container)",
+          "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", container!~\"POD|\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
           "legendFormat": "{{container}}"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"cpu\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"})",
+          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"cpu\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"})",
           "legendFormat": "PodRequests"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"cpu\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"})",
+          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"cpu\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"})",
           "legendFormat": "PodLimits"
         }
       ],
@@ -275,15 +275,15 @@
       "pluginVersion": "v13.0.0",
       "targets": [
         {
-          "expr": "sum(container_memory_working_set_bytes{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", id!=\"\", container!~\"POD|\"}) by (container)",
+          "expr": "sum(container_memory_working_set_bytes{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", id!=\"\", container!~\"POD|\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
           "legendFormat": "{{container}}"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"memory\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}) by (container)",
+          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"memory\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
           "legendFormat": "PodRequests - {{container}}"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"memory\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}) by (container)",
+          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"memory\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
           "legendFormat": "PodLimits - {{container}}"
         }
       ],
@@ -374,11 +374,11 @@
       "pluginVersion": "v13.0.0",
       "targets": [
         {
-          "expr": "sum(irate(container_network_transmit_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m])) by (pod)",
+          "expr": "sum(irate(container_network_transmit_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
           "legendFormat": "Tx_{{pod}}"
         },
         {
-          "expr": "sum(irate(container_network_receive_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m])) by (pod)",
+          "expr": "sum(irate(container_network_receive_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
           "legendFormat": "Rx_{{pod}}"
         }
       ],
@@ -469,11 +469,11 @@
       "pluginVersion": "v13.0.0",
       "targets": [
         {
-          "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m])) by (pod)",
+          "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
           "legendFormat": "Tx_{{pod}}"
         },
         {
-          "expr": "sum(irate(container_network_receive_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m])) by (pod)",
+          "expr": "sum(irate(container_network_receive_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
           "legendFormat": "Rx_{{pod}}"
         }
       ],

@@ -67,6 +67,7 @@ The Kubernetes, Istio and Node Exporter additions complement rather than replace
 ### NGINX VTS
 
 - The enhanced dashboard renders the upstream panels with Loki disabled.
+  Its Kubernetes resource queries match pods reporting VTS connections for the selected job before aggregation, so **All** does not include unrelated workloads.
 - The success rate divides response classes `1xx` through `3xx` by all five classes, excludes the duplicate `host="*"` aggregate, and requires a positive request rate.
 - The adapter substitutes zero for a missing success series, because the upstream fallback for zero success can hide all-error traffic.
 - When one job or cluster disappears while others still return results, Prometheus resolves its alert at the next evaluation, while Grafana can keep it until it evicts the series.

@@ -19,6 +19,13 @@ local mixin =
       },
     },
   };
+// Restrict the upstream sum's input, before it drops the pod identity.
+local scopeResource(expr) =
+  assert std.startsWith(expr, 'sum(') && std.endsWith(expr, ')') : 'Unrecognized VTS resource query: ' + expr;
+  local parts = std.splitLimit(expr, ') by (', 1);
+  local podFilter = ' and on (cluster, namespace, pod) nginx_vts_main_connections{cluster="$cluster", job=~"$job", namespace!="", pod!="", status="active"}';
+  if std.length(parts) == 2 then parts[0] + podFilter + ') by (' + parts[1]
+  else std.substr(expr, 0, std.length(expr) - 1) + podFilter + ')';
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local upstreamAlert = config.defaultTemplate.L1.appTemplates.nginxVts.alert;
 local requestRate = 'sum by (job, cluster) (rate(nginx_vts_server_requests_total{job=~".+", host!="*", code=~"%s"}[5m]))';
@@ -49,6 +56,12 @@ local alertGroups = [{
   local dashboard = mixin.grafanaDashboards[name],
   ['nginx-vts-dashboards/' + name + '.json']: std.manifestJsonEx(
     dashboard {
+      panels: [
+        if std.member(['CPU Usage', 'Memory Usage', 'Transmit/Receive Bandwidth', 'Transmit/Receive Drops'], panel.title) && panel.type == 'timeseries' then
+          panel { targets: [target { expr: scopeResource(target.expr) } for target in panel.targets] }
+        else panel
+        for panel in super.panels
+      ],
       templating+: {
         list: [
           if variable.name == 'host' then
