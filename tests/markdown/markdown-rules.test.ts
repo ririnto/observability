@@ -14,12 +14,6 @@ import { lint } from "markdownlint/sync";
 import { afterAll, expect, test } from "vitest";
 
 import linksResolve from "../../rules/links-resolve.ts";
-import {
-  headingAnchors,
-  links,
-  maskCode,
-  slugify
-} from "../../rules/markdown-links.ts";
 import noBoxDrawing from "../../rules/no-box-drawing.ts";
 import noEmDash from "../../rules/no-em-dash.ts";
 import proseFormat from "../../rules/prose-format.ts";
@@ -141,12 +135,42 @@ test("reports relative links and anchors that do not resolve", () => {
   ]);
 });
 
-test("derives GitHub anchors", () => {
-  expect(slugify("Monitor Node Exporter")).toBe("monitor-node-exporter");
-  expect(slugify("What's new? (v2)")).toBe("whats-new-v2");
-  expect(slugify("API [reference](api.md)")).toBe("api-reference");
-  expect(headingAnchors("## Same\n\n## Same\n\n## Same\n").size).toBe(3);
-  expect(links(maskCode("a [b](c)\n```sh\n[d](e)\n```\n"))).toEqual([
-    { line: 1, target: "c" }
+test("resolves Markdown syntax and reports malformed destinations without crashing", () => {
+  const source = path.join(scratch, "syntax.md");
+  writeFileSync(
+    source,
+    [
+      "# Reference",
+      "",
+      "[code](<docs/guide (v2).md#read-the-api>)",
+      "[reference][setext]",
+      "[duplicate](docs/design.md?plain=1#usage-1)",
+      "[top](#top)",
+      "[external](//example.org/path)",
+      "[bad](docs/%xx.md)",
+      "[image]: missing.png",
+      "[setext]: <docs/guide (v2).md#next-steps>",
+      "",
+      "<!-- [ignored](missing.md) -->"
+    ].join("\n")
+  );
+  mkdirSync(path.join(scratch, "docs"), { recursive: true });
+  writeFileSync(
+    path.join(scratch, "docs/guide (v2).md"),
+    "# Read the `API`\n\nNext steps\n----------\n"
+  );
+  writeFileSync(path.join(scratch, "docs/design.md"), "# Usage\n\n## Usage\n");
+  const findings = lint({
+    config: { default: false, "docs/links-resolve": true },
+    customRules: [linksResolve],
+    files: [source]
+  });
+  expect(
+    Object.values(findings)
+      .flat()
+      .map(({ lineNumber, errorDetail }) => [lineNumber, errorDetail])
+  ).toEqual([
+    [8, "docs/%xx.md contains invalid URL encoding"],
+    [9, "missing.png does not exist"]
   ]);
 });
