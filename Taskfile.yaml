@@ -41,6 +41,7 @@ tasks:
       - check:alert-parity
       - check:alertmanager
       - check:dashboard
+      - check:deployment
       - check:formal-verification
       - check:go
       - check:jsonnet
@@ -72,6 +73,60 @@ tasks:
       - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml
       - go test -c -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/workflowcheck
       - task: generate:inputs
+
+  package:deployment:
+    desc: Copies the rendered artifacts into a deployment bundle for one alert engine.
+    requires:
+      vars:
+        - name: ENGINE
+          enum: [prometheus, grafana]
+        - OUTPUT_DIR
+    env:
+      ENGINE: "{{.ENGINE}}"
+      DESTINATION: "{{.OUTPUT_DIR}}"
+    cmds:
+      - |-
+        mkdir -- "$DESTINATION"
+        mkdir -p -- "$DESTINATION/alertmanager" "$DESTINATION/prometheus/rules" "$DESTINATION/grafana/dashboards" "$DESTINATION/grafana/v2"
+        cp -- rendered/alertmanager.yaml "$DESTINATION/alertmanager/"
+        cp -R -- rendered/*-dashboards "$DESTINATION/grafana/dashboards/"
+        cp -- rendered/static-targets.json "$DESTINATION/grafana/v2/"
+        if [ "$ENGINE" = prometheus ]; then
+          cp -- rendered/*-rules.yaml "$DESTINATION/prometheus/rules/"
+        else
+          cp -- rendered/*-recording-rules.yaml "$DESTINATION/prometheus/rules/"
+          mkdir -p -- "$DESTINATION/grafana/provisioning/alerting"
+          cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
+        fi
+        printf '%s\n' 'rule_files:' '  - rules/*.yaml' > "$DESTINATION/prometheus/prometheus.yml"
+
+  check:deployment:
+    desc: Verifies both generated deployment bundles with the native Prometheus checker.
+    vars:
+      BUNDLES:
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-bundles.XXXXXX"
+    cmds:
+      - defer: rm -rf -- {{.BUNDLES | shellQuote}}
+      - task: package:deployment
+        vars:
+          ENGINE: prometheus
+          OUTPUT_DIR: "{{.BUNDLES}}/prometheus"
+      - task: package:deployment
+        vars:
+          ENGINE: grafana
+          OUTPUT_DIR: "{{.BUNDLES}}/grafana"
+      - |-
+        root={{.BUNDLES | shellQuote}}
+        test -f "$root/prometheus/prometheus/rules/vector-rules.yaml"
+        test ! -e "$root/prometheus/grafana/provisioning/alerting"
+        test ! -e "$root/grafana/prometheus/rules/vector-rules.yaml"
+        for rules in rendered/*-recording-rules.yaml; do
+          cmp "$rules" "$root/grafana/prometheus/rules/${rules##*/}"
+        done
+        for rules in rendered/*grafana-alerts.yaml; do
+          cmp "$rules" "$root/grafana/grafana/provisioning/alerting/${rules##*/}"
+        done
+        {{.GO_TOOL}}promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
 
   generate:inputs:
     desc: Links the pinned upstream sources and Jsonnet libraries from the Go module cache.

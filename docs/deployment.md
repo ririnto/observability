@@ -1,5 +1,20 @@
 # Deploy the configuration
 
+## Build a deployment bundle
+
+Choose `ENGINE=prometheus` or `ENGINE=grafana`.
+Run the package task from the repository root and give it a new output directory.
+
+```sh
+go tool task package:deployment ENGINE=prometheus OUTPUT_DIR=./observability-bundle
+```
+
+The bundle always contains the recording rules, both dashboard formats, and the sample Alertmanager configuration.
+It includes alert rules for only the selected engine.
+Add your scrape configuration to `prometheus/prometheus.yml`, which already references the matching rules.
+Import the Classic dashboards from `grafana/dashboards/` and the V2 resource from `grafana/v2/`.
+In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
+
 ## Load the configuration
 
 1. Scrape the jobs in the [target reference](targets.md) under the job names shown there, because the generated PromQL selects data by job name.
