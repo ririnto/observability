@@ -6,8 +6,6 @@ A firing alert during a scrape outage can send the operator to investigate the c
 
 ## Run the check
 
-Install the repository dependencies with `pnpm install --frozen-lockfile`.
-Install Java.
 Run this command from the repository root to use the TLC jar bundled with `tla-chaos-loop`.
 
 ```sh
@@ -47,7 +45,7 @@ Restore the conjunct and rerun the check.
 
 ![NodeTextfile statechart](statechart.svg)
 
-Set `STATECHART` to the path of `scripts/statechart` in pstack 0.15.48's `statechart` skill.
+Set `STATECHART` to the path of `scripts/statechart` in pstack's `statechart` skill.
 Set `TLA2TOOLS` to a TLC jar supported by the statechart tool.
 Run these commands from the repository root.
 

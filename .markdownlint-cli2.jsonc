@@ -3,6 +3,7 @@
   "config": {
     "code-block-style": { "style": "fenced" },
     "docs/no-box-drawing": true,
+    "docs/links-resolve": true,
     "docs/no-em-dash": true,
     "docs/prose-format": true,
     "line-length": false,
@@ -15,6 +16,7 @@
     "table-column-style": { "style": "compact" }
   },
   "customRules": [
+    "rules/links-resolve.ts",
     "rules/no-box-drawing.ts",
     "rules/no-em-dash.ts",
     "rules/prose-format.ts"

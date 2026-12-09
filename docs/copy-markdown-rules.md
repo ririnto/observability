@@ -1,34 +1,21 @@
 # Copy the Markdown rules
 
-Copy these files from `tooling/pnpm/rules/` to your repository's `rules/` directory.
-Use the Node.js runtime and dependencies selected by the pnpm profile.
+The Markdownlint rules under `rules/` came from the `tooling/pnpm` profile and are maintained here.
+To copy them into another repository, take the files below and merge the matching entries from [`.markdownlint-cli2.jsonc`](../.markdownlint-cli2.jsonc) into that repository's configuration.
 
 | Rule | Files |
 | --- | --- |
+| `docs/links-resolve` | `links-resolve.ts` and `markdown-links.ts` |
+| `docs/no-box-drawing` | `no-box-drawing.ts` and `no-box-drawing.LICENSE` |
+| `docs/no-em-dash` | `no-em-dash.ts`, `markdown-prose.ts`, and `no-em-dash.LICENSE` |
 | `docs/prose-format` | `prose-format.ts` and `prose-format.LICENSE` |
-| `docs/no-box-drawing` | `no-box-drawing.ts`, `no-box-drawing.test.ts`, and `no-box-drawing.LICENSE` |
-| `docs/no-em-dash` | `no-em-dash.ts`, `markdown-prose.ts`, `no-em-dash.test.ts`, and `no-em-dash.LICENSE` |
 
-Merge these entries into your `.markdownlint-cli2.jsonc`.
 When migrating the former box search-replace setup, remove its box entry and remove the plugin registration and dependency if no other search-replace rules use them.
-
-```json
-{
-  "config": {
-    "docs/no-box-drawing": true,
-    "docs/no-em-dash": true,
-    "docs/prose-format": true
-  },
-  "customRules": [
-    "rules/no-box-drawing.ts",
-    "rules/no-em-dash.ts",
-    "rules/prose-format.ts"
-  ]
-}
-```
 
 ## Coverage
 
+- `docs/links-resolve` checks that relative links and images exist and that each `#anchor` matches a GitHub heading in the target document.
+  It skips external URLs, code, and anchors into non-Markdown files.
 - `docs/prose-format` checks English sentence and semicolon joins in headings, paragraphs, and individual table cells.
   It skips Markdown code, links, and frontmatter, and leaves Korean prose alone.
 - `docs/no-box-drawing` checks U+2500 through U+257F in Markdown source, including code.
@@ -39,14 +26,5 @@ When migrating the former box search-replace setup, remove its box entry and rem
 
 ## Verify the copy
 
-Run the profile's Markdownlint command and the two character-rule behavior tests.
-
-```sh
-pnpm check:markdownlint-cli2
-pnpm exec vitest run rules/no-box-drawing.test.ts rules/no-em-dash.test.ts
-```
-
-Copy `scripts/check-typescript-scripts.ts` and `scripts/typescript-script-allowlist.json` with the profile's `check:typescript-scripts` package script.
-Run `pnpm check:typescript-scripts` from the target project root in a Git checkout.
-The check reports `.cjs` and `.mjs` paths in the Git index or unignored working tree.
-For a host that requires one of those extensions, record the exact project-relative path and a nonempty reason in the allowlist.
+Run the target repository's Markdownlint command.
+[The rule tests](../tests/markdown/markdown-rules.test.ts) exercise each rule against fixtures and are specific to this repository's layout.
