@@ -22,6 +22,8 @@ function(groups, folder, overrides={})
           } + std.get(overrides, rule.alert, {});
           {
             uid: settings.uid,
+            [if 'panel' in settings then 'dashboardUid']: settings.panel.dashboard,
+            [if 'panel' in settings then 'panelId']: settings.panel.id,
             title: settings.title,
             condition: 'B',
             noDataState: 'OK',

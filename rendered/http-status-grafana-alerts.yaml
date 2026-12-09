@@ -1,0 +1,81 @@
+apiVersion: 1
+groups:
+  - folder: HTTP responses
+    interval: 1m
+    name: http-status
+    orgId: 1
+    rules:
+      - annotations:
+          description: Inspect client requests, routing, authentication and rate limits.
+          summary: Sustained HTTP 4xx responses at {{ $labels.observer }}.
+        condition: B
+        dashboardUid: obs-http-responses
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.2 < sum without (status_class) (target_status_class:http_responses:increase5m{status_class="4xx"}) / (20 <= sum without (status_class) (target_status_class:http_responses:increase5m))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: HttpClientErrorRatioHigh
+          severity: warning
+          status_class: 4xx
+        noDataState: OK
+        panelId: 3
+        title: HttpClientErrorRatioHigh
+        uid: obs-3e5527780d9a574cd9d1b86291d64225
+      - annotations:
+          description: Inspect application failures and upstream availability.
+          summary: Sustained HTTP 5xx responses at {{ $labels.observer }}.
+        condition: B
+        dashboardUid: obs-http-responses
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.05 < sum without (status_class) (target_status_class:http_responses:increase5m{status_class="5xx",observer!="spring"}) / (20 <= sum without (status_class) (target_status_class:http_responses:increase5m))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: HttpServerErrorRatioHigh
+          severity: warning
+          status_class: 5xx
+        noDataState: OK
+        panelId: 4
+        title: HttpServerErrorRatioHigh
+        uid: obs-1d1e60fd32e74085d38e6be1c87d97e7

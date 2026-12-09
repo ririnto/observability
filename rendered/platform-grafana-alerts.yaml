@@ -12,7 +12,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: up{job=~"alertmanager|dnsmasq|envoy|jvm-exporter|monit|nodejs|prometheus|spring-actuator"} == 0
+              expr: up{job=~"alertmanager|apache-access|dnsmasq|envoy|grafana|jvm-exporter|monit|nodejs|prometheus|spring-actuator"} == 0
               instant: true
               range: false
               refId: A
@@ -531,6 +531,7 @@ groups:
           description: Inspect application exceptions, recent releases and upstream dependencies.
           summary: Spring is returning sustained HTTP server errors.
         condition: B
+        dashboardUid: obs-http-responses
         data:
           - datasourceUid: prometheus
             model:
@@ -559,5 +560,6 @@ groups:
           prometheus_alertname: SpringHttpServerErrors
           severity: warning
         noDataState: OK
+        panelId: 4
         title: SpringHttpServerErrors
         uid: obs-54bdd23ff4f6a10e83e1f8cdc47f5870

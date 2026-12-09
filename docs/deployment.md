@@ -32,6 +32,15 @@ Review existing dashboard UIDs before enabling the provider: a matching UID upda
 Remove obsolete dashboards explicitly, and import the V2 resource from `grafana/v2/` separately.
 In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
 
+### Deliver Grafana notifications
+
+The default Grafana bundle leaves notification policies and contact points unchanged.
+For a dedicated webhook, package with `ENGINE=grafana GRAFANA_NOTIFICATIONS=webhook` and set `OBSERVABILITY_WEBHOOK_URL` in the Grafana server environment before provisioning.
+This mode creates the `observability-webhook` contact point and routes the bundled Grafana rules directly to it, without replacing the organization’s policy tree.
+Reserve that contact point name and UID for the bundle and verify the destination with Grafana’s test notification before unpausing any rule.
+Returning to policy routing removes the direct receiver from the rule files.
+Explicitly remove the unused contact point after reprovisioning.
+
 ### Verify an installation
 
 Check Prometheus **Status → Targets** for an expected job, address, path, and cluster label, then query `up` for that job and instance.
@@ -58,7 +67,8 @@ Passing repository checks does not prove that an installed exporter is reachable
 | Component | Prometheus rules | Recording rules | Dashboards | Grafana alert rules |
 | --- | --- | --- | --- | --- |
 | Static targets and Vector | [`prometheus-rules.yaml`](../rendered/prometheus-rules.yaml) and [`vector-rules.yaml`](../rendered/vector-rules.yaml) | None | [`static-targets.json`](../rendered/static-targets.json) | [`grafana-alerts.yaml`](../rendered/grafana-alerts.yaml) in `Static targets` |
-| Platform health | [`platform-alert-rules.yaml`](../rendered/platform-alert-rules.yaml) | None | None | [`platform-grafana-alerts.yaml`](../rendered/platform-grafana-alerts.yaml) in `Platform health` |
+| HTTP responses | [`http-status-alert-rules.yaml`](../rendered/http-status-alert-rules.yaml) | [`http-status-recording-rules.yaml`](../rendered/http-status-recording-rules.yaml) | [`http-responses.json`](../rendered/platform-dashboards/http-responses.json) | [`http-status-grafana-alerts.yaml`](../rendered/http-status-grafana-alerts.yaml) in `HTTP responses` |
+| Platform health | [`platform-alert-rules.yaml`](../rendered/platform-alert-rules.yaml) | None | [`platform-health.json`](../rendered/platform-dashboards/platform-health.json) | [`platform-grafana-alerts.yaml`](../rendered/platform-grafana-alerts.yaml) in `Platform health` |
 | Kubernetes | [`kubernetes-alert-rules.yaml`](../rendered/kubernetes-alert-rules.yaml) | [`kubernetes-recording-rules.yaml`](../rendered/kubernetes-recording-rules.yaml) | [`kubernetes-dashboards/`](../rendered/kubernetes-dashboards/) | [`kubernetes-grafana-alerts.yaml`](../rendered/kubernetes-grafana-alerts.yaml) in `Kubernetes` |
 | Node Exporter | [`node-exporter-alert-rules.yaml`](../rendered/node-exporter-alert-rules.yaml) | [`node-exporter-recording-rules.yaml`](../rendered/node-exporter-recording-rules.yaml) | [`node-exporter-dashboards/`](../rendered/node-exporter-dashboards/) | [`node-exporter-grafana-alerts.yaml`](../rendered/node-exporter-grafana-alerts.yaml) in `Node Exporter` |
 | Istio | [`istio-alert-rules.yaml`](../rendered/istio-alert-rules.yaml) | None | [`istio-dashboards/`](../rendered/istio-dashboards/) | [`istio-grafana-alerts.yaml`](../rendered/istio-grafana-alerts.yaml) in `Istio` |
@@ -78,6 +88,31 @@ Route by `severity` and `owner`.
 To select a specific rule, use `alertname` for Prometheus and `prometheus_alertname` for Grafana.
 Grafana can raise `DatasourceError` alerts on its own, so route those separately when you enable them.
 See [alert evaluation](design.md#alert-evaluation) for the Grafana behaviors that differ from Prometheus.
+
+## Monitor HTTP response classes
+
+Load the HTTP recording rules into the Prometheus data source even when Grafana evaluates the alerts.
+Both [deployment modes](#build-a-deployment-bundle) already include them and provision the two Classic platform dashboards.
+In Grafana open **HTTP responses by observation point**, select a series for the affected observer, and compare its error ratio with its response volume.
+HTTP alerts link to their respective dashboard panels.
+A healthy observed target with traffic can show zero errors.
+Absent instrumentation or an idle interval does not imply zero percent errors.
+
+- For HAProxy use frontend response counters, for NGINX use named VTS hosts, and for standalone Envoy enable the downstream HTTP connection manager counters with default stat tags.
+- For Istio use source-reporter HTTP or HTTP/2 traffic with destination service labels, not a sum of source and destination reports.
+- The Kubernetes API server (`kube-apiserver`), Prometheus, Alertmanager, Grafana and Spring Actuator use their status-labelled request counters or classic histogram counts.
+  Populate the `grafana` inventory to scrape the Grafana server itself.
+- Node.js default process metrics do not contain HTTP status codes.
+  Expose `http_requests_total{status_code="503"}` and the corresponding counters for **all** completed response codes under `nodejs`, incrementing once per finished response.
+- Apache `mod_status` does not expose a status breakdown.
+  For Apache Combined access logs use the optional [Vector configuration](../examples/vector/apache-http-status.yaml), adjust its input path and private listener, then add that listener to the `apache-access` inventory.
+  Keep the separate `apache-exporter` job for worker and scrape health.
+
+For rollout, test the contact point and route `owner=grafana` or `owner=prometheus` to one notification path before enabling the matching rules.
+An edge proxy, a mesh proxy and an application can observe the same request: choose the paging layer, rather than adding their rates or paging once per observer.
+The existing Istio and NGINX aggregate alerts intentionally include mixed failures and can overlap the class-specific alerts.
+Spring retains its existing 5xx rule instead of sending a second notification.
+For DNS, JVM process metrics, host collectors, Vector internals and other non-HTTP signals, use the service-specific alerts rather than attributing scrape or probe failures to HTTP 4xx or 5xx.
 
 ## Monitor platform services
 

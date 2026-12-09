@@ -6,7 +6,7 @@ groups:
         annotations:
           description: Check discovery, the metrics endpoint and any probe exporter for {{ $labels.instance }}.
           summary: Scrape failed for {{ $labels.job }}.
-        expr: up{job=~"alertmanager|dnsmasq|envoy|jvm-exporter|monit|nodejs|prometheus|spring-actuator"} == 0
+        expr: up{job=~"alertmanager|apache-access|dnsmasq|envoy|grafana|jvm-exporter|monit|nodejs|prometheus|spring-actuator"} == 0
         for: 5m
         labels:
           owner: prometheus

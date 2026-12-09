@@ -1,0 +1,41 @@
+local fixture = import 'fixture.libsonnet';
+local cases = fixture.buildRuleCase(['../../rendered/http-status-recording-rules.yaml', '../../rendered/http-status-alert-rules.yaml']);
+local client = 'HttpClientErrorRatioHigh';
+local server = 'HttpServerErrorRatioHigh';
+local firing(name, time, observers) = fixture.query('count by (observer) (ALERTS{alertname="%s",alertstate="firing"})' % name, time, [
+  ['{observer="%s"}' % obs, 1]
+  for obs in observers
+]);
+{
+  group_eval_order: ['http-response-counts', 'http-status'],
+} + cases('normalize native class and exact-code series without mixing layers or spring server alerts', [
+  ['nginx_vts_server_requests_total{job="nginx",host="web",code="4xx"}', '0+10x15'],
+  ['nginx_vts_server_requests_total{job="nginx",host="*",code="5xx"}', '0+1000x15'],
+  ['haproxy_frontend_http_responses_total{job="haproxy",proxy="web",code="5xx"}', '0+10x15'],
+  ['envoy_http_downstream_rq_xx{job="envoy",envoy_http_conn_manager_prefix="router",envoy_response_code_class="4"}', '0+10x15'],
+  ['istio_requests_total{job="integrations/istio",reporter="source",request_protocol="http2",response_code="503"}', '0+10x15'],
+  ['istio_requests_total{job="integrations/istio",reporter="destination",request_protocol="http2",response_code="400"}', '0+1000x15'],
+  ['istio_requests_total{job="integrations/istio",reporter="source",request_protocol="grpc",response_code="400"}', '0+1000x15'],
+  ['apiserver_request_total{job="kube-apiserver",code="429"}', '0+10x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",status="400"}', '0+10x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",status="503"}', '0+10x15'],
+  ['http_requests_total{job="nodejs",status_code="401"}', '0+10x15'],
+  ['apache_http_responses_total{job="apache-access",status="503"}', '0+10x15'],
+  ['prometheus_http_requests_total{job="prometheus",code="422"}', '0+10x15'],
+  ['alertmanager_http_request_duration_seconds_count{job="alertmanager",code="502"}', '0+10x15'],
+  ['grafana_http_request_duration_seconds_count{job="grafana",status_code="403"}', '0+10x15'],
+], [], [
+  firing(client, '4m', []),
+  firing(server, '4m', []),
+  firing(client, '10m', ['nginx', 'envoy', 'kubernetes', 'nodejs', 'spring', 'prometheus', 'grafana']),
+  firing(server, '10m', ['istio', 'haproxy', 'apache', 'alertmanager']),
+]) + cases('separate instances, ignore sparse or idle traffic and clear on recovery after a reset', [
+  ['http_requests_total{job="nodejs",instance="quiet",status_code="500"}', '0+1x20'],
+  ['http_requests_total{job="nodejs",instance="idle",status_code="500"}', '100x20'],
+  ['http_requests_total{job="nodejs",instance="busy",cluster="east",status_code="503"}', '1000+10x7 0+10x4 40x10'],
+  ['http_requests_total{job="nodejs",instance="busy",cluster="west",status_code="200"}', '0+1000x22'],
+  ['http_requests_total{job="nodejs",instance="busy",cluster="east",status_code="200"}', '0x12 0+100x9'],
+], [], [
+  fixture.query('count by (cluster, instance) (ALERTS{alertname="HttpServerErrorRatioHigh",alertstate="firing"})', '10m', [['{cluster="east",instance="busy"}', 1]]),
+  firing(server, '20m', []),
+])

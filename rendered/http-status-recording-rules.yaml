@@ -1,0 +1,48 @@
+groups:
+  - interval: 1m
+    name: http-response-counts
+    rules:
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(nginx_vts_server_requests_total{job=~"nginx|nginx-health-traffic",host!="*",code=~"[1-5]xx"}[5m]), "status_class", "${1}xx", "code", "([1-5])xx"))
+        labels:
+          observer: nginx
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, proxy, status_class) (label_replace(increase(haproxy_frontend_http_responses_total{job="haproxy",code=~"[1-5]xx"}[5m]), "status_class", "${1}xx", "code", "([1-5])xx"))
+        labels:
+          observer: haproxy
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, envoy_http_conn_manager_prefix, status_class) (label_replace(increase(envoy_http_downstream_rq_xx{job="envoy",envoy_response_code_class=~"[1-5]"}[5m]), "status_class", "${1}xx", "envoy_response_code_class", "([1-5])"))
+        labels:
+          observer: envoy
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, destination_workload_namespace, destination_canonical_service, status_class) (label_replace(increase(istio_requests_total{job="integrations/istio",reporter="source",request_protocol=~"http|http2",response_code=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "response_code", "([1-5])[0-9]{2}"))
+        labels:
+          observer: istio
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(apiserver_request_total{job="kube-apiserver",code=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "code", "([1-5])[0-9]{2}"))
+        labels:
+          observer: kubernetes
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(http_server_requests_seconds_count{job="spring-actuator",status=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "status", "([1-5])[0-9]{2}"))
+        labels:
+          observer: spring
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(http_requests_total{job="nodejs",status_code=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "status_code", "([1-5])[0-9]{2}"))
+        labels:
+          observer: nodejs
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(apache_http_responses_total{job="apache-access",status=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "status", "([1-5])[0-9]{2}"))
+        labels:
+          observer: apache
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(prometheus_http_requests_total{job="prometheus",code=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "code", "([1-5])[0-9]{2}"))
+        labels:
+          observer: prometheus
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(alertmanager_http_request_duration_seconds_count{job="alertmanager",code=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "code", "([1-5])[0-9]{2}"))
+        labels:
+          observer: alertmanager
+        record: target_status_class:http_responses:increase5m
+      - expr: sum by (job, cluster, instance, status_class) (label_replace(increase(grafana_http_request_duration_seconds_count{job="grafana",status_code=~"[1-5][0-9]{2}"}[5m]), "status_class", "${1}xx", "status_code", "([1-5])[0-9]{2}"))
+        labels:
+          observer: grafana
+        record: target_status_class:http_responses:increase5m

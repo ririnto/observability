@@ -1,0 +1,24 @@
+groups:
+  - interval: 1m
+    name: http-status
+    rules:
+      - alert: HttpClientErrorRatioHigh
+        annotations:
+          description: Inspect client requests, routing, authentication and rate limits.
+          summary: Sustained HTTP 4xx responses at {{ $labels.observer }}.
+        expr: 0.2 < sum without (status_class) (target_status_class:http_responses:increase5m{status_class="4xx"}) / (20 <= sum without (status_class) (target_status_class:http_responses:increase5m))
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+          status_class: 4xx
+      - alert: HttpServerErrorRatioHigh
+        annotations:
+          description: Inspect application failures and upstream availability.
+          summary: Sustained HTTP 5xx responses at {{ $labels.observer }}.
+        expr: 0.05 < sum without (status_class) (target_status_class:http_responses:increase5m{status_class="5xx",observer!="spring"}) / (20 <= sum without (status_class) (target_status_class:http_responses:increase5m))
+        for: 5m
+        labels:
+          owner: prometheus
+          severity: warning
+          status_class: 5xx
