@@ -7,12 +7,12 @@ import type { MicromarkToken, Rule } from "markdownlint";
 
 const markdown = new MarkdownIt({ html: true });
 
-const tokensOf = function* walkTokens(
+const tokensOf = function* tokensOf(
   tokens: readonly MicromarkToken[]
 ): Generator<MicromarkToken> {
   for (const token of tokens) {
     yield token;
-    yield* walkTokens(token.children);
+    yield* tokensOf(token.children);
   }
 };
 
