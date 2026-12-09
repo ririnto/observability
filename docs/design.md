@@ -51,6 +51,7 @@ The deviations below exist for the stated reasons.
 ### Istio
 
 - Zero-width Grafonnet row headers become 24 columns, because the Classic dashboard schema requires a nonzero width.
+- The overview places file descriptor and heap panels beside the CPU and memory panels to avoid the upstream overlap with the alert list.
 - The HTTP error expression counts 4xx and 5xx responses, and the gRPC expression counts nonzero numeric status codes.
 - `IstioListenerConfigConflictsCritical` sums the inbound and outbound listener conflict gauges, so either gauge can trigger it alone and both count when present.
 - The adapter evaluates the seven upstream alerts once per minute.
@@ -83,6 +84,7 @@ Grafana evaluates each Prometheus expression as an instant query and triggers fo
 Prometheus applies the same comparison in PromQL, and the Vector rule keeps its Grafana query with the `0 < $A` Math condition.
 Grafana treats an empty result as normal and can emit a separate `DatasourceError` alert when the query fails.
 A series that disappears can keep its previous Grafana state until eviction, as described in [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/).
+The [alert parity checker](../cmd/alertparity/main.go) guards the rendered query, timing, routing labels, and Grafana evaluation settings.
 Grafana includes variant labels in titles when several rules share a Prometheus name, so the `prometheus_alertname` label keeps the original name for routing and parity checks.
 
 ## Visualization

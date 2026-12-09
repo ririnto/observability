@@ -76,6 +76,30 @@ describe("repository contracts", () => {
     ).toEqual([]);
   });
 
+  test("classic Grafana panels do not overlap on the same grid", () => {
+    interface Panel {
+      gridPos: { h: number; w: number; x: number; y: number };
+      title: string;
+    }
+    for (const file of tracked("rendered/*-dashboards/*.json")) {
+      const { panels } = JSON.parse(read(file)) as { panels: Panel[] };
+      for (const [index, first] of panels.entries()) {
+        const a = first.gridPos;
+        for (const second of panels.slice(index + 1)) {
+          const b = second.gridPos;
+          const overlaps =
+            a.x < b.x + b.w &&
+            b.x < a.x + a.w &&
+            a.y < b.y + b.h &&
+            b.y < a.y + a.h;
+          expect(overlaps, `${file}: ${first.title} and ${second.title}`).toBe(
+            false
+          );
+        }
+      }
+    }
+  });
+
   test("dashboard series colors keep 3:1 contrast on light and dark Grafana backgrounds", () => {
     const colors = [
       ...read("mixins/targets.libsonnet").matchAll(
