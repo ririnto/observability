@@ -50,9 +50,9 @@ try {
   );
 
   const rules = execFileSync(
-    "go",
+    "bash",
     [
-      "tool",
+      "scripts/go-tool.sh",
       "jsonnet",
       "-S",
       "-J",
@@ -122,7 +122,7 @@ try {
   );
   execFileSync(
     "bash",
-    ["tests/check-tool.sh", "promtool", "test", "rules", fixture],
+    ["scripts/go-tool.sh", "promtool", "test", "rules", fixture],
     {
       cwd: root,
       stdio: "inherit"

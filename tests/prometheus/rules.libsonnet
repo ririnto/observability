@@ -46,38 +46,29 @@ ruleCase('Node Exporter checks reachability in the cluster reporting a textfile 
   fixture.alert('NodeTextFileCollectorScrapeError', '5m', [fixture.firing({ cluster: 'east', instance: 'shared', job: 'node-exporter', severity: 'warning' }, 'Node Exporter could not read textfile metrics at shared.', 'Check the configured textfile directories, permissions, and Prometheus format of the metric files.')]),
 ]) +
 
-ruleCase('Vector alerts for the affected component after ten minutes and clears on recovery', [
+ruleCase('Vector alerts for affected components with or without a cluster and clears on recovery', [
   ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",error_type="request_failed"}', '0+1x11 11+0x5'],
   ['vector_component_errors_total{job="vector",instance="vector-b",component_id="ingest"}', '0+0x17'],
   ['vector_component_errors_total{job="other",instance="vector-a",component_id="ingest"}', '0+1x17'],
+  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}', '0+1x11 11+0x5'],
 ], [
   fixture.alert('VectorComponentErrors', '10m'),
-  fixture.alert('VectorComponentErrors', '11m', [fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.')]),
+  fixture.alert('VectorComponentErrors', '11m', [
+    fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.'),
+    fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', cluster: 'east', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.'),
+  ]),
   fixture.alert('VectorComponentErrors', '15m'),
 ]) +
 
-ruleCase('Vector stays quiet when short error bursts alternate across instances or components', [
+ruleCase('Vector stays quiet when short error bursts alternate across instances, components, or clusters', [
   ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest"}', '0 1+0x7 2+0x7'],
   ['vector_component_errors_total{job="vector",instance="vector-b",component_id="ingest"}', '0+0x4 1+0x7 2+0x3'],
   ['vector_component_errors_total{job="vector",instance="vector-a",component_id="forward"}', '0+0x4 1+0x7 2+0x3'],
+  ['vector_component_errors_total{job="vector",instance="vector-c",component_id="ingest",cluster="east"}', '0 1+0x7 2+0x7'],
+  ['vector_component_errors_total{job="vector",instance="vector-c",component_id="ingest",cluster="west"}', '0+0x4 1+0x7 2+0x3'],
 ], [
   fixture.alert('VectorComponentErrors', '11m'),
   fixture.alert('VectorComponentErrors', '15m'),
-]) +
-
-ruleCase('Vector stays quiet when short error bursts alternate across clusters', [
-  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}', '0 1+0x7 2+0x7'],
-  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="west"}', '0+0x4 1+0x7 2+0x3'],
-], [
-  fixture.alert('VectorComponentErrors', '11m'),
-  fixture.alert('VectorComponentErrors', '15m'),
-]) +
-
-ruleCase('Vector reports the cluster with sustained component errors', [
-  ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}', '0+1x11'],
-], [
-  fixture.alert('VectorComponentErrors', '10m'),
-  fixture.alert('VectorComponentErrors', '11m', [fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', cluster: 'east', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.')]),
 ]) +
 
 ruleCase('Kubernetes reports a crash looping container after fifteen minutes and clears on recovery', [

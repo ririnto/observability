@@ -44,19 +44,24 @@ jobs:
           directory="$RUNNER_TEMP/observability-tools"
           mkdir -p "$directory"
           GOBIN="$directory" go install tool
-          go build ./cmd/...
-          CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
+          CGO_ENABLED=0 go build -o "$directory/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml
           go test -c -o "$directory/workflowcheck.test" ./cmd/workflowcheck
-          go tool task generate:inputs
+          "$directory/task" generate:inputs
       - name: Restore golangci-lint cache
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/observability-golangci-lint
           key: golangci-lint-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
-      # Keep `pnpm check` inside this budget. Slow checks need their own step and their own timeout.
       - name: Check within the test budget
-        run: timeout 60s pnpm check
+        run: |-
+          started=$(date +%s%N)
+          status=0
+          timeout --kill-after=5s "${CHECK_BUDGET_SECONDS}s" pnpm check || status=$?
+          elapsed=$(awk -v ns="$(( $(date +%s%N) - started ))" 'BEGIN { printf "%.2f", ns / 1000000000 }')
+          printf 'Validation: %s s elapsed, %s s budget, exit %s.\n' "$elapsed" "$CHECK_BUDGET_SECONDS" "$status" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
         env:
+          CHECK_BUDGET_SECONDS: "22.5"
           GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
           OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
