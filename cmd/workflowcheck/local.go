@@ -52,7 +52,7 @@ func mayReplaceWorkspace(uses *yaml.Node, inputs yamlSource, run *yaml.Node) boo
 	if uses == nil {
 		return false
 	}
-	if uses.Value != "actions/checkout@"+actionDefaults["actions/checkout"].revision || (inputs.node != nil && inputs.node.Kind != yaml.MappingNode) {
+	if uses.Value != "actions/checkout@v6" || (inputs.node != nil && inputs.node.Kind != yaml.MappingNode) {
 		return true
 	}
 	for key, value := range mappingPairs(inputs.node) {

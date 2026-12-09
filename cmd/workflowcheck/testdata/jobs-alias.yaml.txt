@@ -2,5 +2,5 @@ env: {DEPTH: &depth 1}
 x-template: &job-map
   validate:
     steps:
-      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {filter: '', fetch-depth: *depth}}
-jobs: *job-map # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter detach-and-omit | &job-map ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth detach-and-omit | &job-map &depth
+      - {uses: actions/checkout@v6, with: {filter: '', fetch-depth: *depth}}
+jobs: *job-map # want: actions/checkout@v6 filter detach-and-omit | &job-map ; actions/checkout@v6 fetch-depth detach-and-omit | &job-map &depth
