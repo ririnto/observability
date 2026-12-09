@@ -28,6 +28,7 @@ The Node Exporter mixin shares the libraries of the Kubernetes mixin, and `gener
 [Monitoring Mixins](https://monitoring.mixins.dev/) packages dashboards and rules together, so the [render tasks](../Taskfile.yaml) keep each bundle with its import roots instead of sharing a global Grafonnet search path.
 Kubernetes and Node Exporter share a bundle because their pinned libraries agree.
 Istio, NGINX VTS, and the other exporters use separate bundles, which CI renders concurrently before one formatting pass and an exact comparison.
+Generation formats the complete artifact tree before publishing it, rejects overlapping bundle outputs, and removes obsolete files from the default generated directory.
 
 ## Adapters
 
