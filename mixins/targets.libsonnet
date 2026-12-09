@@ -5,16 +5,17 @@ local nodeReachable = 'and on (job, instance, cluster) (up{job="node-exporter"} 
 local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}';
 
 {
-  jobs: [
-    'apache-exporter',
-    'coredns',
-    'haproxy',
-    'nginx',
-    'nginx-health-traffic',
-    'nginx-upstream-healthcheck',
-    'node-exporter',
-    'vector',
-  ],
+  scrapes: {
+    'apache-exporter': { scrape_interval: '15s' },
+    coredns: {},
+    haproxy: {},
+    nginx: { metrics_path: '/status/format/prometheus' },
+    'nginx-health-traffic': { metrics_path: '/traffic-metrics' },
+    'nginx-upstream-healthcheck': { metrics_path: '/health-metrics' },
+    'node-exporter': { scrape_interval: '30s' },
+    vector: {},
+  },
+  jobs: std.objectFields(self.scrapes),
   panels: [
     { title: 'Apache requests', expr: rate('apache_accesses_total', 'apache-exporter'), name: 'Requests', unit: 'reqps' },
     { title: 'CoreDNS queries', expr: rate('coredns_dns_requests_total', 'coredns'), name: 'Queries', unit: 'reqps' },
