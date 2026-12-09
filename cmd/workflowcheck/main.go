@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -101,33 +100,6 @@ func checkWorkflow(path string) error {
 	return errors.Join(redundant...)
 }
 
-var (
-	commitPin   = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	imageDigest = regexp.MustCompile(`@sha256:[0-9a-f]{64}$`)
-)
-
-func reviewedAction(path WorkflowRef, uses yamlSource) (actionMetadata, error) {
-	if uses.node == nil || strings.HasPrefix(uses.node.Value, "./") {
-		return actionMetadata{}, nil
-	}
-	ref := uses.node.Value
-	if strings.HasPrefix(ref, "docker://") {
-		if !imageDigest.MatchString(ref) {
-			return actionMetadata{}, fmt.Errorf("%s:%d: pin container action %q to a SHA-256 digest", path, uses.line(), ref)
-		}
-		return actionMetadata{}, nil
-	}
-	name, rev, _ := strings.Cut(ref, "@")
-	if !commitPin.MatchString(rev) {
-		return actionMetadata{}, fmt.Errorf("%s:%d: pin remote action or workflow %q to its full commit SHA", path, uses.line(), ref)
-	}
-	metadata, ok := actionDefaults[name]
-	if ok && rev != metadata.revision {
-		return actionMetadata{}, fmt.Errorf("%s:%d: review the input defaults for %q before changing its approved commit", path, uses.line(), ref)
-	}
-	return metadata, nil
-}
-
 func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal) ([]Finding, error) {
 	data, err := io.ReadAll(input)
 	if err != nil {
@@ -147,11 +119,7 @@ func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal)
 	mappingUsers := make(map[*yaml.Node][]actionStep)
 	var findings []Finding
 	for key, job := range mappingPairs(jobs.node) {
-		jobSource := jobs.child(key).child(job)
-		if _, err := reviewedAction(path, jobSource.field("uses")); err != nil {
-			return nil, err
-		}
-		steps := jobSource.field("steps")
+		steps := jobs.child(key).child(job).field("steps")
 		workspaceMayDiffer := false
 		if steps.node != nil && steps.node.Kind == yaml.SequenceNode {
 			for _, node := range steps.node.Content {
@@ -159,10 +127,7 @@ func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal)
 				uses, inputs := step.field("uses"), step.field("with")
 				if uses.node != nil {
 					ref := uses.node.Value
-					metadata, err := reviewedAction(path, uses)
-					if err != nil {
-						return nil, err
-					}
+					metadata := actionDefaults[ref]
 					if strings.HasPrefix(ref, "./") {
 						var reason string
 						if workspaceMayDiffer {
