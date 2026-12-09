@@ -46,6 +46,15 @@ ruleCase('Node Exporter checks reachability in the cluster reporting a textfile 
   fixture.alert('NodeTextFileCollectorScrapeError', '5m', [fixture.firing({ cluster: 'east', instance: 'shared', job: 'node-exporter', severity: 'warning' }, 'Node Exporter could not read textfile metrics at shared.', 'Check the configured textfile directories, permissions, and Prometheus format of the metric files.')]),
 ]) +
 
+ruleCase('Vector distinguishes lost events from intentional filtering and counter resets', [
+  ['vector_component_discarded_events_total{job="vector",instance="one",component_id="sink",intentional="false"}', '4 4 5 0 0x6'],
+  ['vector_component_discarded_events_total{job="vector",instance="one",component_id="filter",intentional="true"}', '0+10x10'],
+], [
+  fixture.alert('VectorUnintentionalEventLoss', '1m'),
+  fixture.alert('VectorUnintentionalEventLoss', '2m', [fixture.firing({ job: 'vector', instance: 'one', component_id: 'sink', severity: 'warning' }, 'Vector discarded events unexpectedly.', 'Inspect the affected component, sink capacity and error logs to determine which events were lost.')]),
+  fixture.alert('VectorUnintentionalEventLoss', '7m'),
+]) +
+
 ruleCase('Vector alerts for affected components with or without a cluster and clears on recovery', [
   ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",error_type="request_failed"}', '0+1x11 11+0x5'],
   ['vector_component_errors_total{job="vector",instance="vector-b",component_id="ingest"}', '0+0x17'],

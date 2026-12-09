@@ -739,6 +739,79 @@
           }
         }
       },
+      "table-9": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "expr": "sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[5m]))",
+                        "format": "table",
+                        "instant": true,
+                        "legendFormat": "{{cluster}} {{instance}} {{component_id}}",
+                        "range": false
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "group": "organize",
+                  "kind": "Transformation",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "__name__": true
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "id": 29,
+          "links": [],
+          "title": "Vector events discarded unintentionally now",
+          "vizConfig": {
+            "group": "table",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "#0072B2",
+                    "mode": "fixed"
+                  },
+                  "custom": {},
+                  "unit": "eps"
+                },
+                "overrides": []
+              },
+              "options": {
+                "showHeader": true
+              }
+            },
+            "version": ""
+          }
+        }
+      },
       "trend-0": {
         "kind": "Panel",
         "spec": {
@@ -1458,6 +1531,80 @@
           }
         }
       },
+      "trend-9": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "expr": "sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[5m]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "{{cluster}} {{instance}} {{component_id}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "id": 28,
+          "links": [],
+          "title": "Vector events discarded unintentionally",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "#0072B2",
+                    "mode": "fixed"
+                  },
+                  "custom": {
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "lineWidth": 1,
+                    "showPoints": "never"
+                  },
+                  "unit": "eps"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "tooltip": {
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": ""
+          }
+        }
+      },
       "unavailable": {
         "kind": "Panel",
         "spec": {
@@ -1787,6 +1934,32 @@
               "x": 16,
               "y": 61
             }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "trend-9"
+              },
+              "height": 7,
+              "width": 16,
+              "x": 0,
+              "y": 68
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "table-9"
+              },
+              "height": 7,
+              "width": 8,
+              "x": 16,
+              "y": 68
+            }
           }
         ]
       }
@@ -1803,7 +1976,7 @@
       "timezone": "utc",
       "to": "now"
     },
-    "title": "Static build targets",
+    "title": "Static scrape targets",
     "variables": []
   }
 }

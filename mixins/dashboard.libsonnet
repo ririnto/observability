@@ -114,7 +114,7 @@ function(targets) {
   kind: 'Dashboard',
   metadata: { name: id },
   spec: {
-    title: 'Static build targets',
+    title: 'Static scrape targets',
     description: 'Scrape health, traffic, and upstream peer readiness.',
     annotations: [],
     cursorSync: 'Off',

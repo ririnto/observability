@@ -57,6 +57,7 @@ Passing repository checks does not prove that an installed exporter is reachable
 | Component | Prometheus rules | Recording rules | Dashboards | Grafana alert rules |
 | --- | --- | --- | --- | --- |
 | Static targets and Vector | [`prometheus-rules.yaml`](../rendered/prometheus-rules.yaml) and [`vector-rules.yaml`](../rendered/vector-rules.yaml) | None | [`static-targets.json`](../rendered/static-targets.json) | [`grafana-alerts.yaml`](../rendered/grafana-alerts.yaml) in `Static targets` |
+| Platform health | [`platform-alert-rules.yaml`](../rendered/platform-alert-rules.yaml) | None | None | [`platform-grafana-alerts.yaml`](../rendered/platform-grafana-alerts.yaml) in `Platform health` |
 | Kubernetes | [`kubernetes-alert-rules.yaml`](../rendered/kubernetes-alert-rules.yaml) | [`kubernetes-recording-rules.yaml`](../rendered/kubernetes-recording-rules.yaml) | [`kubernetes-dashboards/`](../rendered/kubernetes-dashboards/) | [`kubernetes-grafana-alerts.yaml`](../rendered/kubernetes-grafana-alerts.yaml) in `Kubernetes` |
 | Node Exporter | [`node-exporter-alert-rules.yaml`](../rendered/node-exporter-alert-rules.yaml) | [`node-exporter-recording-rules.yaml`](../rendered/node-exporter-recording-rules.yaml) | [`node-exporter-dashboards/`](../rendered/node-exporter-dashboards/) | [`node-exporter-grafana-alerts.yaml`](../rendered/node-exporter-grafana-alerts.yaml) in `Node Exporter` |
 | Istio | [`istio-alert-rules.yaml`](../rendered/istio-alert-rules.yaml) | None | [`istio-dashboards/`](../rendered/istio-dashboards/) | [`istio-grafana-alerts.yaml`](../rendered/istio-grafana-alerts.yaml) in `Istio` |
@@ -76,6 +77,30 @@ Route by `severity` and `owner`.
 To select a specific rule, use `alertname` for Prometheus and `prometheus_alertname` for Grafana.
 Grafana can raise `DatasourceError` alerts on its own, so route those separately when you enable them.
 See [alert evaluation](design.md#alert-evaluation) for the Grafana behaviors that differ from Prometheus.
+
+## Monitor platform services
+
+Populate the [platform inventories](targets.md#platform-targets) for the components you run.
+The `alertmanager` scrape inventory collects its metrics, separately from the list of Alertmanager destinations that receive Prometheus alerts.
+For Spring Boot, expose the `prometheus` Actuator endpoint only on an authorized management interface.
+Use an independent heartbeat receiver to detect a stopped evaluator or a broken notification path: the failing system cannot reliably report its own outage.
+
+### Probe dnsmasq and Monit
+
+Run [Blackbox Exporter](https://github.com/prometheus/blackbox_exporter) on a private listener with the bundled `blackbox/blackbox.yml`.
+Replace `probe.example.invalid.` with a record you control and set the expected answer pattern for your resolver.
+For Monit, target `/_status?format=xml` and configure authentication in the `monit_http` module if required, using mounted secrets rather than URL credentials.
+Use separate modules or exporters for different trust domains.
+A dnsmasq inventory looks like this:
+
+```json
+[{ "targets": ["dns.example.org:53"], "labels": { "prober": "blackbox.example.org:9115", "cluster": "production" } }]
+```
+
+Use the same shape with the Monit status URL in `targets/monit.json`.
+The `prober` label is required: groups without it are not scraped.
+`probe_success` reports the target result, whereas `up` reports whether Prometheus could scrape the exporter for that probe.
+Neither signal detects an inventory entry that was removed.
 
 ## Monitor Kubernetes
 

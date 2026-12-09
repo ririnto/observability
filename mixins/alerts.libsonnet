@@ -1,10 +1,4 @@
-local rule(name, expr, wait, summary, description) = {
-  alert: name,
-  expr: expr,
-  'for': wait,
-  labels: { severity: 'warning', owner: 'prometheus' },
-  annotations: { summary: summary, description: description },
-};
+local rule = import 'rule.libsonnet';
 
 function(targets) {
   static: {
@@ -51,6 +45,13 @@ function(targets) {
         '10m',
         'Vector records sustained component errors.',
         'Inspect the error type, component logs, and pipeline inputs before enabling notifications.'
+      ),
+      rule(
+        'VectorUnintentionalEventLoss',
+        'sum by (job, instance, cluster, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m])) > 0',
+        '0s',
+        'Vector discarded events unexpectedly.',
+        'Inspect the affected component, sink capacity and error logs to determine which events were lost.'
       ),
     ],
   },

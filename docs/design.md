@@ -35,6 +35,13 @@ Generation formats the complete artifact tree before publishing it, rejects over
 Each adapter in `mixins/` applies its upstream source to this repository's contracts.
 The deviations below exist for the stated reasons.
 
+### Platform health
+
+The [platform rules](../mixins/platform-alerts.libsonnet) select reload, evaluation and delivery signals from the [Prometheus](https://github.com/prometheus/prometheus/tree/main/documentation/prometheus-mixin) and [Alertmanager](https://github.com/prometheus/alertmanager/tree/main/doc/alertmanager-mixin) monitoring guidance rather than assuming an HA topology.
+Failure ratios require traffic, and Alertmanager failure reasons are combined before comparing them with total attempts.
+The application rules use [Envoy cluster counters](https://www.envoyproxy.io/docs/envoy/latest/configuration/upstream/cluster_manager/cluster_stats), [Node.js default metrics](https://github.com/siimon/prom-client#default-metrics), [JMX Exporter](https://prometheus.github.io/jmx_exporter/) and [Spring HTTP server metrics](https://docs.spring.io/spring-boot/reference/actuator/metrics.html#actuator.metrics.supported.spring-mvc).
+The Kubernetes, Istio and Node Exporter additions complement rather than replace their upstream adapters.
+
 ### Kubernetes
 
 - The dashboard adapter sets the default Prometheus data source and drops the legacy `index` field from threshold steps, which the embedded Classic schema no longer accepts.
