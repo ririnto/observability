@@ -18,11 +18,15 @@ func TestAlertProvisioning(t *testing.T) {
     for: 5m
     labels: {owner: prometheus, severity: warning}
 `
-	const grafana = `groups:
+	const grafana = `apiVersion: 1
+groups:
 - name: fixture
+  folder: example folder
+  orgId: 1
   interval: 1m
   rules:
   - title: Example
+    uid: obs-example
     for: 5m
     condition: B
     isPaused: true
@@ -39,6 +43,10 @@ func TestAlertProvisioning(t *testing.T) {
 `
 	for _, fixture := range []struct{ name, from, to, diagnostic string }{
 		{name: "equivalent"},
+		{"provisioning version", "apiVersion: 1", "apiVersion: 2", "apiVersion 1"},
+		{"folder required", "folder: example folder", "folder: ''", "needs an organization, folder, name, and rules"},
+		{"invalid UID", "uid: obs-example", "uid: contains spaces", "valid UID"},
+		{"duplicate UID across files", "", "", "duplicate Grafana UID"},
 		{"evaluation interval", "interval: 1m", "interval: 30s", "interval=1m"},
 		{"pending period", "for: 5m", "for: 3m", "pending=5m"},
 		{"keep firing", "condition: B", "keepFiringFor: 5m\n    condition: B", "keep-firing=5m"},
@@ -55,7 +63,11 @@ func TestAlertProvisioning(t *testing.T) {
 			if fixture.from != "" {
 				rules = strings.Replace(grafana, fixture.from, fixture.to, 1)
 			}
-			for file, content := range map[string]string{"fixture-rules.yaml": prometheus, "fixture-grafana-alerts.yaml": rules} {
+			files := map[string]string{"fixture-rules.yaml": prometheus, "fixture-grafana-alerts.yaml": rules}
+			if fixture.name == "duplicate UID across files" {
+				files["second-grafana-alerts.yaml"] = rules
+			}
+			for file, content := range files {
 				if err := os.WriteFile(filepath.Join(directory, file), []byte(content), 0o600); err != nil {
 					t.Fatal(err)
 				}

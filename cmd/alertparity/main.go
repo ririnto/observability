@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -25,24 +26,28 @@ type query struct {
 }
 
 type rule struct {
-	Alert, Title, Expr, Condition string
-	Record                        yaml.Node
-	Labels                        map[string]string
-	Pending                       string `yaml:"for"`
-	KeepFiringPrometheus          string `yaml:"keep_firing_for"`
-	KeepFiringGrafana             string `yaml:"keepFiringFor"`
-	Paused                        bool   `yaml:"isPaused"`
-	NoData                        string `yaml:"noDataState"`
-	ExecError                     string `yaml:"execErrState"`
-	Data                          []query
+	Alert, Title, Expr, Condition, UID string
+	Record                             yaml.Node
+	Labels                             map[string]string
+	Pending                            string `yaml:"for"`
+	KeepFiringPrometheus               string `yaml:"keep_firing_for"`
+	KeepFiringGrafana                  string `yaml:"keepFiringFor"`
+	Paused                             bool   `yaml:"isPaused"`
+	NoData                             string `yaml:"noDataState"`
+	ExecError                          string `yaml:"execErrState"`
+	Data                               []query
 }
 
 type ruleFile struct {
-	Groups []struct {
-		Name, Interval string
-		Rules          []rule
+	APIVersion int `yaml:"apiVersion"`
+	Groups     []struct {
+		Name, Interval, Folder string
+		OrgID                  int `yaml:"orgId"`
+		Rules                  []rule
 	}
 }
+
+var grafanaUID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
 
 func (r rule) grafanaExpression(name string) (string, error) {
 	if !r.Paused || r.NoData != "OK" || r.ExecError != "Error" {
@@ -100,6 +105,10 @@ func check(directory string) error {
 	}
 	prometheus := make(map[string]int)
 	grafana := make(map[string]int)
+	uids := make(map[struct {
+		org int
+		id  string
+	}]string)
 	for _, file := range files {
 		isGrafana := strings.HasSuffix(file.Name(), "grafana-alerts.yaml")
 		if isGrafana || strings.HasSuffix(file.Name(), "-rules.yaml") {
@@ -112,7 +121,13 @@ func check(directory string) error {
 			if err := yaml.Unmarshal(data, &rules); err != nil {
 				return fmt.Errorf("%s: %w", path, err)
 			}
+			if isGrafana && (rules.APIVersion != 1 || len(rules.Groups) == 0) {
+				return fmt.Errorf("%s: expected Grafana provisioning apiVersion 1 with rule groups", path)
+			}
 			for _, group := range rules.Groups {
+				if isGrafana && (group.OrgID < 1 || strings.TrimSpace(group.Folder) == "" || strings.TrimSpace(group.Name) == "" || len(group.Rules) == 0) {
+					return fmt.Errorf("%s: Grafana group %q needs an organization, folder, name, and rules", path, group.Name)
+				}
 				for _, rule := range group.Rules {
 					if rule.Record.Kind != 0 && !isGrafana {
 						continue
@@ -120,6 +135,17 @@ func check(directory string) error {
 					name, owner, counts := rule.Alert, "prometheus", prometheus
 					expr, keepFiring := strings.TrimSpace(rule.Expr), rule.KeepFiringPrometheus
 					if isGrafana {
+						if strings.TrimSpace(rule.Title) == "" || !grafanaUID.MatchString(rule.UID) {
+							return fmt.Errorf("%s: Grafana rule %q needs a title and a valid UID, got %q", path, rule.Title, rule.UID)
+						}
+						key := struct {
+							org int
+							id  string
+						}{group.OrgID, rule.UID}
+						if prior, ok := uids[key]; ok {
+							return fmt.Errorf("%s: duplicate Grafana UID %q in organization %d, previously in %s", path, rule.UID, group.OrgID, prior)
+						}
+						uids[key] = path
 						name, owner, counts = rule.Labels["prometheus_alertname"], "grafana", grafana
 						if name == "" {
 							return fmt.Errorf("%s: Grafana alert %q is missing the prometheus_alertname label", path, rule.Title)
