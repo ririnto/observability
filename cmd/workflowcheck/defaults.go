@@ -50,7 +50,7 @@ func fixed(raw string) inputDefault {
 }
 
 var actionDefaults = map[string]actionMetadata{
-	"actions/checkout@v6": {
+	"actions/checkout": {
 		revision: "d23441a48e516b6c34aea4fa41551a30e30af803",
 		inputs: map[string]inputDefault{
 			"repository":                {kind: contextDependentDefault, condition: "Uses the repository that triggered the workflow."},
@@ -76,7 +76,7 @@ var actionDefaults = map[string]actionMetadata{
 			"allow-unsafe-pr-checkout":  fixed("false"),
 		},
 	},
-	"actions/setup-go@v6": {
+	"actions/setup-go": {
 		revision: "924ae3a1cded613372ab5595356fb5720e22ba16",
 		inputs: map[string]inputDefault{
 			"go-version":            {kind: noDefault},
@@ -89,7 +89,7 @@ var actionDefaults = map[string]actionMetadata{
 			"go-download-base-url":  {kind: contextDependentDefault, condition: "Uses GO_DOWNLOAD_BASE_URL when set, or the standard Go download URL."},
 		},
 	},
-	"pnpm/action-setup@v4": {
+	"pnpm/action-setup": {
 		revision: "b906affcce14559ad1aafd4ab0e942779e9f58b1",
 		inputs: map[string]inputDefault{
 			"version":               {kind: contextDependentDefault, condition: "Reads packageManager from the manifest selected by package_json_file when no version is supplied."},
@@ -101,7 +101,7 @@ var actionDefaults = map[string]actionMetadata{
 			"standalone":            fixed("false"),
 		},
 	},
-	"actions/setup-node@v6": {
+	"actions/setup-node": {
 		revision: "249970729cb0ef3589644e2896645e5dc5ba9c38",
 		inputs: map[string]inputDefault{
 			"node-version":          {kind: noDefault},
@@ -118,7 +118,7 @@ var actionDefaults = map[string]actionMetadata{
 			"mirror-token":          {kind: noDefault},
 		},
 	},
-	"actions/cache@v5": {
+	"actions/cache": {
 		revision: "caa296126883cff596d87d8935842f9db880ef25",
 		inputs: map[string]inputDefault{
 			"path":                 {kind: noDefault},

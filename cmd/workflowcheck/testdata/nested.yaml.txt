@@ -6,28 +6,28 @@ env:
 jobs:
   define:
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with: &inputs
-          filter: '' # want: actions/checkout@v6 filter shared-definition | &inputs actions/setup-go@v6
+          filter: '' # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter shared-definition | &inputs actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
           ? *input-key
-          : *depth # want: actions/checkout@v6 fetch-depth hand-edit | &inputs &input-key &depth actions/setup-go@v6
-      - {uses: actions/setup-go@v6, with: *inputs}
-      - {uses: actions/checkout@v6, with: {fetch-depth: *other-depth}}
-      - {uses: actions/checkout@v6, with: {fetch-depth: *expression}}
-      - {uses: actions/checkout@v6, with: {fetch-depth: *inputs}}
+          : *depth # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth hand-edit | &inputs &input-key &depth actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+      - {uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16, with: *inputs}
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {fetch-depth: *other-depth}}
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {fetch-depth: *expression}}
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {fetch-depth: *inputs}}
   consume:
     steps: &steps
       - &step
-        uses: actions/checkout@v6
-        with: *inputs # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &steps actions/setup-go@v6 ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &steps &input-key &depth actions/setup-go@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: *inputs # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter detach-and-omit | &inputs &step &steps actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth detach-and-omit | &inputs &step &steps &input-key &depth actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
   step-alias:
     steps: &reused-steps
-      - *step # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &input-key &depth
-  sequence-alias: {steps: *steps} # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &steps ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &steps &input-key &depth
-  nested: &job {steps: *reused-steps} # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps &job ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &job &input-key &depth
-  job-alias: *job # want: actions/checkout@v6 filter detach-and-omit | &inputs &step &reused-steps &job ; actions/checkout@v6 fetch-depth detach-and-omit | &inputs &step &reused-steps &job &input-key &depth
+      - *step # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter detach-and-omit | &inputs &step &reused-steps ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth detach-and-omit | &inputs &step &reused-steps &input-key &depth
+  sequence-alias: {steps: *steps} # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter detach-and-omit | &inputs &step &steps ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth detach-and-omit | &inputs &step &steps &input-key &depth
+  nested: &job {steps: *reused-steps} # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter detach-and-omit | &inputs &step &reused-steps &job ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth detach-and-omit | &inputs &step &reused-steps &job &input-key &depth
+  job-alias: *job # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter detach-and-omit | &inputs &step &reused-steps &job ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth detach-and-omit | &inputs &step &reused-steps &job &input-key &depth
   key-alias:
     steps:
-      - {uses: actions/checkout@v6, with: {
-          ? *input-key # want: actions/checkout@v6 fetch-depth hand-edit | &input-key
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {
+          ? *input-key # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth hand-edit | &input-key
           : 1}}
