@@ -92,6 +92,13 @@ Grafana includes variant labels in titles when several rules share a Prometheus 
 The static-target dashboard uses thin, unfilled lines with native Grafana theme text, one quantity and one axis per chart, and a table of current values beside each trend.
 The HTTP and Stream series use a fixed blue and orange from the Okabe-Ito palette, and [the repository contracts](../tests/repository/contracts.test.ts) keep both colors at a contrast ratio of 3:1 or more against the light and dark Grafana backgrounds.
 
+## Workflow dependencies
+
+[Awesome Actions](https://github.com/sdras/awesome-actions#linting) catalogs hosted linters, but this repository already runs its pinned tools through Task.
+The [CI workflow](../.github/workflows/check.yml) follows [GitHub’s immutable action reference guidance](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) for the actions it still needs.
+[Dependabot](../.github/dependabot.yml) proposes updates for review rather than merging them.
+Compare each new action manifest with the [approved input defaults](../cmd/workflowcheck/defaults.go) and update the reviewed revision and its fixtures in the same PR.
+
 ## Configuration contracts
 
 - Prometheus [rule tests](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [promtool](https://github.com/prometheus/prometheus/blob/main/docs/command-line/promtool.md) define the native rule checks.

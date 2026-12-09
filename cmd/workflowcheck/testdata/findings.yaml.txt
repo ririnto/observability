@@ -5,37 +5,37 @@ jobs:
   validate:
     steps:
       - &step
-        uses: &setup-go actions/setup-go@v6
+        uses: &setup-go actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
-          cache: &default-cache true # want: actions/setup-go@v6 cache hand-edit | &default-cache findings.yaml:11 findings.yaml:13
-      - {uses: pnpm/action-setup@v4, with: &value-alias-inputs {cache: *default-cache, dest: ~/setup-pnpm, run_install: 'null'}} # want: pnpm/action-setup@v4 dest shared-definition ; pnpm/action-setup@v4 run_install shared-definition
-      - {uses: actions/setup-go@v6, with: *value-alias-inputs} # want: actions/setup-go@v6 cache detach-and-omit | &value-alias-inputs &default-cache findings.yaml:10 findings.yaml:11 findings.yaml:13
-      - {uses: actions/setup-go@v6, with: {cache: *default-cache}} # want: actions/setup-go@v6 cache hand-edit | &default-cache findings.yaml:10 findings.yaml:11
-      - {uses: actions/setup-go@v6, with: &first-inputs {cache: true}} # want: actions/setup-go@v6 cache shared-definition | pnpm/action-setup@v4 &first-inputs
-      - {uses: pnpm/action-setup@v4, with: *first-inputs}
-      - {uses: actions/setup-go@v6, with: *first-inputs} # want: actions/setup-go@v6 cache detach-and-omit | pnpm/action-setup@v4 &first-inputs
-      - {uses: actions/setup-go@v6, with: &second-inputs {cache: true}} # want: actions/setup-go@v6 cache hand-edit | &second-inputs
+          cache: &default-cache true # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache hand-edit | &default-cache findings.yaml:11 findings.yaml:13
+      - {uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1, with: &value-alias-inputs {cache: *default-cache, dest: ~/setup-pnpm, run_install: 'null'}} # want: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 dest shared-definition ; pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 run_install shared-definition
+      - {uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16, with: *value-alias-inputs} # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache detach-and-omit | &value-alias-inputs &default-cache findings.yaml:10 findings.yaml:11 findings.yaml:13
+      - {uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16, with: {cache: *default-cache}} # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache hand-edit | &default-cache findings.yaml:10 findings.yaml:11
+      - {uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16, with: &first-inputs {cache: true}} # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache shared-definition | pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 &first-inputs
+      - {uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1, with: *first-inputs}
+      - {uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16, with: *first-inputs} # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache detach-and-omit | pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 &first-inputs
+      - {uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16, with: &second-inputs {cache: true}} # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache hand-edit | &second-inputs
       - ? *uses-key
-        : actions/setup-go@v6
+        : actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         ? *with-key
-        : *second-inputs # want: actions/setup-go@v6 cache detach-and-omit | &second-inputs &uses-key &with-key
-      - *step # want: actions/setup-go@v6 cache detach-and-omit | &step
-      - {uses: actions/checkout@v6, with: {filter: '', fetch-depth: 0o1}} # want: actions/checkout@v6 filter omit-input ; actions/checkout@v6 fetch-depth omit-input
-      - {uses: actions/checkout@v6, with: {fetch-depth: 0x1}} # want: actions/checkout@v6 fetch-depth omit-input
-      - {uses: actions/checkout@v6, with: {fetch-depth: +1}} # want: actions/checkout@v6 fetch-depth omit-input
-      - {uses: actions/cache@v5, with: {path: build-cache, key: test-cache, lookup-only: 'false'}} # want: actions/cache@v5 lookup-only omit-input
-      - {uses: actions/setup-node@v6, with: {package-manager-cache: true}} # want: actions/setup-node@v6 package-manager-cache omit-input
+        : *second-inputs # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache detach-and-omit | &second-inputs &uses-key &with-key
+      - *step # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache detach-and-omit | &step
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {filter: '', fetch-depth: 0o1}} # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 filter omit-input ; actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth omit-input
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {fetch-depth: 0x1}} # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth omit-input
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {fetch-depth: +1}} # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth omit-input
+      - {uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25, with: {path: build-cache, key: test-cache, lookup-only: 'false'}} # want: actions/cache@caa296126883cff596d87d8935842f9db880ef25 lookup-only omit-input
+      - {uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38, with: {package-manager-cache: true}} # want: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 package-manager-cache omit-input
   unused:
     steps:
-      - {uses: actions/checkout@v6, with: {fetch-depth: &unused 1}} # want: actions/checkout@v6 fetch-depth omit-input | &unused
+      - {uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803, with: {fetch-depth: &unused 1}} # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth omit-input | &unused
   keys-and-ref:
     steps:
-      - {uses: *setup-go, with: {cache: true}} # want: actions/setup-go@v6 cache hand-edit | &setup-go
-      - uses: actions/checkout@v6
+      - {uses: *setup-go, with: {cache: true}} # want: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 cache hand-edit | &setup-go
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         ? *with-key
         :
-          fetch-depth: 1 # want: actions/checkout@v6 fetch-depth hand-edit | &with-key
+          fetch-depth: 1 # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth hand-edit | &with-key
       - ? *uses-key
-        : actions/checkout@v6
+        : actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          fetch-depth: 1 # want: actions/checkout@v6 fetch-depth hand-edit | &uses-key
+          fetch-depth: 1 # want: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 fetch-depth hand-edit | &uses-key
