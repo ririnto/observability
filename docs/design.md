@@ -1,7 +1,6 @@
 # Design and validation
 
-The Jsonnet mixins in `mixins/` keep metric queries, dashboard layout, and rule ownership in source files and render plain configuration for Prometheus, Grafana, and Alertmanager.
-[Monitoring Mixins](https://monitoring.mixins.dev/) defines the bundle pattern, [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus) shows how to compose monitoring modules, and [Awesome Prometheus Alerts](https://github.com/samber/awesome-prometheus-alerts) covers exporter reachability separately from application health under its [dual license](https://github.com/samber/awesome-prometheus-alerts/blob/master/LICENSE).
+[kube-prometheus](https://github.com/prometheus-operator/kube-prometheus) shows how to compose monitoring modules, and [Awesome Prometheus Alerts](https://github.com/samber/awesome-prometheus-alerts) covers exporter reachability separately from application health under its [dual license](https://github.com/samber/awesome-prometheus-alerts/blob/master/LICENSE).
 The expressions and annotations here are written for the target contracts in this repository.
 
 ## Upstream inputs
@@ -23,6 +22,12 @@ The table records the license files that [licenses/](../licenses/) retains for e
 
 The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet`, which the current `grafana/grafonnet` library does not provide, so both use the archived Grafonnet library.
 The Node Exporter mixin shares the libraries of the Kubernetes mixin, and `generate:inputs` fails when the two dependency manifests differ.
+
+## Rendering boundaries
+
+[Monitoring Mixins](https://monitoring.mixins.dev/) packages dashboards and rules together, so the [render tasks](../Taskfile.yaml) keep each bundle with its import roots instead of sharing a global Grafonnet search path.
+Kubernetes and Node Exporter share a bundle because their pinned libraries agree.
+Istio, NGINX VTS, and the other exporters use separate bundles, which CI renders concurrently before one formatting pass and an exact comparison.
 
 ## Adapters
 

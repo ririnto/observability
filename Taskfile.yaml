@@ -109,66 +109,59 @@ tasks:
   generate:format:
     internal: true
     deps:
-      - task: generate:render:main
-        vars: *work
-      - task: generate:render:nginx-vts
-        vars: *work
+      - task: generate:bundle
+        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: exporters, SOURCE: exporters.jsonnet, VENDOR: apache-http-coredns }
+      - task: generate:bundle
+        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: kubernetes, SOURCE: kubernetes-stack.jsonnet, VENDOR: kubernetes-mixin }
+      - task: generate:bundle
+        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: istio, SOURCE: istio.libsonnet, VENDOR: istio }
+      - task: generate:bundle
+        vars: { WORK_DIR: "{{.WORK_DIR}}", BUNDLE: nginx-vts, SOURCE: nginx-vts.libsonnet, VENDOR: nginx-vts }
     env:
       OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
       WORK_DIR: "{{.WORK_DIR}}"
     cmds:
       - mkdir -p "$OUTPUT_DIR"
-      - cp -R "$WORK_DIR/main/." "$OUTPUT_DIR/"
-      - cp -R "$WORK_DIR/nginx-vts/." "$OUTPUT_DIR/"
       - |-
-        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ] && [ -x "$OBSERVABILITY_TOOL_DIR/formatyaml" ]; then
-        "$OBSERVABILITY_TOOL_DIR/formatyaml" -strip-promql-comments "$OUTPUT_DIR"/*.yaml
-        else
-        CGO_ENABLED=0 go run ./cmd/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
-        fi
+        for bundle in "$WORK_DIR"/*; do
+          cp -R "$bundle/." "$OUTPUT_DIR/"
+        done
+      - CGO_ENABLED=0 bash scripts/go-tool.sh formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
       - pnpm fix:ultracite --no-error-on-unmatched-pattern "$OUTPUT_DIR"
 
-  generate:render:main:
+  generate:bundle:
     internal: true
     env:
       INPUTS_DIR: "{{.INPUTS_DIR}}"
-      WORK_DIR: "{{.WORK_DIR}}"
+      BUNDLE_DIR: "{{.WORK_DIR}}/{{.BUNDLE}}"
+      SOURCE: "mixins/{{.SOURCE}}"
+      VENDOR: "{{.VENDOR}}"
     cmds:
-      - mkdir -p "$WORK_DIR/main"
+      - mkdir -p "$BUNDLE_DIR"
       - >-
-        GOGC="${GOGC:-200}" go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/istio" -J "$INPUTS_DIR/vendor/kubernetes-mixin" -J "$INPUTS_DIR/vendor/apache-http-coredns" -S -c -m "$WORK_DIR/main" mixins/main.jsonnet
-
-  generate:render:nginx-vts:
-    internal: true
-    env:
-      INPUTS_DIR: "{{.INPUTS_DIR}}"
-      WORK_DIR: "{{.WORK_DIR}}"
-    cmds:
-      - mkdir -p "$WORK_DIR/nginx-vts"
-      - >-
-        go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/vendor/nginx-vts" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
+        GOGC="${GOGC:-200}" bash scripts/go-tool.sh jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/$VENDOR" -S -c -m "$BUNDLE_DIR" "$SOURCE"
 
   check:rules:
     desc: Validates the Prometheus rule files and runs the promtool unit tests under tests/prometheus/.
     cmds:
-      - bash tests/check-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
+      - bash scripts/go-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
       - |-
         set -e
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT
         mkdir -p "$directory/tests/prometheus"
         ln -s "$PWD/rendered" "$directory/rendered"
-        go tool jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
-        bash tests/check-tool.sh promtool test rules "$directory/tests/prometheus/"*.json
+        bash scripts/go-tool.sh jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
+        bash scripts/go-tool.sh promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
     desc: Requires a Prometheus and a Grafana rule for every alert and label variant.
     cmds:
-      - go run ./cmd/alertparity rendered
+      - bash scripts/go-tool.sh alertparity rendered
   check:alertmanager:
     desc: Validates the Alertmanager configuration and its routing test.
     cmds:
-      - bash tests/check-tool.sh amtool check-config rendered/alertmanager.yaml
-      - bash tests/check-tool.sh amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
+      - bash scripts/go-tool.sh amtool check-config rendered/alertmanager.yaml
+      - bash scripts/go-tool.sh amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
   check:dashboard:
     desc: Validates the dashboards against the embedded Grafana schemas and rejects the invalid fixture.
     cmds:
@@ -176,19 +169,19 @@ tasks:
   check:go:
     desc: Runs golangci-lint over the Go sources.
     cmds:
-      - bash tests/check-tool.sh golangci-lint run ./...
+      - bash scripts/go-tool.sh golangci-lint run ./...
   check:shfmt:
     desc: Reports shell formatting differences in tests/.
     cmds:
-      - go tool shfmt -d tests
+      - bash scripts/go-tool.sh shfmt -d scripts tests
   fix:shfmt:
     desc: Rewrites shell formatting in tests/.
     cmds:
-      - go tool shfmt -w tests
+      - bash scripts/go-tool.sh shfmt -w scripts tests
   check:jsonnet:
     desc: Reports Jsonnet formatting differences.
     cmds:
-      - go tool jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
+      - bash scripts/go-tool.sh jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
 
   check:rendered:
     desc: Compares rendered/ with a fresh generation in temporary directories. Run pnpm generate once to populate the Jsonnet inputs.

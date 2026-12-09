@@ -2,8 +2,12 @@
 set -eo pipefail
 directory="$(mktemp -d)"
 trap 'rm -rf -- "$directory"' EXIT
-go build -o "$directory/workflowcheck" ./cmd/workflowcheck
-"$directory/workflowcheck" .github/workflows
+if [[ -n ${OBSERVABILITY_TOOL_DIR:-} ]]; then
+	(cd cmd/workflowcheck && "$OBSERVABILITY_TOOL_DIR/workflowcheck.test" -test.v)
+else
+	go test -count=1 -v ./cmd/workflowcheck
+fi
+bash scripts/go-tool.sh workflowcheck .github/workflows
 git_variables="$(git rev-parse --local-env-vars)"
 while IFS= read -r variable; do
 	unset "$variable"
@@ -19,21 +23,21 @@ tree="$(git -C "$directory" write-tree)"
 commit="$(git -C "$directory" -c user.name=Fixture -c user.email=fixture@example.invalid commit-tree "$tree" -m 'Record workflow fixture')"
 git -C "$directory" update-ref HEAD "$commit"
 echo 'workflowcheck CLI: HEAD metadata permits a distinct input'
-"$directory/workflowcheck" "${workflow%/*}" | cmp -s /dev/null -
+bash scripts/go-tool.sh workflowcheck "${workflow%/*}" | cmp -s /dev/null -
 echo 'workflowcheck CLI: staged workflow reports a redundant input'
 printf 'jobs: {sample: {steps: [{uses: ./.github/actions/sample, with: {empty: null}}]}}\n' >"$workflow"
 git -C "$directory" add -- "${workflow#"$directory"/}"
 status=0
-"$directory/workflowcheck" "${workflow%/*}" >"$directory/review" 2>"$directory/diagnostics" || status=$?
+bash scripts/go-tool.sh workflowcheck "${workflow%/*}" >"$directory/review" 2>"$directory/diagnostics" || status=$?
 test "$status" -eq 1
 test ! -s "$directory/review"
 test "$(<"$directory/diagnostics")" = "$workflow:1: R35 ./.github/actions/sample empty [omit-input]: omit this input (documented default \"\" at $commit:${action#"$directory"/})"
 echo 'workflowcheck CLI: a worktree metadata change needs review'
 printf 'name: Working copy only\n' >"$action"
-"$directory/workflowcheck" "${workflow%/*}" >"$directory/review"
+bash scripts/go-tool.sh workflowcheck "${workflow%/*}" >"$directory/review"
 test "$(<"$directory/review")" = "$workflow:1: ./.github/actions/sample left to review: local action metadata differs from the workflow revision in the worktree or cannot be verified"
 echo 'workflowcheck CLI: an index metadata change needs review'
 git -C "$directory" add -- "${action#"$directory"/}"
 git -C "$directory" restore --source=HEAD --worktree -- "${action#"$directory"/}"
-"$directory/workflowcheck" "${workflow%/*}" >"$directory/review"
+bash scripts/go-tool.sh workflowcheck "${workflow%/*}" >"$directory/review"
 test "$(<"$directory/review")" = "$workflow:1: ./.github/actions/sample left to review: local action metadata differs from the workflow revision in the index or cannot be verified"

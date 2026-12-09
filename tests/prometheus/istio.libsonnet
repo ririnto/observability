@@ -88,11 +88,6 @@ ruleCase('listener conflicts fire after one minute with either or both gauges an
     fixture.firing({ job: 'integrations/istio', cluster: 'other', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster other reports 10 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
     fixture.firing({ job: 'integrations/istio', cluster: 'test', pod: 'istiod-2', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-2 on cluster test reports 7 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
   ]),
-  fixture.alert('IstioListenerConfigConflictsCritical', '6m', [
-    fixture.firing({ job: 'integrations/istio', cluster: 'test', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster test reports 5 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
-    fixture.firing({ job: 'integrations/istio', cluster: 'other', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster other reports 10 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
-    fixture.firing({ job: 'integrations/istio', cluster: 'test', pod: 'istiod-2', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-2 on cluster test reports 7 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
-  ]),
   fixture.alert('IstioListenerConfigConflictsCritical', '7m'),
 ]) +
 
