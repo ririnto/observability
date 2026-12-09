@@ -33,7 +33,6 @@ jobs:
           cache-dependency-path: |-
             go.mod
             go.sum
-            cmd/**/*.go
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:

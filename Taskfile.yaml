@@ -135,17 +135,40 @@ tasks:
         {{end}}
 
   generate:
-    desc: Renders mixins/ into rendered/ (set OUTPUT_DIR to write elsewhere) and populates the Go module cache and the Jsonnet inputs.
+    desc: Rebuilds rendered/ from the mixins, or writes the artifacts to OUTPUT_DIR without removing other files there.
     deps:
       - generate:inputs
+    cmds:
+      - task: generate:output
+        vars:
+          DESTINATION: '{{.OUTPUT_DIR | default "rendered"}}'
+          REPLACE: "{{if .OUTPUT_DIR}}false{{else}}true{{end}}"
+
+  generate:output:
+    internal: true
     vars:
       WORK_DIR:
-        sh: mktemp -d
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-work.XXXXXX"
+    env:
+      DESTINATION: "{{.DESTINATION}}"
+      REPLACE: "{{.REPLACE}}"
+      ARTIFACTS: "{{.WORK_DIR}}/artifacts"
     cmds:
       - defer: rm -rf -- {{.WORK_DIR | shellQuote}}
       - task: generate:format
         vars:
-          WORK_DIR: "{{.WORK_DIR}}"
+          WORK_DIR: "{{.WORK_DIR}}/bundles"
+          OUTPUT_DIR: "{{.WORK_DIR}}/artifacts"
+      - |-
+        if [ "$REPLACE" = true ] && [ -L "$DESTINATION" ]; then
+          printf 'Cannot replace the generated output at a symlink: %s\n' "$DESTINATION" >&2
+          exit 1
+        fi
+        mkdir -p "$DESTINATION"
+        if [ "$REPLACE" = true ]; then
+          find "$DESTINATION" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+        fi
+        cp -R "$ARTIFACTS/." "$DESTINATION/"
 
   generate:format:
     internal: true
@@ -175,13 +198,18 @@ tasks:
           SOURCE: nginx-vts.libsonnet
           VENDOR: nginx-vts
     env:
-      OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
+      OUTPUT_DIR: "{{.OUTPUT_DIR}}"
       WORK_DIR: "{{.WORK_DIR}}"
     cmds:
       - mkdir -p "$OUTPUT_DIR"
       - |-
-        for bundle in "$WORK_DIR"/*; do
-          cp -R "$bundle/." "$OUTPUT_DIR/"
+        for artifact in "$WORK_DIR"/*/*; do
+          destination="$OUTPUT_DIR/${artifact##*/}"
+          if [ -e "$destination" ]; then
+            printf 'Multiple bundles produce %s\n' "${artifact##*/}" >&2
+            exit 1
+          fi
+          mv "$artifact" "$destination"
         done
       - CGO_ENABLED=0 {{.GO_RUN}}formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
       - pnpm exec ultracite fix --no-error-on-unmatched-pattern "$OUTPUT_DIR"
@@ -369,19 +397,18 @@ tasks:
     vars:
       OUTPUT_DIR:
         sh: mktemp -d "${TMPDIR:-/tmp}/observability-rendered.XXXXXX"
-      WORK_DIR:
-        sh: mktemp -d "${TMPDIR:-/tmp}/observability-work.XXXXXX"
     cmds:
-      - defer: rm -rf -- {{.WORK_DIR | shellQuote}} {{.OUTPUT_DIR | shellQuote}}
+      - defer: rm -rf -- {{.OUTPUT_DIR | shellQuote}}
       - |-
         if [ ! -d "{{.INPUTS_DIR}}/upstream" ]; then
         echo "No Jsonnet inputs at {{.INPUTS_DIR}}. Run go tool task generate once to populate them." >&2
         exit 1
         fi
-      - task: generate:format
+      - touch {{.OUTPUT_DIR | shellQuote}}/obsolete.yaml
+      - task: generate:output
         vars:
-          OUTPUT_DIR: "{{.OUTPUT_DIR}}"
-          WORK_DIR: "{{.WORK_DIR}}"
+          DESTINATION: "{{.OUTPUT_DIR}}"
+          REPLACE: "true"
       - |-
         if ! diff -qr rendered "{{.OUTPUT_DIR}}"; then
         echo "rendered/ differs from a fresh generation. Run go tool task generate and commit the output." >&2
