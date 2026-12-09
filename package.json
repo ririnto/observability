@@ -15,7 +15,7 @@
     "check:rule-style": "bash tests/check-rule-style.sh",
     "check:rules": "go tool task check:rules",
     "check:shfmt": "go tool task check:shfmt",
-    "check:tests": "vitest run tests",
+    "check:test": "vitest run tests",
     "check:typescript": "tsc --noEmit",
     "check:ultracite": "ultracite check",
     "check:workflow-input-defaults": "bash tests/check-workflow-input-defaults.sh && go test -count=1 -v ./cmd/workflowcheck",

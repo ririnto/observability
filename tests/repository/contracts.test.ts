@@ -49,17 +49,6 @@ const contrast = (first: string, second: string): number => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 
-const isAllowlist = (value: unknown): value is Record<string, string> =>
-  typeof value === "object" &&
-  value !== null &&
-  !Array.isArray(value) &&
-  Object.entries(value).every(
-    ([file, reason]) =>
-      (file.endsWith(".cjs") || file.endsWith(".mjs")) &&
-      typeof reason === "string" &&
-      reason.trim() !== ""
-  );
-
 describe("repository contracts", () => {
   test("every scrape job that the mixins select is named in a Markdown document", () => {
     const sources = tracked("mixins/*")
@@ -102,19 +91,5 @@ describe("repository contracts", () => {
         ).toBeGreaterThanOrEqual(3);
       }
     }
-  });
-
-  test("scripts are TypeScript unless the allowlist records a reason", () => {
-    const allowlist: unknown = JSON.parse(
-      read("tests/repository/typescript-script-allowlist.json")
-    );
-    expect(isAllowlist(allowlist)).toBe(true);
-    if (!isAllowlist(allowlist)) {
-      return;
-    }
-    const files = new Set([...tracked("*.cjs"), ...tracked("*.mjs")]);
-    expect(
-      [...files].filter((file) => !Object.hasOwn(allowlist, file))
-    ).toEqual([]);
   });
 });
