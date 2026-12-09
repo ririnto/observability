@@ -10,7 +10,7 @@ local useAlertmanager = std.extVar('engine') == 'prometheus';
   'prometheus/prometheus.yml': std.manifestYamlDoc({
     rule_files: ['rules/*.yaml'],
     scrape_configs: [
-      targets.scrapes[job] + {
+      targets.scrapes[job] {
         job_name: job,
         file_sd_configs: [{ files: [inventory(job)] }],
       }
