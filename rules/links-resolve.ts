@@ -24,40 +24,42 @@ export default {
     const masked = maskCode(lines.join("\n"));
     const source = path.resolve(process.cwd(), name);
     for (const { line, target } of links(masked)) {
-      if (/^[a-z][a-z0-9+.-]*:/iu.test(target)) {
-        continue;
-      }
-      const hash = target.indexOf("#");
-      const linkPath = hash === -1 ? target : target.slice(0, hash);
-      const anchor = hash === -1 ? "" : target.slice(hash + 1);
-      const destination =
-        linkPath === ""
-          ? source
-          : path.resolve(path.dirname(source), decodeURIComponent(linkPath));
-      const detail = linkPath === "" ? `#${anchor}` : linkPath;
-      if (!existsSync(destination)) {
-        onError({ lineNumber: line, detail: `${detail} does not exist` });
-        continue;
-      }
-      if (
-        linkPath !== "" &&
-        target.endsWith("/") &&
-        !statSync(destination).isDirectory()
-      ) {
-        onError({
-          lineNumber: line,
-          detail: `${detail} is not a directory`
-        });
-      }
-      if (
-        anchor !== "" &&
-        destination.endsWith(".md") &&
-        !anchorsOf(destination).has(decodeURIComponent(anchor))
-      ) {
-        onError({
-          lineNumber: line,
-          detail: `${detail} has no heading ${anchor}`
-        });
+      if (!/^[a-z][a-z0-9+.-]*:/iu.test(target)) {
+        const hash = target.indexOf("#");
+        const linkPath = hash === -1 ? target : target.slice(0, hash);
+        const anchor = hash === -1 ? "" : target.slice(hash + 1);
+        const destination =
+          linkPath === ""
+            ? source
+            : path.resolve(path.dirname(source), decodeURIComponent(linkPath));
+        const detail = linkPath === "" ? `#${anchor}` : linkPath;
+        if (existsSync(destination)) {
+          if (
+            linkPath !== "" &&
+            target.endsWith("/") &&
+            !statSync(destination).isDirectory()
+          ) {
+            onError({
+              lineNumber: line,
+              detail: `${detail} is not a directory`
+            });
+          }
+          if (
+            anchor !== "" &&
+            destination.endsWith(".md") &&
+            !anchorsOf(destination).has(decodeURIComponent(anchor))
+          ) {
+            onError({
+              lineNumber: line,
+              detail: `${detail} has no heading ${anchor}`
+            });
+          }
+        } else {
+          onError({
+            lineNumber: line,
+            detail: `${detail} does not exist`
+          });
+        }
       }
     }
   },

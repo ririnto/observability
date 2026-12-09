@@ -12,15 +12,15 @@ export const maskCode = (markdown: string): string => {
   let fence: string | undefined;
   const lines = markdown.split("\n").map((line) => {
     const marker = fenceMarker.exec(line)?.groups?.marker;
-    if (marker !== undefined) {
-      if (fence === undefined) {
-        fence = marker;
-      } else if (marker === fence) {
-        fence = undefined;
-      }
-      return "";
+    if (marker === undefined) {
+      return fence === undefined ? line : "";
     }
-    return fence === undefined ? line : "";
+    if (fence === undefined) {
+      fence = marker;
+    } else if (marker === fence) {
+      fence = undefined;
+    }
+    return "";
   });
   return lines
     .join("\n")
