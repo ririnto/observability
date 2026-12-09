@@ -100,7 +100,7 @@ Absent instrumentation or an idle interval does not imply zero percent errors.
 
 - For HAProxy use frontend response counters, for NGINX use named VTS hosts, and for standalone Envoy enable the downstream HTTP connection manager counters with default stat tags.
 - For Istio use source-reporter HTTP or HTTP/2 traffic with destination service labels, not a sum of source and destination reports.
-- Kubernetes API server, Prometheus, Alertmanager, Grafana and Spring Actuator use their status-labelled request counters or classic histogram counts.
+- The Kubernetes API server (`kube-apiserver`), Prometheus, Alertmanager, Grafana and Spring Actuator use their status-labelled request counters or classic histogram counts.
   Populate the `grafana` inventory to scrape the Grafana server itself.
 - Node.js default process metrics do not contain HTTP status codes.
   Expose `http_requests_total{status_code="503"}` and the corresponding counters for **all** completed response codes under `nodejs`, incrementing once per finished response.
