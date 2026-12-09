@@ -9,16 +9,18 @@ local alertGroups = [
 ];
 local apiCodeRecord = 'code_verb:apiserver_request_total:increase1h';
 local recordingGroups = [
-  if group.name == 'kube-apiserver-availability.rules' then
-    local codeRules = [rule for rule in group.rules if rule.record == apiCodeRecord];
-    group {
-      rules: [rule for rule in group.rules if rule.record != apiCodeRecord] + [
-        codeRules[0] {
-          expr: std.join('\n  or ', ['(' + std.stripChars(rule.expr, '\n') + ')' for rule in codeRules]) + '\n',
-        },
-      ],
-    }
-  else group
+  local adapted =
+    if group.name == 'kube-apiserver-availability.rules' then
+      local codeRules = [rule for rule in group.rules if rule.record == apiCodeRecord];
+      group {
+        rules: [rule for rule in group.rules if rule.record != apiCodeRecord] + [
+          codeRules[0] {
+            expr: std.join('\n  or ', ['(' + std.stripChars(rule.expr, '\n') + ')' for rule in codeRules]) + '\n',
+          },
+        ],
+      }
+    else group;
+  adapted { interval: std.get(adapted, 'interval', '1m') }
   for group in mixin.prometheusRules.groups
 ];
 

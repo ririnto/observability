@@ -73,14 +73,10 @@ It lists instances from `coredns_build_info` and uses `up` to count successful s
 | `0` | The last probe failed. |
 | `1` | The last probe passed. |
 
-The dashboard counts last-probe failures and excludes administratively disabled peers.
-
 ## Node Exporter collector results
 
 Node Exporter returns a collector success value of zero for both an error and a no-data result.
-The dashboard counts both outcomes from reachable exporters and shows the longest duration among successful collectors.
-The textfile alert uses the specific error metric while its exporter remains reachable.
-The general scrape alert covers exporter unreachability.
+The textfile alert reads the specific error metric while its exporter remains reachable, and the general scrape alert covers exporter unreachability.
 
 ## Source evidence
 

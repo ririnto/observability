@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -20,6 +20,12 @@ const samplesPerHistory = holdMinutes + 2;
 const evaluationInterval = "1m";
 const alert = "NodeTextFileCollectorScrapeError";
 const firing = `count by (job, instance) (ALERTS{alertname="${alert}",alertstate="firing"})`;
+
+if (spawnSync("java", ["-version"], { stdio: "ignore" }).error !== undefined) {
+  throw new Error(
+    "Java is required to run TLC. Install a JDK or add it to PATH before running this check."
+  );
+}
 
 try {
   const scratchModel = path.join(scratch, "model");
@@ -116,7 +122,7 @@ try {
   );
   execFileSync(
     "bash",
-    ["scripts/check-tool.sh", "promtool", "test", "rules", fixture],
+    ["tests/check-tool.sh", "promtool", "test", "rules", fixture],
     {
       cwd: root,
       stdio: "inherit"

@@ -1,166 +1,93 @@
 # Design and validation
 
-## Mixins
+The Jsonnet mixins in `mixins/` keep metric queries, dashboard layout, and rule ownership in source files and render plain configuration for Prometheus, Grafana, and Alertmanager.
+[Monitoring Mixins](https://monitoring.mixins.dev/) defines the bundle pattern, [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus) shows how to compose monitoring modules, and [Awesome Prometheus Alerts](https://github.com/samber/awesome-prometheus-alerts) covers exporter reachability separately from application health under its [dual license](https://github.com/samber/awesome-prometheus-alerts/blob/master/LICENSE).
+The expressions and annotations here are written for the target contracts in this repository.
 
-The Jsonnet mixin keeps metric queries, dashboard layout, and rule ownership in source files.
-It emits plain configuration for Prometheus, Grafana, and Alertmanager.
+## Upstream inputs
 
-- [Monitoring Mixins](https://monitoring.mixins.dev/) defines the Jsonnet bundle pattern for dashboards and rules.
-- [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus) demonstrates composing monitoring modules and rendering deployable configuration.
-  This repository renders standalone files for the target binaries.
-- [Awesome Prometheus Alerts](https://github.com/samber/awesome-prometheus-alerts) demonstrates covering exporter reachability and application health independently.
-  The expressions and annotations here are written for the target contracts in this repository.
-  The reference collection documents its [dual license](https://github.com/samber/awesome-prometheus-alerts/blob/master/LICENSE).
-- The [upstream Node Exporter mixin](https://github.com/prometheus/node_exporter/blob/v1.13.1/docs/node-mixin/alerts/alerts.libsonnet) supplies the textfile error signal.
-  This repository scopes it to the `node-exporter` job, checks that Prometheus reached the exporter, and waits five minutes before firing.
+[Taskfile.yaml](../Taskfile.yaml) pins every upstream source and Jsonnet library to a Go module version or commit, and `generate:inputs` links each module directory under its Jsonnet import path.
+The task tries the public Go module proxy before the source repository, because the proxy has not cached every pinned commit.
+Checks run with `GOPROXY=off`, so they only read the cache.
+The table records the license files that [licenses/](../licenses/) retains for each input.
 
-## Jsonnet inputs
+| Input | Retained licenses |
+| --- | --- |
+| [kubernetes-mixin](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6) | [license](../licenses/kubernetes-mixin-LICENSE), [notice](../licenses/kubernetes-mixin-NOTICE), [Grafonnet](../licenses/grafonnet-LICENSE), [xtd](../licenses/xtd-LICENSE) |
+| [Node Exporter mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin) | [license](../licenses/node-exporter-LICENSE), [notice](../licenses/node-exporter-NOTICE) |
+| [Grafana Istio mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/istio-2-mixin) and [Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) | [Grafana Jsonnet libraries](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet](../licenses/grafonnet-LICENSE), [xtd](../licenses/xtd-LICENSE) |
+| [dNation Kubernetes Monitoring](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet) | [license](../licenses/dnation-kubernetes-monitoring-LICENSE), [notice](../licenses/dnation-kubernetes-monitoring-NOTICE), [Grafonnet](../licenses/grafonnet-LICENSE), [Docsonnet](../licenses/docsonnet-LICENSE), [xtd](../licenses/xtd-LICENSE) |
+| [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet) | [license](../licenses/grafonnet-lib-LICENSE), [rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) |
+| [CoreDNS mixin](https://github.com/povilasv/coredns-mixin/tree/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1) | [license](../licenses/coredns-mixin-LICENSE) |
+| Grafana dashboard schemas embedded in [dashboardcheck](../cmd/dashboardcheck/main.go) | [Grafana license](../licenses/grafana-LICENSE) |
 
-Generation reads every upstream source and Jsonnet library from the Go module cache.
-[Taskfile.yaml](../Taskfile.yaml) pins each input to a Go module version or commit.
-The `generate:inputs` task runs `go mod download` for each pin and links the module directories under their Jsonnet import paths in `OBSERVABILITY_INPUTS_DIR`.
-The directory defaults to `node_modules/.cache/observability/inputs/`.
+The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet`, which the current `grafana/grafonnet` library does not provide, so both use the archived Grafonnet library.
+The Node Exporter mixin shares the libraries of the Kubernetes mixin, and `generate:inputs` fails when the two dependency manifests differ.
 
-Go resolves a commit to a module version and stores it in the module cache.
-The task uses the public Go module proxy first and falls back to the source repository, because the proxy has not cached every pinned commit.
-Generation and checks run with `GOPROXY=off` in CI, so they read only the cache.
+## Adapters
 
-## Kubernetes inputs
+Each adapter in `mixins/` applies its upstream source to this repository's contracts.
+The deviations below exist for the stated reasons.
 
-Generation reads [kubernetes-mixin `version-1.5.6`](https://github.com/kubernetes-sigs/kubernetes-mixin/tree/version-1.5.6) from the Go module cache.
-Go-managed Jsonnet renders the dashboards and rules.
-The repository retains the [mixin license](../licenses/kubernetes-mixin-LICENSE), [mixin notices](../licenses/kubernetes-mixin-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
+### Kubernetes
 
-The dashboard adapter sets the default Prometheus data source and drops the legacy `index` field from threshold steps.
-The recording-rule adapter joins the four hourly API server request expressions with `or`.
-Each expression covers a disjoint HTTP status class and retains `cluster`, `code`, and `verb`.
-One rule writes the output metric, which passes Prometheus duplicate-rule linting.
+- The dashboard adapter sets the default Prometheus data source and drops the legacy `index` field from threshold steps, which the embedded Classic schema no longer accepts.
+- The recording-rule adapter sets a one-minute `interval` on every group, so the recording rules keep their cadence without a global evaluation interval.
+- The recording-rule adapter joins the four hourly API server request expressions with `or`, because each covers a disjoint HTTP status class and one output metric passes Prometheus duplicate-rule linting.
+- The static-target dashboard and bespoke alerts describe scrape jobs, exporter states, and Vector pipeline metrics that the Kubernetes mixin does not define.
 
-The Kubernetes dashboards and alert definitions come from the mixin.
-The existing static-target dashboard and bespoke alerts describe scrape jobs, exporter states, and Vector pipeline metrics specific to the static targets.
-The Kubernetes mixin has no definitions for those signals.
+### Node Exporter
 
-## Node Exporter inputs
+- The adapter uses this repository's `node-exporter` job name and evaluates alerts and recording rules once per minute.
+- The network error annotations report percentages, because the upstream queries return ratios.
+- [NodeTextFileCollectorScrapeError](../.claude/skills/formal-verification/references/node-textfile/README.md#source-mapping) scopes the upstream textfile signal to reachable exporters with a five-minute pending period.
 
-Generation reads the [Node Exporter v1.13.1 mixin](https://github.com/prometheus/node_exporter/tree/v1.13.1/docs/node-mixin) from the Go module cache.
-The Node Exporter mixin shares the libraries of the Kubernetes mixin.
-Generation requires its dependency manifest to match the Kubernetes manifest.
-The repository retains the [Node Exporter license](../licenses/node-exporter-LICENSE) and [notice](../licenses/node-exporter-NOTICE).
+### Istio
 
-The adapter uses the repository's `node-exporter` job name and evaluates alerts once per minute.
-The existing `NodeTextFileCollectorScrapeError` pair covers the upstream textfile signal with a five-minute pending period and a scrape-reachability check.
-The network error annotations report percentages because the upstream queries return ratios.
-Promtool tests exercise both severity variants where present, pending and recovery behavior, and a recording rule used by the USE Method dashboards.
+- Zero-width Grafonnet row headers become 24 columns, because the Classic dashboard schema requires a nonzero width.
+- The HTTP error expression counts 4xx and 5xx responses, and the gRPC expression counts nonzero numeric status codes.
+- `IstioListenerConfigConflictsCritical` sums the inbound and outbound listener conflict gauges, so either gauge can trigger it alone and both count when present.
+- The adapter evaluates the seven upstream alerts once per minute.
 
-## Istio inputs
+### NGINX VTS
 
-Generation pins the [Grafana Istio mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/istio-2-mixin) by commit.
-The same archive supplies its Common and Logs Jsonnet libraries.
-The pinned Grafonnet versions satisfy the Istio libraries and the mixin.
-The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet license](../licenses/grafonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
+- The enhanced dashboard renders the upstream panels with Loki disabled.
+- The success rate divides response classes `1xx` through `3xx` by all five classes, excludes the duplicate `host="*"` aggregate, and requires a positive request rate.
+- The adapter substitutes zero for a missing success series, because the upstream fallback for zero success can hide all-error traffic.
+- When one job or cluster disappears while others still return results, Prometheus resolves its alert at the next evaluation, while Grafana can keep it until it evicts the series.
 
-The Classic dashboard schema requires a nonzero width.
-The adapter sets zero-width Grafonnet row headers to 24 columns so they span the dashboard.
-The adapter applies the upstream `integrations/istio` job selector and evaluates the seven upstream alerts once per minute.
-The HTTP error expression counts 4xx and 5xx responses.
-The gRPC expression counts nonzero numeric status codes.
-`IstioListenerConfigConflictsCritical` sums the current values of the available inbound and outbound listener conflict gauges by `job`, `cluster`, and `pod`.
-Either gauge can contribute on its own, and the sum includes both when both are present.
-The alert fires when the sum stays above zero for one minute.
-Promtool tests cover firing, pending, and recovery for each alert.
+### Apache HTTP Server
 
-## NGINX VTS inputs
+- The dashboard adapter omits obsolete fields, uses Classic data source references for the query variables, and orders rows by their upstream vertical positions.
+- The three new alerts are scoped to `apache-exporter`.
+- The worker alert keeps the job and cluster labels and requires a positive scoreboard total.
+- The response-time alert requires a positive request increase before dividing.
+- The Loki option stays disabled, because the static exporter lacks the log-derived HTTP status histograms.
+- The existing `ApacheStatusScrapeFailed` pair covers the mixin's `ApacheDown` condition.
 
-Generation reads the [dNation Kubernetes Monitoring v3.0.0 source](https://github.com/dNationCloud/kubernetes-monitoring/tree/v3.0.0/jsonnet) from the Go module cache.
-It renders the two dashboards for `nginx_vts_*` metrics with their own pinned Jsonnet libraries.
-The enhanced dashboard renders the upstream metrics panels with Loki disabled.
-The repository retains the [dNation license](../licenses/dnation-kubernetes-monitoring-LICENSE), [dNation notice](../licenses/dnation-kubernetes-monitoring-NOTICE), [Grafonnet license](../licenses/grafonnet-LICENSE), [Docsonnet license](../licenses/docsonnet-LICENSE), and [xtd license](../licenses/xtd-LICENSE).
+### CoreDNS
 
-The adapter uses the upstream warning and critical thresholds, five-minute pending period, and grouping by job and cluster.
-It calculates the five-minute success percentage from response classes `1xx` through `3xx` divided by all five response classes.
-It excludes the duplicate `host="*"` aggregate and requires a positive request rate.
-The upstream fallback for zero success can mask all-error traffic.
-The adapter substitutes zero for a missing success series when traffic exists, so both evaluators can fire at 0% success.
-When one job or cluster disappears while others still return results, Prometheus resolves its alert at the next successful evaluation.
-Grafana can retain that alert until it evicts the missing series, as described below.
-
-## Apache HTTP Server inputs
-
-Generation uses the [Grafana Apache HTTP mixin](https://github.com/grafana/jsonnet-libs/tree/59b6c850610f7fa8816851c981bc76b92a55cde9/apache-http-mixin) from the same pinned archive as Istio.
-The Apache HTTP and CoreDNS dashboards import `github.com/grafana/grafonnet-lib/grafonnet/grafana.libsonnet` from the [archived Grafonnet library](https://github.com/grafana-cold-storage/grafonnet-lib).
-The current `grafana/grafonnet` library does not provide that import path.
-Both dashboards use that library at [commit `a1d61cc`](https://github.com/grafana-cold-storage/grafonnet-lib/tree/a1d61cce1da59c71409b99b5c7568511fec661ea/grafonnet).
-The repository retains the [Grafana Jsonnet libraries license](../licenses/grafana-jsonnet-libs-LICENSE), [Grafonnet library license](../licenses/grafonnet-lib-LICENSE), and [license for the rfmoz dashboard source](../licenses/rfmoz-grafana-dashboards-LICENSE) credited by the mixin.
-
-The dashboard adapter omits obsolete fields and uses Classic data source references for the query variables.
-It orders rows by their upstream vertical positions and uses each row's tallest panel to place the next row.
-
-The adapter scopes the three new alerts to `apache-exporter` and retains the upstream pending periods, severities, and thresholds.
-Generation checks each upstream expression against the version paired with its scoped expression and fails if they differ.
-The existing `ApacheStatusScrapeFailed` pair covers the mixin's `ApacheDown` condition.
-The worker alert keeps job and cluster labels and requires a positive scoreboard total.
-The response-time alert requires a positive request increase before dividing.
-The upstream Loki option stays disabled because the static exporter lacks the log-derived HTTP status histograms.
-The mixin has no recording rules.
-
-## CoreDNS inputs
-
-Generation pins the [CoreDNS mixin](https://github.com/povilasv/coredns-mixin/tree/eb356cfbdcb901fa1a3c3d008faa2a5773a917a1) by commit and retains its [license](../licenses/coredns-mixin-LICENSE).
-The dashboard uses the [shared Grafonnet dependency](#apache-http-server-inputs).
-The adapter sets the `coredns` job and uses `instance` in the dashboard.
-It preserves the upstream layout in Classic stat and time-series panels and derives cache misses from requests and hits.
-The forwarding panels and alerts select the `forward` proxy metrics from [CoreDNS 1.15.0](targets.md#coredns-metrics).
-
-The generated alerts retain the upstream thresholds, severities, and pending periods.
-The warning and critical SERVFAIL variants can both fire above 3%.
-The static-target rules cover failed scrapes for configured targets.
-The upstream `CoreDNSDown` omission leaves service discovery coverage to the operator.
-The adapter drops upstream runbook URLs because the pinned mixin contains no runbook.
-The mixin supplies no recording rules.
+- The adapter sets the `coredns` job, keeps `instance` for the dashboard, and derives cache misses from requests and hits.
+- The adapter drops upstream runbook URLs, because the pinned mixin contains none.
+- The static-target rules cover failed scrapes, because the upstream `CoreDNSDown` is omitted and leaves service discovery coverage to the operator.
 
 ## Alert evaluation
 
-Grafana evaluates the Prometheus alert expression as an instant query and triggers for each returned sample, including a zero-valued sample.
-`NodeClockNotSynchronising` returns zero when the clock is unsynchronised.
-`IstioMetricsDown` likewise returns zero for a failed scrape.
-The Vector rule uses its existing Grafana query with the `0 < $A` Math condition.
-Prometheus applies the same comparison in PromQL.
-The Grafana adapter rewrites the Prometheus annotation variable `$value` to `$values.A.Value`.
-It keeps `$labels` references, rule labels such as `severity`, pending durations, and group intervals.
-
-Grafana includes variant labels in titles when several rules share a Prometheus name.
-The `prometheus_alertname` label keeps the original name for routing and parity checks.
-Grafana treats an empty query result as normal and can emit a separate `DatasourceError` when the query fails.
-A single missing series can keep its previous Grafana state until eviction.
-See [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/).
-
-## Configuration contracts
-
-- [Prometheus rule tests](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [promtool commands](https://github.com/prometheus/prometheus/blob/main/docs/command-line/promtool.md) define the native rule checks.
-- [Alertmanager configuration](https://github.com/prometheus/alertmanager/blob/main/docs/configuration.md) defines receiver and grouping behavior.
-- Grafana's [V2 dashboard specification](https://github.com/grafana/grafana/blob/main/apps/dashboard/kinds/v2/dashboard_spec.cue) defines the resource's panel, query, and layout shape.
-  The checker validates against the Grafana `v13.3.1` V2 and Classic specifications embedded from `cmd/dashboardcheck/schema/`.
-  The repository retains the [Grafana license](../licenses/grafana-LICENSE) for those files.
-  The Classic check requires a populated UID, title, and panel list.
-- Grafana's [alert provisioning implementation](https://github.com/grafana/grafana/blob/main/pkg/services/provisioning/alerting/rules_types.go) defines rule group, query, and no-data fields.
-- Grafana Core provides guidance for three parts of the configuration.
-  - [PromQL](https://github.com/grafana/skills/tree/main/skills/grafana-core/promql) covers query windows.
-  - [Alerting and IRM](https://github.com/grafana/skills/tree/main/skills/grafana-core/alerting-irm) covers annotations.
-  - [Dashboarding](https://github.com/grafana/skills/tree/main/skills/grafana-core/dashboarding) covers panel form and import verification.
+Grafana evaluates each Prometheus expression as an instant query and triggers for every returned sample, including zero-valued ones such as `NodeClockNotSynchronising` and `IstioMetricsDown`.
+Prometheus applies the same comparison in PromQL, and the Vector rule keeps its Grafana query with the `0 < $A` Math condition.
+Grafana treats an empty result as normal and can emit a separate `DatasourceError` alert when the query fails.
+A series that disappears can keep its previous Grafana state until eviction, as described in [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/).
+Grafana includes variant labels in titles when several rules share a Prometheus name, so the `prometheus_alertname` label keeps the original name for routing and parity checks.
 
 ## Visualization
 
-A stat tile shows the current number of configured scrape targets reporting a failure.
-A table identifies the target and an adjacent table gives each trend's current values.
-Time-series panels use thin, unfilled lines, hover values, and native Grafana theme text.
-The two-series panel lists HTTP before Stream, with a fixed blue and orange palette and a visible legend.
-Each chart uses one quantity and one axis.
-The two Node Exporter trends each use one blue series and a table of current values.
+The static-target dashboard uses thin, unfilled lines with native Grafana theme text, one quantity and one axis per chart, and a table of current values beside each trend.
+The HTTP and Stream series use a fixed blue and orange from the Okabe-Ito palette, and [the repository contracts](../tests/repository/contracts.test.ts) keep both colors at a contrast ratio of 3:1 or more against the light and dark Grafana backgrounds.
 
-The blue and orange strokes have a minimum simulated CIEDE2000 distance of 49.99 at full severity across protan, deutan, and tritan simulations.
-The adjacent table lists both protocols and their current counts.
-The two line colors have at least 3.33:1 contrast against the tested white and dark-gray backgrounds.
-The plot has no filled areas or bar ends.
+## Configuration contracts
 
-The local Grafana import was queried through Prometheus using synthetic HTTP and stream health samples.
-Grafana rendered the legend and returned one failed HTTP probe and zero failed stream probes in the table.
+- Prometheus [rule tests](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [promtool](https://github.com/prometheus/prometheus/blob/main/docs/command-line/promtool.md) define the native rule checks.
+- [Alertmanager configuration](https://github.com/prometheus/alertmanager/blob/main/docs/configuration.md) defines receiver and grouping behavior.
+- Grafana's [V2 dashboard specification](https://github.com/grafana/grafana/blob/main/apps/dashboard/kinds/v2/dashboard_spec.cue) defines the resource's panel, query, and layout shape, and [dashboardcheck](../cmd/dashboardcheck/main.go) validates against the V2 and Classic schemas embedded under `cmd/dashboardcheck/schema/`.
+- Grafana's [alert provisioning implementation](https://github.com/grafana/grafana/blob/main/pkg/services/provisioning/alerting/rules_types.go) defines rule group, query, and no-data fields.
+- Grafana publishes authoring guidance for [PromQL](https://github.com/grafana/skills/tree/main/skills/grafana-core/promql), [Alerting and IRM](https://github.com/grafana/skills/tree/main/skills/grafana-core/alerting-irm), and [Dashboarding](https://github.com/grafana/skills/tree/main/skills/grafana-core/dashboarding).

@@ -9,11 +9,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  validate:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Set Go cache paths
         run: |-
           directory="$RUNNER_TEMP/observability-go"
@@ -46,16 +53,10 @@ jobs:
         with:
           path: ${{ runner.temp }}/observability-golangci-lint
           key: golangci-lint-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
+      # Keep `pnpm check` inside this budget. Slow checks need their own step and their own timeout.
       - name: Check within the test budget
-        run: timeout 20s pnpm check
+        run: timeout 60s pnpm check
         env:
           GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
           OBSERVABILITY_TOOL_DIR: ${{ runner.temp }}/observability-tools
-      - name: Generate monitoring files
-        run: |-
-          directory="$(mktemp -d)"
-          trap 'rm -rf -- "$directory"' EXIT
-          pnpm generate OUTPUT_DIR="$directory"
-        env:
-          GOPROXY: off

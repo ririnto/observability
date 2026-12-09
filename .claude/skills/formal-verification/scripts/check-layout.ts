@@ -53,6 +53,7 @@ const openBlobBatch = (revision: string | undefined) => {
     let header = Buffer.alloc(0);
     let remaining: number | undefined;
     const chunks: Buffer[] = [];
+    let complete: string | undefined;
     for await (const value of output) {
       if (!Buffer.isBuffer(value)) {
         break;
@@ -61,30 +62,35 @@ const openBlobBatch = (revision: string | undefined) => {
       if (remaining === undefined) {
         header = Buffer.concat([header, chunk]);
         const newline = header.indexOf(10);
-        if (newline === -1) {
-          continue;
+        if (newline !== -1) {
+          const frame = header.toString("utf-8", 0, newline);
+          const size = Number(/^blob (?<size>\d+)$/u.exec(frame)?.groups?.size);
+          if (Number.isSafeInteger(size) && size <= 1024 * 1024) {
+            remaining = size + 1;
+            chunk = header.subarray(newline + 1);
+          } else {
+            return undefined;
+          }
         }
-        const frame = header.toString("utf-8", 0, newline);
-        const size = Number(/^blob (?<size>\d+)$/u.exec(frame)?.groups?.size);
-        if (!Number.isSafeInteger(size) || size > 1024 * 1024) {
-          return undefined;
+      }
+      if (remaining !== undefined) {
+        chunks.push(chunk);
+        remaining -= chunk.length;
+        if (remaining === 0 && chunk.at(-1) === 10) {
+          complete = Buffer.concat(chunks).subarray(0, -1).toString("utf-8");
+          break;
         }
-        remaining = size + 1;
-        chunk = header.subarray(newline + 1);
+        if (remaining <= 0) {
+          break;
+        }
       }
-      chunks.push(chunk);
-      remaining -= chunk.length;
-      if (remaining > 0) {
-        continue;
-      }
-      if (remaining === 0 && chunk.at(-1) === 10) {
-        return Buffer.concat(chunks).subarray(0, -1).toString("utf-8");
-      }
-      break;
     }
-    throw new Error(
-      `git cat-file could not read the tracked blob ${JSON.stringify(file)}.`
-    );
+    if (complete === undefined) {
+      throw new Error(
+        `git cat-file could not read the tracked blob ${JSON.stringify(file)}.`
+      );
+    }
+    return complete;
   };
   return {
     async read(file: string): Promise<string | undefined> {

@@ -94,6 +94,7 @@ tasks:
         {{end}}
 
   generate:
+    desc: Renders mixins/ into rendered/ (set OUTPUT_DIR to write elsewhere) and populates the Go module cache and the Jsonnet inputs.
     deps:
       - generate:inputs
     vars:
@@ -119,7 +120,12 @@ tasks:
       - mkdir -p "$OUTPUT_DIR"
       - cp -R "$WORK_DIR/main/." "$OUTPUT_DIR/"
       - cp -R "$WORK_DIR/nginx-vts/." "$OUTPUT_DIR/"
-      - CGO_ENABLED=0 go run ./cmd/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+      - |-
+        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ] && [ -x "$OBSERVABILITY_TOOL_DIR/formatyaml" ]; then
+        "$OBSERVABILITY_TOOL_DIR/formatyaml" -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+        else
+        CGO_ENABLED=0 go run ./cmd/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+        fi
       - pnpm fix:ultracite --no-error-on-unmatched-pattern "$OUTPUT_DIR"
 
   generate:render:main:
@@ -143,8 +149,9 @@ tasks:
         go tool jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/vendor/nginx-vts" -S -c -m "$WORK_DIR/nginx-vts" mixins/nginx-vts.libsonnet
 
   check:rules:
+    desc: Validates the Prometheus rule files and runs the promtool unit tests under tests/prometheus/.
     cmds:
-      - bash scripts/check-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
+      - bash tests/check-tool.sh promtool check rules --lint-fatal rendered/*-rules.yaml
       - |-
         set -e
         directory="$(mktemp -d)"
@@ -152,26 +159,57 @@ tasks:
         mkdir -p "$directory/tests/prometheus"
         ln -s "$PWD/rendered" "$directory/rendered"
         go tool jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
-        bash scripts/check-tool.sh promtool test rules "$directory/tests/prometheus/"*.json
+        bash tests/check-tool.sh promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
+    desc: Requires a Prometheus and a Grafana rule for every alert and label variant.
     cmds:
       - go run ./cmd/alertparity rendered
   check:alertmanager:
+    desc: Validates the Alertmanager configuration and its routing test.
     cmds:
-      - bash scripts/check-tool.sh amtool check-config rendered/alertmanager.yaml
-      - bash scripts/check-tool.sh amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
+      - bash tests/check-tool.sh amtool check-config rendered/alertmanager.yaml
+      - bash tests/check-tool.sh amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
   check:dashboard:
+    desc: Validates the dashboards against the embedded Grafana schemas and rejects the invalid fixture.
     cmds:
       - bash tests/check-dashboard.sh
   check:go:
+    desc: Runs golangci-lint over the Go sources.
     cmds:
-      - bash scripts/check-tool.sh golangci-lint run ./...
+      - bash tests/check-tool.sh golangci-lint run ./...
   check:shfmt:
+    desc: Reports shell formatting differences in tests/.
     cmds:
-      - go tool shfmt -d scripts tests
+      - go tool shfmt -d tests
   fix:shfmt:
+    desc: Rewrites shell formatting in tests/.
     cmds:
-      - go tool shfmt -w scripts tests
+      - go tool shfmt -w tests
   check:jsonnet:
+    desc: Reports Jsonnet formatting differences.
     cmds:
       - go tool jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
+
+  check:rendered:
+    desc: Compares rendered/ with a fresh generation in temporary directories. Run pnpm generate once to populate the Jsonnet inputs.
+    vars:
+      OUTPUT_DIR:
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-rendered.XXXXXX"
+      WORK_DIR:
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-work.XXXXXX"
+    cmds:
+      - defer: rm -rf -- {{.WORK_DIR | shellQuote}} {{.OUTPUT_DIR | shellQuote}}
+      - |-
+        if [ ! -d "{{.INPUTS_DIR}}/upstream" ]; then
+        echo "No Jsonnet inputs at {{.INPUTS_DIR}}. Run pnpm generate once to populate them." >&2
+        exit 1
+        fi
+      - task: generate:format
+        vars:
+          OUTPUT_DIR: "{{.OUTPUT_DIR}}"
+          WORK_DIR: "{{.WORK_DIR}}"
+      - |-
+        if ! diff -qr rendered "{{.OUTPUT_DIR}}"; then
+        echo "rendered/ differs from a fresh generation. Run pnpm generate and commit the output." >&2
+        exit 1
+        fi

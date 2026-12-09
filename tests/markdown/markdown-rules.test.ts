@@ -1,10 +1,25 @@
-import { readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 import type { Rule } from "markdownlint";
 import { applyFixes } from "markdownlint";
 import { lint } from "markdownlint/sync";
-import { expect, test } from "vitest";
+import { afterAll, expect, test } from "vitest";
 
+import linksResolve from "../../rules/links-resolve.ts";
+import {
+  headingAnchors,
+  links,
+  maskCode,
+  slugify
+} from "../../rules/markdown-links.ts";
 import noBoxDrawing from "../../rules/no-box-drawing.ts";
 import noEmDash from "../../rules/no-em-dash.ts";
 import proseFormat from "../../rules/prose-format.ts";
@@ -84,4 +99,54 @@ test("the copied prose rule reports sentence and clause joins", () => {
     ])
   );
   expect(applyFixes(markdown, errors)).toBe(markdown);
+});
+
+const scratch = mkdtempSync(path.join(tmpdir(), "observability-links-"));
+afterAll(() => {
+  rmSync(scratch, { force: true, recursive: true });
+});
+const linkFixture = {
+  "README.md":
+    "# Guide\n\n[ok](docs/design.md#inputs)\n[missing](docs/none.md)\n[anchor](docs/design.md#absent)\n[dir](docs/)\n[file](docs/design.md/)\n[self](#guide)\n[web](https://example.org)\n\n```md\n[ignored](missing.md)\n```\n",
+  "docs/design.md": "# Design\n\n## Inputs\n"
+};
+
+test("reports relative links and anchors that do not resolve", () => {
+  mkdirSync(path.join(scratch, "docs"), { recursive: true });
+  for (const [file, contents] of Object.entries(linkFixture)) {
+    writeFileSync(path.join(scratch, file), contents);
+  }
+  const results = lint({
+    config: { default: false, "docs/links-resolve": true },
+    customRules: [linksResolve],
+    files: [path.join(scratch, "README.md")]
+  });
+  const errors = Object.entries(results).flatMap(([file, fileErrors]) =>
+    fileErrors.map(({ lineNumber, ruleNames, errorDetail }) => [
+      path.basename(file),
+      lineNumber,
+      ruleNames[0],
+      errorDetail
+    ])
+  );
+  expect(errors).toEqual([
+    ["README.md", 4, "docs/links-resolve", "docs/none.md does not exist"],
+    [
+      "README.md",
+      5,
+      "docs/links-resolve",
+      "docs/design.md has no heading absent"
+    ],
+    ["README.md", 7, "docs/links-resolve", "docs/design.md/ is not a directory"]
+  ]);
+});
+
+test("derives GitHub anchors", () => {
+  expect(slugify("Monitor Node Exporter")).toBe("monitor-node-exporter");
+  expect(slugify("What's new? (v2)")).toBe("whats-new-v2");
+  expect(slugify("API [reference](api.md)")).toBe("api-reference");
+  expect(headingAnchors("## Same\n\n## Same\n\n## Same\n").size).toBe(3);
+  expect(links(maskCode("a [b](c)\n```sh\n[d](e)\n```\n"))).toEqual([
+    { line: 1, target: "c" }
+  ]);
 });

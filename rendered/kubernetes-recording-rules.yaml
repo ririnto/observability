@@ -102,7 +102,8 @@ groups:
             or (sum by (cluster, code, verb) (increase(apiserver_request_total{job="kube-apiserver",verb=~"LIST|GET|POST|PUT|PATCH|DELETE",code=~"4.."}[1h])))
             or (sum by (cluster, code, verb) (increase(apiserver_request_total{job="kube-apiserver",verb=~"LIST|GET|POST|PUT|PATCH|DELETE",code=~"5.."}[1h])))
         record: code_verb:apiserver_request_total:increase1h
-  - name: kube-apiserver-burnrate.rules
+  - interval: 1m
+    name: kube-apiserver-burnrate.rules
     rules:
       - expr: |-
           (
@@ -384,7 +385,8 @@ groups:
         labels:
           verb: write
         record: apiserver_request:burnrate6h
-  - name: kube-apiserver-histogram.rules
+  - interval: 1m
+    name: kube-apiserver-histogram.rules
     rules:
       - expr: |-
           0 < histogram_quantile(0.99, sum by (cluster, le, resource) (rate(apiserver_request_sli_duration_seconds_bucket{job="kube-apiserver",verb=~"LIST|GET",subresource!~"proxy|attach|log|exec|portforward"}[5m])))
@@ -398,7 +400,8 @@ groups:
           quantile: "0.99"
           verb: write
         record: cluster_quantile:apiserver_request_sli_duration_seconds:histogram_quantile
-  - name: k8s.rules.container_cpu_usage_seconds_total
+  - interval: 1m
+    name: k8s.rules.container_cpu_usage_seconds_total
     rules:
       - expr: |-
           sum by (cluster, namespace, pod, container) (
@@ -414,7 +417,8 @@ groups:
             1, max by(cluster, namespace, pod, node) (kube_pod_info{node!=""})
           )
         record: node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate
-  - name: k8s.rules.container_memory_working_set_bytes
+  - interval: 1m
+    name: k8s.rules.container_memory_working_set_bytes
     rules:
       - expr: |-
           container_memory_working_set_bytes{job="cadvisor", image!=""}
@@ -422,7 +426,8 @@ groups:
             max by(cluster, namespace, pod, node) (kube_pod_info{node!=""})
           )
         record: node_namespace_pod_container:container_memory_working_set_bytes
-  - name: k8s.rules.container_memory_rss
+  - interval: 1m
+    name: k8s.rules.container_memory_rss
     rules:
       - expr: |-
           container_memory_rss{job="cadvisor", image!=""}
@@ -430,7 +435,8 @@ groups:
             max by(cluster, namespace, pod, node) (kube_pod_info{node!=""})
           )
         record: node_namespace_pod_container:container_memory_rss
-  - name: k8s.rules.container_memory_cache
+  - interval: 1m
+    name: k8s.rules.container_memory_cache
     rules:
       - expr: |-
           container_memory_cache{job="cadvisor", image!=""}
@@ -438,7 +444,8 @@ groups:
             max by(cluster, namespace, pod, node) (kube_pod_info{node!=""})
           )
         record: node_namespace_pod_container:container_memory_cache
-  - name: k8s.rules.container_memory_swap
+  - interval: 1m
+    name: k8s.rules.container_memory_swap
     rules:
       - expr: |-
           container_memory_swap{job="cadvisor", image!=""}
@@ -446,7 +453,8 @@ groups:
             max by(cluster, namespace, pod, node) (kube_pod_info{node!=""})
           )
         record: node_namespace_pod_container:container_memory_swap
-  - name: k8s.rules.container_memory_requests
+  - interval: 1m
+    name: k8s.rules.container_memory_requests
     rules:
       - expr: |-
           kube_pod_container_resource_requests{resource="memory",job="kube-state-metrics"}  * on (namespace, pod, cluster)
@@ -465,7 +473,8 @@ groups:
               )
           )
         record: namespace_memory:kube_pod_container_resource_requests:sum
-  - name: k8s.rules.container_cpu_requests
+  - interval: 1m
+    name: k8s.rules.container_cpu_requests
     rules:
       - expr: |-
           kube_pod_container_resource_requests{resource="cpu",job="kube-state-metrics"}  * on (namespace, pod, cluster)
@@ -484,7 +493,8 @@ groups:
               )
           )
         record: namespace_cpu:kube_pod_container_resource_requests:sum
-  - name: k8s.rules.container_memory_limits
+  - interval: 1m
+    name: k8s.rules.container_memory_limits
     rules:
       - expr: |-
           kube_pod_container_resource_limits{resource="memory",job="kube-state-metrics"}  * on (namespace, pod, cluster)
@@ -503,7 +513,8 @@ groups:
               )
           )
         record: namespace_memory:kube_pod_container_resource_limits:sum
-  - name: k8s.rules.container_cpu_limits
+  - interval: 1m
+    name: k8s.rules.container_cpu_limits
     rules:
       - expr: |-
           kube_pod_container_resource_limits{resource="cpu",job="kube-state-metrics"}  * on (namespace, pod, cluster)
@@ -522,7 +533,8 @@ groups:
               )
           )
         record: namespace_cpu:kube_pod_container_resource_limits:sum
-  - name: k8s.rules.pod_owner
+  - interval: 1m
+    name: k8s.rules.pod_owner
     rules:
       - expr: |-
           max by (cluster, namespace, workload, pod) (
@@ -651,7 +663,8 @@ groups:
             , "workload_type", "$1", "owner_kind", "(.+)")
           )
         record: namespace_workload_pod:kube_pod_owner:relabel
-  - name: kube-scheduler.rules
+  - interval: 1m
+    name: kube-scheduler.rules
     rules:
       - expr: |-
           histogram_quantile(0.99, sum(rate(scheduler_scheduling_attempt_duration_seconds_bucket{job="kube-scheduler"}[5m])) without(instance, pod))
@@ -698,7 +711,8 @@ groups:
         labels:
           quantile: "0.5"
         record: cluster_quantile:scheduler_pod_scheduling_sli_duration_seconds:histogram_quantile
-  - name: node.rules
+  - interval: 1m
+    name: node.rules
     rules:
       - expr: |-
           topk by(cluster, namespace, pod) (1,
@@ -736,7 +750,8 @@ groups:
             node:node_cpu_utilization:ratio_rate5m
           )
         record: cluster:node_cpu:ratio_rate5m
-  - name: kubelet.rules
+  - interval: 1m
+    name: kubelet.rules
     rules:
       - expr: |-
           histogram_quantile(
