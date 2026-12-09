@@ -50,6 +50,9 @@ groups:
 		{"folder required", "folder: example folder", "folder: ''", "needs an organization, folder, name, and rules"},
 		{"invalid UID", "uid: obs-example", "uid: contains spaces", "valid UID"},
 		{"duplicate UID across files", "", "", "duplicate Grafana UID"},
+		{"duplicate title across groups", "", "", "duplicate Grafana title"},
+		{"same title in another folder", "folder: example folder", "folder: other folder", ""},
+		{"same UID and title in another organization", "orgId: 1", "orgId: 2", ""},
 		{"evaluation interval", "interval: 1m", "interval: 30s", "interval=1m"},
 		{"pending period", "for: 5m", "for: 3m", "pending=5m"},
 		{"keep firing", "condition: B", "keepFiringFor: 5m\n    condition: B", "keep-firing=5m"},
@@ -72,8 +75,14 @@ groups:
 				rules = strings.Replace(grafana, fixture.from, fixture.to, 1)
 			}
 			files := map[string]string{"fixture-rules.yaml": prometheus, "fixture-grafana-alerts.yaml": rules}
-			if fixture.name == "duplicate UID across files" {
-				files["second-grafana-alerts.yaml"] = rules
+			switch fixture.name {
+			case "duplicate title across groups", "same title in another folder":
+				rules = strings.Replace(rules, "uid: obs-example", "uid: second-example", 1)
+				fallthrough
+			case "duplicate UID across files", "same UID and title in another organization":
+				files["fixture-grafana-alerts.yaml"] = grafana
+				files["second-grafana-alerts.yaml"] = strings.Replace(rules, "name: fixture", "name: second", 1)
+				files["second-rules.yaml"] = strings.Replace(prometheus, "name: fixture", "name: second", 1)
 			}
 			for file, content := range files {
 				if err := os.WriteFile(filepath.Join(directory, file), []byte(content), 0o600); err != nil {
@@ -89,5 +98,12 @@ groups:
 				t.Fatalf("wanted %q, got %v", fixture.diagnostic, err)
 			}
 		})
+	}
+}
+
+func TestNoAlerts(t *testing.T) {
+	t.Parallel()
+	if err := check(t.TempDir()); err == nil || !strings.Contains(err.Error(), "no alert rules") {
+		t.Fatalf("expected a diagnostic for missing alerts, got %v", err)
 	}
 }

@@ -25,6 +25,7 @@ If an endpoint requires TLS or authentication, configure the corresponding scrap
 
 Set `PROMETHEUS_URL` in the Grafana server environment to the query endpoint before loading `grafana/provisioning/datasources/`.
 If a data source with UID `prometheus` already exists, keep that source instead of installing the bundled definition.
+Match its scrape interval to the Prometheus default so Grafana [rate windows](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/#use-__rate_interval) include enough samples at short time ranges.
 For Classic dashboards, mount `grafana/dashboards/` at `/var/lib/grafana/dashboards` and install `grafana/provisioning/dashboards/` in the Grafana provisioning directory.
 The file provider uses the integration subdirectories as folders and leaves existing dashboards in place when a file disappears.
 Review existing dashboard UIDs before enabling the provider: a matching UID updates an existing dashboard.
