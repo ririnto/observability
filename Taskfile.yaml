@@ -194,9 +194,9 @@ tasks:
     desc: Compares rendered/ with a fresh generation in temporary directories. Run pnpm generate once to populate the Jsonnet inputs.
     vars:
       OUTPUT_DIR:
-        sh: mktemp -d -t observability-rendered
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-rendered.XXXXXX"
       WORK_DIR:
-        sh: mktemp -d -t observability-work
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-work.XXXXXX"
     cmds:
       - defer: rm -rf -- {{.WORK_DIR | shellQuote}} {{.OUTPUT_DIR | shellQuote}}
       - |-
