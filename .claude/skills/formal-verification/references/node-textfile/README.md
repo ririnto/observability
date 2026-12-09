@@ -29,8 +29,8 @@ The replay checks all seven-tick binary histories with a separate target for eac
 The first pass varies reachability across evaluations.
 The second pass varies the collector error.
 One extra reachable instance exercises matching by instance without a collector error.
-Every history uses samples at each evaluation.
-Scrape jitter, missing samples, and Alertmanager delivery are outside the check.
+The replay also distinguishes explicit Prometheus staleness, which clears a firing alert, from one omitted sample within the lookback window, which does not.
+Scrape jitter, prolonged gaps, and Alertmanager delivery are outside the check.
 
 ## Check a counterexample
 

@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
@@ -37,16 +39,25 @@ func format(path string, stripComments, check bool) error {
 	if err != nil {
 		return err
 	}
-	var document yaml.Node
-	if check {
-		if err := yaml.Unmarshal(input, &document); err != nil {
-			return err
-		}
-		return applyStyle(&document, strings.Split(string(input), "\n"), false)
+	var document, extra yaml.Node
+	decoder := yaml.NewDecoder(bytes.NewReader(input))
+	if err := decoder.Decode(&document); err != nil {
+		return err
+	}
+	if len(document.Content) != 1 || document.Content[0].Kind != yaml.MappingNode {
+		return errors.New("expected one YAML mapping document")
+	}
+	if err := decoder.Decode(&extra); err == nil {
+		return errors.New("expected one YAML mapping document")
+	} else if !errors.Is(err, io.EOF) {
+		return err
 	}
 	var mapping map[string]any
-	if err := yaml.Unmarshal(input, &mapping); err != nil {
+	if err := document.Decode(&mapping); err != nil {
 		return err
+	}
+	if check {
+		return applyStyle(&document, strings.Split(string(input), "\n"), false)
 	}
 	if err := document.Encode(mapping); err != nil {
 		return err

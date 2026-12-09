@@ -19,7 +19,6 @@ const jar =
 
 const model = path.resolve(import.meta.dirname, "../../assets/node-textfile");
 const root = path.resolve(import.meta.dirname, "../../../../..");
-const scratch = mkdtempSync(path.join(tmpdir(), "node-textfile-"));
 const holdMinutes = 5;
 const samplesPerHistory = holdMinutes + 2;
 const evaluationInterval = "1m";
@@ -32,6 +31,7 @@ if (spawnSync("java", ["-version"], { stdio: "ignore" }).error !== undefined) {
   );
 }
 
+const scratch = mkdtempSync(path.join(tmpdir(), "node-textfile-"));
 try {
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
@@ -79,6 +79,7 @@ try {
   writeFileSync(ruleFile, rules);
 
   const always = `1x${samplesPerHistory - 1}`;
+  const throughHold = `1x${holdMinutes}`;
   const inputSeries = [
     {
       series: 'up{job="node-exporter",instance="other"}',
@@ -110,6 +111,24 @@ try {
         if (history.slice(0, minute + 1).endsWith(requiredStreak)) {
           assertion.exp_samples.push({ labels, value: 1 });
         }
+      }
+    }
+  }
+
+  for (const [cause, up, collector, firesAtLastTick] of [
+    ["stale-scrape", `${throughHold} stale`, always, false],
+    ["stale-collector", always, `${throughHold} stale`, false],
+    ["missing-scrape-sample", `${throughHold} _`, always, true],
+    ["missing-collector-sample", always, `${throughHold} _`, true]
+  ] as const) {
+    const labels = `{instance="${cause}",job="node-exporter"}`;
+    inputSeries.push(
+      { series: `up${labels}`, values: up },
+      { series: `node_textfile_scrape_error${labels}`, values: collector }
+    );
+    for (const [minute, assertion] of assertions.entries()) {
+      if (minute === holdMinutes || (minute > holdMinutes && firesAtLastTick)) {
+        assertion.exp_samples.push({ labels, value: 1 });
       }
     }
   }

@@ -3,16 +3,16 @@
 ## Load the configuration
 
 1. Scrape the jobs in the [target reference](targets.md) under the job names shown there, because the generated PromQL selects data by job name.
-2. Add the Prometheus rule files from the table to `rule_files`.
+2. [Choose which engine delivers alerts](#choose-which-engine-delivers-alerts), then load the recording rules and the alert rules selected for Prometheus from the table into `rule_files`.
 3. Load `rendered/alertmanager.yaml` into Alertmanager to verify grouping.
    The example has one receiver that discards notifications, so configure a real receiver before relying on it.
 4. Create a Grafana Prometheus data source with UID `prometheus`.
-   Every Grafana alert query and dashboard variable uses that UID.
+   Grafana alert queries and the static-target dashboard use that UID.
+   Select the data source in the Classic dashboards that expose a data-source variable.
 5. Import the dashboards from the table.
    Import `rendered/static-targets.json` as a V2 Dashboard resource and the mixin dashboards as Classic dashboards.
 6. Provision the Grafana alert files from the table into their folders.
-   The rules start paused, so unpause the ones you want Grafana to evaluate.
-7. To evaluate Vector, add `rendered/vector-rules.yaml` to `rule_files`, or unpause `Vector component errors` in `rendered/grafana-alerts.yaml`.
+   The rules start paused, so unpause only the alerts selected for Grafana.
 
 | Component | Prometheus rules | Recording rules | Dashboards | Grafana alert rules |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,8 @@ A missing time series leaves a dashboard panel empty instead of showing zero.
 
 Prometheus rules carry `owner="prometheus"` and Grafana rules carry `owner="grafana"`, and Grafana rules keep the Prometheus name in `prometheus_alertname`.
 Enable one evaluator per alert, or configure the receivers so that only one engine notifies for it.
-Route by `severity`, by alert name, and by the `owner` label.
+Route by `severity` and `owner`.
+To select a specific rule, use `alertname` for Prometheus and `prometheus_alertname` for Grafana.
 Grafana can raise `DatasourceError` alerts on its own, so route those separately when you enable them.
 See [alert evaluation](design.md#alert-evaluation) for the Grafana behaviors that differ from Prometheus.
 
