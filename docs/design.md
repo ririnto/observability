@@ -85,6 +85,7 @@ Prometheus applies the same comparison in PromQL, and the Vector rule keeps its 
 Grafana treats an empty result as normal and can emit a separate `DatasourceError` alert when the query fails.
 A series that disappears can keep its previous Grafana state until eviction, as described in [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/).
 The [alert parity checker](../cmd/alertparity/main.go) guards the rendered query, timing, routing labels, and operator annotations, including runbook URLs and engine-specific sample value templates.
+[Awesome SRE](https://github.com/dastergon/awesome-sre#monitoring--observability--alerting) points to symptom-oriented alerting, and the [Prometheus Operator runbooks](https://runbooks.prometheus-operator.dev/) illustrate why losing the response instructions during conversion matters.
 Grafana requires a [positive relative time range](https://github.com/grafana/grafana/blob/main/pkg/services/ngalert/models/alert_query.go) on data source queries but not on math expressions.
 Grafana includes variant labels in titles when several rules share a Prometheus name, so the `prometheus_alertname` label keeps the original name for routing and parity checks.
 

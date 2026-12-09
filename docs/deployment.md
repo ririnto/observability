@@ -31,6 +31,14 @@ Review existing dashboard UIDs before enabling the provider: a matching UID upda
 Remove obsolete dashboards explicitly, and import the V2 resource from `grafana/v2/` separately.
 In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
 
+### Verify an installation
+
+Check Prometheus **Status → Targets** for an expected job, address, path, and cluster label, then query `up` for that job and instance.
+In Grafana, open a provisioned Classic dashboard and confirm the same data source returns a known series over a time range containing samples.
+In Prometheus mode, query Prometheus at `/api/v1/alertmanagers` and check the active targets for the intended endpoint.
+Before enabling paging, send a test notification through a non-paging receiver and verify that the intended destination receives it.
+Passing repository checks does not prove that an installed exporter is reachable or a notification can be delivered.
+
 ## Load the configuration
 
 1. Scrape the jobs in the [target reference](targets.md) under the job names shown there, because the generated PromQL selects data by job name.
