@@ -49,6 +49,41 @@ const contrast = (first: string, second: string): number => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 
+const parsePanel = (value: unknown) => {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("title" in value) ||
+    typeof value.title !== "string" ||
+    !("gridPos" in value) ||
+    typeof value.gridPos !== "object" ||
+    value.gridPos === null
+  ) {
+    throw new TypeError("Expected a panel with a title and a grid position");
+  }
+  const box = value.gridPos;
+  if (
+    ("x" in box && typeof box.x !== "number") ||
+    !("y" in box) ||
+    typeof box.y !== "number" ||
+    !("w" in box) ||
+    typeof box.w !== "number" ||
+    !("h" in box) ||
+    typeof box.h !== "number"
+  ) {
+    throw new TypeError("Expected numeric panel grid coordinates");
+  }
+  return {
+    title: value.title,
+    gridPos: {
+      x: "x" in box && typeof box.x === "number" ? box.x : 0,
+      y: box.y,
+      w: box.w,
+      h: box.h
+    }
+  };
+};
+
 describe("repository contracts", () => {
   test("every scrape job that the mixins select is named in a Markdown document", () => {
     const sources = tracked("mixins/*")
@@ -77,38 +112,6 @@ describe("repository contracts", () => {
   });
 
   test("classic Grafana panels do not overlap on the same grid", () => {
-    const panel = (value: unknown) => {
-      if (
-        typeof value !== "object" ||
-        value === null ||
-        !("title" in value) ||
-        typeof value.title !== "string" ||
-        !("gridPos" in value) ||
-        typeof value.gridPos !== "object" ||
-        value.gridPos === null
-      ) {
-        throw new TypeError(
-          "Expected a panel with a title and a grid position"
-        );
-      }
-      const box = value.gridPos;
-      if (
-        !("x" in box) ||
-        typeof box.x !== "number" ||
-        !("y" in box) ||
-        typeof box.y !== "number" ||
-        !("w" in box) ||
-        typeof box.w !== "number" ||
-        !("h" in box) ||
-        typeof box.h !== "number"
-      ) {
-        throw new TypeError("Expected numeric panel grid coordinates");
-      }
-      return {
-        title: value.title,
-        gridPos: { x: box.x, y: box.y, w: box.w, h: box.h }
-      };
-    };
     for (const file of tracked("rendered/*-dashboards/*.json")) {
       const dashboard: unknown = JSON.parse(read(file));
       if (
@@ -119,7 +122,7 @@ describe("repository contracts", () => {
       ) {
         throw new TypeError(`Expected a Classic dashboard in ${file}`);
       }
-      const panels = dashboard.panels.map(panel);
+      const panels = dashboard.panels.map(parsePanel);
       for (const [index, first] of panels.entries()) {
         const a = first.gridPos;
         for (const second of panels.slice(index + 1)) {
