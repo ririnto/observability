@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
@@ -58,6 +59,9 @@ func check(paths []string, classic bool) error {
 	if classic {
 		spec = spec.Unify(ctx.CompileString(`{uid!: !="", title!: !="", panels!: [_, ...]}`))
 	}
+	uids := make(map[string]string)
+	type folderTitle struct{ folder, title string }
+	titles := make(map[folderTitle]string)
 	for _, path := range paths {
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -72,8 +76,26 @@ func check(paths []string, classic bool) error {
 				return fmt.Errorf("%s: expected a named dashboard.grafana.app/v2 Dashboard", path)
 			}
 			data = resource.Spec
-		} else if !json.Valid(data) {
-			return fmt.Errorf("%s: invalid JSON", path)
+		} else {
+			var metadata struct {
+				UID, Title string
+				Inputs     []json.RawMessage `json:"__inputs"`
+			}
+			if err := json.Unmarshal(data, &metadata); err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+			if len(metadata.Inputs) != 0 {
+				return fmt.Errorf("%s: file provisioning cannot resolve dashboard import inputs", path)
+			}
+			if other, ok := uids[metadata.UID]; ok {
+				return fmt.Errorf("%s: dashboard UID %q already provided by %s", path, metadata.UID, other)
+			}
+			uids[metadata.UID] = path
+			key := folderTitle{filepath.Dir(path), metadata.Title}
+			if other, ok := titles[key]; ok {
+				return fmt.Errorf("%s: dashboard title %q already provided by %s in the same folder", path, metadata.Title, other)
+			}
+			titles[key] = path
 		}
 		if err := spec.Unify(ctx.CompileBytes(data)).Validate(cue.Final(), cue.Concrete(!classic)); err != nil {
 			return fmt.Errorf("%s: %s", path, cueerrors.Details(err, nil))
