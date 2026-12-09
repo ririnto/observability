@@ -54,11 +54,14 @@ groups:
 		{"pending period", "for: 5m", "for: 3m", "pending=5m"},
 		{"keep firing", "condition: B", "keepFiringFor: 5m\n    condition: B", "keep-firing=5m"},
 		{"changed threshold", "0 < up", "1 < up", `expr="0 < up"`},
+		{"range query", "range: false", "range: true", "instant Prometheus query"},
 		{"historical query", "from: 300, to: 0", "from: 300, to: 60", "evaluation time"},
 		{"empty query window", "from: 300", "from: 0", "positive lookback"},
 		{"missing runbook", ", runbook_url: https://example.org/triage", "", "missing Grafana alert"},
 		{"wrong condition", "expression: is_null($A) == 0", "expression: 0 < $A", "unsupported math condition"},
 		{"unpaused", "isPaused: true", "isPaused: false", "must start paused"},
+		{"alert on no data", "noDataState: OK", "noDataState: Alerting", "noDataState"},
+		{"hidden execution errors", "execErrState: Error", "execErrState: OK", "execErrState"},
 		{"routing owner", "owner: grafana", "owner: prometheus", `must use owner "grafana"`},
 	} {
 		t.Run(fixture.name, func(t *testing.T) {
