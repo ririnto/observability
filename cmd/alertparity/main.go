@@ -15,9 +15,9 @@ import (
 )
 
 type query struct {
-	RefID             string           `yaml:"refId"`
-	DatasourceUID     string           `yaml:"datasourceUid"`
-	RelativeTimeRange struct{ To int } `yaml:"relativeTimeRange"`
+	RefID             string                 `yaml:"refId"`
+	DatasourceUID     string                 `yaml:"datasourceUid"`
+	RelativeTimeRange struct{ From, To int } `yaml:"relativeTimeRange"`
 	Model             struct {
 		RefID                  string `yaml:"refId"`
 		Expr, Type, Expression string
@@ -28,7 +28,7 @@ type query struct {
 type rule struct {
 	Alert, Title, Expr, Condition, UID string
 	Record                             yaml.Node
-	Labels                             map[string]string
+	Labels, Annotations                map[string]string
 	Pending                            string `yaml:"for"`
 	KeepFiringPrometheus               string `yaml:"keep_firing_for"`
 	KeepFiringGrafana                  string `yaml:"keepFiringFor"`
@@ -62,8 +62,8 @@ func (r rule) grafanaExpression(name string) (string, error) {
 			condition = item
 		}
 	}
-	if len(r.Data) != 2 || source.DatasourceUID != "prometheus" || source.Model.RefID != "A" || !source.Model.Instant || source.Model.Range || source.RelativeTimeRange.To != 0 || strings.TrimSpace(source.Model.Expr) == "" {
-		return "", errors.New("query A must be an instant Prometheus query at the evaluation time")
+	if len(r.Data) != 2 || source.DatasourceUID != "prometheus" || source.Model.RefID != "A" || !source.Model.Instant || source.Model.Range || source.RelativeTimeRange.From <= 0 || source.RelativeTimeRange.To != 0 || strings.TrimSpace(source.Model.Expr) == "" {
+		return "", errors.New("query A must be an instant Prometheus query with a positive lookback ending at the evaluation time")
 	}
 	if r.Condition != "B" || condition.DatasourceUID != "__expr__" || condition.Model.RefID != "B" || condition.Model.Type != "math" {
 		return "", errors.New("query B must be the math condition")
@@ -161,11 +161,20 @@ func check(directory string) error {
 						return fmt.Errorf("%s: alert %q must use owner %q", path, name, owner)
 					}
 					delete(rule.Labels, "owner")
+					if !isGrafana {
+						for key, value := range rule.Annotations {
+							rule.Annotations[key] = strings.ReplaceAll(value, "$value", "$values.A.Value")
+						}
+					}
 					labels, err := json.Marshal(rule.Labels)
 					if err != nil {
 						return err
 					}
-					counts[fmt.Sprintf("%s/%s %s interval=%s pending=%s keep-firing=%s expr=%q", group.Name, name, labels, group.Interval, zeroIfMissing(rule.Pending), zeroIfMissing(keepFiring), expr)]++
+					annotations, err := json.Marshal(rule.Annotations)
+					if err != nil {
+						return err
+					}
+					counts[fmt.Sprintf("%s/%s %s interval=%s pending=%s keep-firing=%s expr=%q annotations=%s", group.Name, name, labels, group.Interval, zeroIfMissing(rule.Pending), zeroIfMissing(keepFiring), expr, annotations)]++
 				}
 			}
 		}

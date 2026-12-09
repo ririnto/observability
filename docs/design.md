@@ -84,7 +84,9 @@ Grafana evaluates each Prometheus expression as an instant query and triggers fo
 Prometheus applies the same comparison in PromQL, and the Vector rule keeps its Grafana query with the `0 < $A` Math condition.
 Grafana treats an empty result as normal and can emit a separate `DatasourceError` alert when the query fails.
 A series that disappears can keep its previous Grafana state until eviction, as described in [Grafana's missing-series behavior](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/).
-The [alert parity checker](../cmd/alertparity/main.go) guards the rendered query, timing, routing labels, and Grafana evaluation settings.
+The [alert parity checker](../cmd/alertparity/main.go) guards the rendered query, timing, routing labels, and operator annotations, including runbook URLs and engine-specific sample value templates.
+[Awesome SRE](https://github.com/dastergon/awesome-sre#monitoring--observability--alerting) points to symptom-oriented alerting, and the [Prometheus Operator runbooks](https://runbooks.prometheus-operator.dev/) illustrate why losing the response instructions during conversion matters.
+Grafana requires a [positive relative time range](https://github.com/grafana/grafana/blob/main/pkg/services/ngalert/models/alert_query.go) on data source queries but not on math expressions.
 Grafana includes variant labels in titles when several rules share a Prometheus name, so the `prometheus_alertname` label keeps the original name for routing and parity checks.
 
 ## Visualization
@@ -98,6 +100,7 @@ The HTTP and Stream series use a fixed blue and orange from the Okabe-Ito palett
 We reuse their separation of scrape reachability from application health rather than importing more generic thresholds.
 The [bundle configuration](../mixins/deployment.jsonnet) uses [Prometheus file discovery](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#file_sd_config) so operators supply addresses without editing rule selectors.
 [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/#use-environment-variables) lets the query endpoint vary by deployment while preserving the UID used by dashboards and alerts.
+The [Grafana file provider](https://grafana.com/docs/grafana/latest/administration/provisioning/#dashboards) uses the existing Classic dashboard directories and does not require import-time mappings.
 [kube-prometheus](https://github.com/prometheus-operator/kube-prometheus/blob/main/manifests/alertmanager-secret.yaml) groups notifications by deployment context.
 Here the shared context is the cluster rather than the Kubernetes namespace.
 

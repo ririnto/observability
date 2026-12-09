@@ -128,6 +128,7 @@ tasks:
         done
         test ! -e "$root/grafana/prometheus/alertmanagers.json"
         for engine in prometheus grafana; do
+          test -s "$root/$engine/grafana/provisioning/dashboards/classic.yaml"
           {{.GO_TOOL}}jsonnet --ext-str-file source="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
             --ext-str-file alerts="$root/grafana/grafana/provisioning/alerting/grafana-alerts.yaml" -e '
             local source = std.parseYaml(std.extVar("source")).datasources[0];

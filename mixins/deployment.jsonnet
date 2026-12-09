@@ -20,6 +20,16 @@ local useAlertmanager = std.extVar('engine') == 'prometheus';
       alertmanagers: [{ file_sd_configs: [{ files: ['alertmanagers.json'] }] }],
     },
   }) + '\n',
+  'grafana/provisioning/dashboards/classic.yaml': std.manifestYamlDoc({
+    apiVersion: 1,
+    providers: [{
+      name: 'observability-classic',
+      type: 'file',
+      disableDeletion: true,
+      updateIntervalSeconds: 30,
+      options: { path: '/var/lib/grafana/dashboards', foldersFromFilesStructure: true },
+    }],
+  }) + '\n',
   'grafana/provisioning/datasources/prometheus.yaml': std.manifestYamlDoc({
     apiVersion: 1,
     datasources: [{

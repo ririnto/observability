@@ -16,6 +16,7 @@ func TestAlertProvisioning(t *testing.T) {
   - alert: Example
     expr: 0 < up
     for: 5m
+    annotations: {summary: 'Sample {{ $value }}', runbook_url: https://example.org/triage}
     labels: {owner: prometheus, severity: warning}
 `
 	const grafana = `apiVersion: 1
@@ -32,10 +33,12 @@ groups:
     isPaused: true
     noDataState: OK
     execErrState: Error
+    annotations: {summary: 'Sample {{ $values.A.Value }}', runbook_url: https://example.org/triage}
     labels: {owner: grafana, prometheus_alertname: Example, severity: warning}
     data:
     - refId: A
       datasourceUid: prometheus
+      relativeTimeRange: {from: 300, to: 0}
       model: {refId: A, instant: true, range: false, expr: 0 < up}
     - refId: B
       datasourceUid: __expr__
@@ -51,7 +54,9 @@ groups:
 		{"pending period", "for: 5m", "for: 3m", "pending=5m"},
 		{"keep firing", "condition: B", "keepFiringFor: 5m\n    condition: B", "keep-firing=5m"},
 		{"changed threshold", "0 < up", "1 < up", `expr="0 < up"`},
-		{"historical query", "model: {refId: A", "relativeTimeRange: {to: 60}\n      model: {refId: A", "evaluation time"},
+		{"historical query", "from: 300, to: 0", "from: 300, to: 60", "evaluation time"},
+		{"empty query window", "from: 300", "from: 0", "positive lookback"},
+		{"missing runbook", ", runbook_url: https://example.org/triage", "", "missing Grafana alert"},
 		{"wrong condition", "expression: is_null($A) == 0", "expression: 0 < $A", "unsupported math condition"},
 		{"unpaused", "isPaused: true", "isPaused: false", "must start paused"},
 		{"routing owner", "owner: grafana", "owner: prometheus", `must use owner "grafana"`},
