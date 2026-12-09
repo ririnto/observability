@@ -7,7 +7,7 @@ local grafanaAlerts = import 'grafana-alerts.libsonnet';
   'alertmanager.yaml': std.manifestYamlDoc({
     route: {
       receiver: 'discard',
-      group_by: ['alertname', 'job'],
+      group_by: ['cluster', 'alertname', 'job'],
       group_wait: '30s',
       group_interval: '5m',
       repeat_interval: '4h',

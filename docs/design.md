@@ -92,6 +92,15 @@ Grafana includes variant labels in titles when several rules share a Prometheus 
 The static-target dashboard uses thin, unfilled lines with native Grafana theme text, one quantity and one axis per chart, and a table of current values beside each trend.
 The HTTP and Stream series use a fixed blue and orange from the Okabe-Ito palette, and [the repository contracts](../tests/repository/contracts.test.ts) keep both colors at a contrast ratio of 3:1 or more against the light and dark Grafana backgrounds.
 
+## Deployment decisions
+
+[Awesome Prometheus](https://github.com/roaldnefs/awesome-prometheus#alertmanager) points to Monitoring Mixins and exporter alert examples.
+We reuse their separation of scrape reachability from application health rather than importing more generic thresholds.
+The [bundle configuration](../mixins/deployment.jsonnet) uses [Prometheus file discovery](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#file_sd_config) so operators supply addresses without editing rule selectors.
+[Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/#use-environment-variables) lets the query endpoint vary by deployment while preserving the UID used by dashboards and alerts.
+[kube-prometheus](https://github.com/prometheus-operator/kube-prometheus/blob/main/manifests/alertmanager-secret.yaml) groups notifications by deployment context.
+Here the shared context is the cluster rather than the Kubernetes namespace.
+
 ## Configuration contracts
 
 - Prometheus [rule tests](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [promtool](https://github.com/prometheus/prometheus/blob/main/docs/command-line/promtool.md) define the native rule checks.

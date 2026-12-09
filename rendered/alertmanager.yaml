@@ -2,6 +2,7 @@ receivers:
   - name: discard
 route:
   group_by:
+    - cluster
     - alertname
     - job
   group_interval: 5m

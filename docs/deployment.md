@@ -11,7 +11,20 @@ go tool task package:deployment ENGINE=prometheus OUTPUT_DIR=./observability-bun
 
 The bundle always contains the recording rules, both dashboard formats, and the sample Alertmanager configuration.
 It includes alert rules for only the selected engine.
-Add your scrape configuration to `prometheus/prometheus.yml`, which already references the matching rules.
+Populate `prometheus/targets/<job>.json` for the static jobs you run, and mount the entire `prometheus/` directory so the relative paths resolve.
+Each inventory starts empty, so an unused integration produces neither an outbound request nor a scrape-failure alert.
+For example, a Node Exporter inventory entry looks like this:
+
+```json
+[{ "targets": ["node.example.org:9100"], "labels": { "cluster": "production" } }]
+```
+
+Add separate scrape jobs for Kubernetes or Istio using the integration instructions below.
+In Prometheus mode, populate `prometheus/alertmanagers.json` with the same target-group format and configure a receiver before expecting delivery.
+If an endpoint requires TLS or authentication, configure the corresponding scrape or Alertmanager client in `prometheus/prometheus.yml` and mount credentials separately.
+
+Set `PROMETHEUS_URL` in the Grafana server environment to the query endpoint before loading `grafana/provisioning/datasources/`.
+If a data source with UID `prometheus` already exists, keep that source instead of installing the bundled definition.
 Import the Classic dashboards from `grafana/dashboards/` and the V2 resource from `grafana/v2/`.
 In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
 
@@ -20,6 +33,7 @@ In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selec
 1. Scrape the jobs in the [target reference](targets.md) under the job names shown there, because the generated PromQL selects data by job name.
 2. [Choose which engine delivers alerts](#choose-which-engine-delivers-alerts), then load the recording rules and the alert rules selected for Prometheus from the table into `rule_files`.
 3. Load `rendered/alertmanager.yaml` into Alertmanager to verify grouping.
+   Alerts with different non-empty `cluster` labels form separate notification groups even when their job and alert name match.
    The example has one receiver that discards notifications, so configure a real receiver before relying on it.
 4. Create a Grafana Prometheus data source with UID `prometheus`.
    Grafana alert queries and the static-target dashboard use that UID.
