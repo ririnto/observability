@@ -7,12 +7,12 @@ import type { MicromarkToken, Rule } from "markdownlint";
 
 const markdown = new MarkdownIt({ html: true });
 
-const tokensOf = function* (
+const tokensOf = function* walkTokens(
   tokens: readonly MicromarkToken[]
 ): Generator<MicromarkToken> {
   for (const token of tokens) {
     yield token;
-    yield* tokensOf(token.children);
+    yield* walkTokens(token.children);
   }
 };
 
@@ -37,31 +37,41 @@ const headingAnchors = (source: string): Set<string> => {
   return anchors;
 };
 
+const resolveDestination = (target: string, source: string) => {
+  const [locator = "", ...fragments] = target.split("#");
+  const fragment = fragments.join("#");
+  const pathname = locator.split("?", 1).at(0) ?? "";
+  try {
+    const decoded = decodeURIComponent(pathname);
+    if (decoded.includes("\0")) {
+      return { error: `${target} contains an invalid path` };
+    }
+    return {
+      anchor: decodeURIComponent(fragment),
+      destination:
+        decoded === "" ? source : path.resolve(path.dirname(source), decoded),
+      fragment,
+      pathname
+    };
+  } catch (error) {
+    if (!(error instanceof URIError)) {
+      throw error;
+    }
+    return { error: `${target} contains invalid URL encoding` };
+  }
+};
+
 const destinationError = (
   target: string,
   source: string,
   lines: readonly string[],
   anchors: Map<string, Set<string>>
 ): string | undefined => {
-  const [locator = "", ...fragments] = target.split("#");
-  const fragment = fragments.join("#");
-  const pathname = locator.split("?", 1).at(0) ?? "";
-  let destination: string;
-  let anchor: string;
-  try {
-    const decoded = decodeURIComponent(pathname);
-    if (decoded.includes("\0")) {
-      return `${target} contains an invalid path`;
-    }
-    destination =
-      decoded === "" ? source : path.resolve(path.dirname(source), decoded);
-    anchor = decodeURIComponent(fragment);
-  } catch (error) {
-    if (!(error instanceof URIError)) {
-      throw error;
-    }
-    return `${target} contains invalid URL encoding`;
+  const resolved = resolveDestination(target, source);
+  if (resolved.error !== undefined) {
+    return resolved.error;
   }
+  const { anchor, destination, fragment, pathname } = resolved;
   const info =
     pathname === ""
       ? undefined
