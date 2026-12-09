@@ -120,7 +120,12 @@ tasks:
       - mkdir -p "$OUTPUT_DIR"
       - cp -R "$WORK_DIR/main/." "$OUTPUT_DIR/"
       - cp -R "$WORK_DIR/nginx-vts/." "$OUTPUT_DIR/"
-      - CGO_ENABLED=0 go run ./cmd/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+      - |-
+        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ] && [ -x "$OBSERVABILITY_TOOL_DIR/formatyaml" ]; then
+        "$OBSERVABILITY_TOOL_DIR/formatyaml" -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+        else
+        CGO_ENABLED=0 go run ./cmd/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+        fi
       - pnpm fix:ultracite --no-error-on-unmatched-pattern "$OUTPUT_DIR"
 
   generate:render:main:

@@ -1,6 +1,6 @@
 ---
 name: formal-verification
-description: Verify the Node Exporter textfile alert after a change to its condition or timing.
+description: Verify the Node Exporter textfile alert with a TLA+ model and a promtool replay after a change to its condition or timing. Use when editing NodeTextFileCollectorScrapeError, nodeTextfileError, the textfile alert `for` timing, or the NodeTextfile model.
 compatibility: Requires Java for the TLC model check, plus the Node.js, pnpm, and Go toolchain that the repository pins.
 ---
 

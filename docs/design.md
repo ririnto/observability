@@ -32,12 +32,13 @@ The deviations below exist for the stated reasons.
 ### Kubernetes
 
 - The dashboard adapter sets the default Prometheus data source and drops the legacy `index` field from threshold steps, which the embedded Classic schema no longer accepts.
+- The recording-rule adapter sets a one-minute `interval` on every group, so the recording rules keep their cadence without a global evaluation interval.
 - The recording-rule adapter joins the four hourly API server request expressions with `or`, because each covers a disjoint HTTP status class and one output metric passes Prometheus duplicate-rule linting.
 - The static-target dashboard and bespoke alerts describe scrape jobs, exporter states, and Vector pipeline metrics that the Kubernetes mixin does not define.
 
 ### Node Exporter
 
-- The adapter uses this repository's `node-exporter` job name and evaluates alerts once per minute.
+- The adapter uses this repository's `node-exporter` job name and evaluates alerts and recording rules once per minute.
 - The network error annotations report percentages, because the upstream queries return ratios.
 - [NodeTextFileCollectorScrapeError](../.claude/skills/formal-verification/references/node-textfile/README.md#source-mapping) scopes the upstream textfile signal to reachable exporters with a five-minute pending period.
 

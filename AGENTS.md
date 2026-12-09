@@ -18,7 +18,7 @@ Install pnpm, Go, and a JDK, then run `pnpm install --frozen-lockfile`.
 ## Verify
 
 - `pnpm check` runs every check without changing the repository.
-  CI stops it at 20 seconds, so keep new checks fast or give them a separate CI step.
+  CI stops it at 60 seconds, so keep new checks fast or give them a separate CI step.
 - `pnpm generate` rewrites `rendered/`, and `pnpm check:rendered` compares `rendered/` with a fresh generation.
 - `pnpm fix` applies the available fixes.
 - `go tool task --list` describes each Taskfile task.

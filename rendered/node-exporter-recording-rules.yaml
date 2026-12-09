@@ -1,5 +1,6 @@
 groups:
-  - name: node-exporter.rules
+  - interval: 1m
+    name: node-exporter.rules
     rules:
       - expr: |-
           count without (cpu, mode) (

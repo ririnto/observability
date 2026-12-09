@@ -21,7 +21,7 @@ CI rejects a `rendered/` that differs from a fresh generation.
 ## Load the configuration
 
 1. Scrape the jobs in the [target reference](docs/targets.md) under the job names shown there, because the generated PromQL selects data by job name.
-2. Add the Prometheus rule files from the table to `rule_files`, and use a global evaluation interval of one minute.
+2. Add the Prometheus rule files from the table to `rule_files`.
 3. Load `rendered/alertmanager.yaml` into Alertmanager to verify grouping.
    The example has one receiver that discards notifications, so configure a real receiver before relying on it.
 4. Create a Grafana Prometheus data source with UID `prometheus`.

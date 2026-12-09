@@ -25,7 +25,9 @@ local alertGroups = [
 ];
 
 {
-  'node-exporter-recording-rules.yaml': std.manifestYamlDoc(mixin.prometheusRules) + '\n',
+  'node-exporter-recording-rules.yaml': std.manifestYamlDoc({
+    groups: [group { interval: std.get(group, 'interval', '1m') } for group in mixin.prometheusRules.groups],
+  }) + '\n',
   'node-exporter-alert-rules.yaml': std.manifestYamlDoc({ groups: alertGroups }) + '\n',
   'node-exporter-grafana-alerts.yaml': std.manifestYamlDoc(grafanaAlerts(alertGroups, 'Node Exporter')) + '\n',
 } + {
