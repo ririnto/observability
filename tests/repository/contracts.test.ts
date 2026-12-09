@@ -77,12 +77,49 @@ describe("repository contracts", () => {
   });
 
   test("classic Grafana panels do not overlap on the same grid", () => {
-    interface Panel {
-      gridPos: { h: number; w: number; x: number; y: number };
-      title: string;
-    }
+    const panel = (value: unknown) => {
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        !("title" in value) ||
+        typeof value.title !== "string" ||
+        !("gridPos" in value) ||
+        typeof value.gridPos !== "object" ||
+        value.gridPos === null
+      ) {
+        throw new TypeError(
+          "Expected a panel with a title and a grid position"
+        );
+      }
+      const box = value.gridPos;
+      if (
+        !("x" in box) ||
+        typeof box.x !== "number" ||
+        !("y" in box) ||
+        typeof box.y !== "number" ||
+        !("w" in box) ||
+        typeof box.w !== "number" ||
+        !("h" in box) ||
+        typeof box.h !== "number"
+      ) {
+        throw new TypeError("Expected numeric panel grid coordinates");
+      }
+      return {
+        title: value.title,
+        gridPos: { x: box.x, y: box.y, w: box.w, h: box.h }
+      };
+    };
     for (const file of tracked("rendered/*-dashboards/*.json")) {
-      const { panels } = JSON.parse(read(file)) as { panels: Panel[] };
+      const dashboard: unknown = JSON.parse(read(file));
+      if (
+        typeof dashboard !== "object" ||
+        dashboard === null ||
+        !("panels" in dashboard) ||
+        !Array.isArray(dashboard.panels)
+      ) {
+        throw new TypeError(`Expected a Classic dashboard in ${file}`);
+      }
+      const panels = dashboard.panels.map(panel);
       for (const [index, first] of panels.entries()) {
         const a = first.gridPos;
         for (const second of panels.slice(index + 1)) {

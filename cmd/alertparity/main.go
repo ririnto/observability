@@ -58,10 +58,10 @@ func (r rule) grafanaExpression(name string) (string, error) {
 		}
 	}
 	if len(r.Data) != 2 || source.DatasourceUID != "prometheus" || source.Model.RefID != "A" || !source.Model.Instant || source.Model.Range || source.RelativeTimeRange.To != 0 || strings.TrimSpace(source.Model.Expr) == "" {
-		return "", errors.New("A must be an instant Prometheus query at the evaluation time")
+		return "", errors.New("query A must be an instant Prometheus query at the evaluation time")
 	}
 	if r.Condition != "B" || condition.DatasourceUID != "__expr__" || condition.Model.RefID != "B" || condition.Model.Type != "math" {
-		return "", errors.New("B must be the math condition")
+		return "", errors.New("query B must be the math condition")
 	}
 	expr := strings.TrimSpace(source.Model.Expr)
 	switch strings.TrimSpace(condition.Model.Expression) {
