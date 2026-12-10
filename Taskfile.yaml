@@ -53,7 +53,7 @@ tasks:
       - check:test
       - check:typescript
       - check:ultracite
-      - check:workflow-input-defaults
+      - check:workflows
 
   fix:
     desc: Applies available formatting and lint fixes.
@@ -389,8 +389,8 @@ tasks:
         fi
         bash tests/check-rule-style.sh "$directory/formatyaml"
 
-  check:workflow-input-defaults:
-    desc: Checks workflow inputs and runs the workflow checker tests.
+  check:workflows:
+    desc: Checks workflow release refs and inputs, and runs the workflow checker tests.
     cmds:
       - |-
         directory="${OBSERVABILITY_TOOL_DIR:-}"
@@ -402,7 +402,7 @@ tasks:
           trap 'rm -rf -- "$directory"' EXIT
           go build -o "$directory/workflowcheck" ./cmd/workflowcheck
         fi
-        bash tests/check-workflow-input-defaults.sh "$directory/workflowcheck"
+        bash tests/check-workflows.sh "$directory/workflowcheck"
 
   check:formal-verification:
     desc: Checks the formal verification skill, model replay, and statechart.
