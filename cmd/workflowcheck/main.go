@@ -1,4 +1,4 @@
-// Command workflowcheck checks workflow inputs against approved action metadata without network access.
+// Command workflowcheck checks workflow action refs and inputs without network access.
 package main
 
 import (
@@ -118,14 +118,22 @@ func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal)
 	var actions []actionStep
 	mappingUsers := make(map[*yaml.Node][]actionStep)
 	var findings []Finding
-	for key, job := range mappingPairs(jobs.node) {
-		steps := jobs.child(key).child(job).field("steps")
+	var invalidRefs []error
+	for key, jobNode := range mappingPairs(jobs.node) {
+		job := jobs.child(key).child(jobNode)
+		if err := checkReleaseRef(path, job.field("uses")); err != nil {
+			invalidRefs = append(invalidRefs, err)
+		}
+		steps := job.field("steps")
 		workspaceMayDiffer := false
 		if steps.node != nil && steps.node.Kind == yaml.SequenceNode {
 			for _, node := range steps.node.Content {
 				step := steps.child(node)
 				uses, inputs := step.field("uses"), step.field("with")
 				if uses.node != nil {
+					if err := checkReleaseRef(path, uses); err != nil {
+						invalidRefs = append(invalidRefs, err)
+					}
 					ref := uses.node.Value
 					metadata := actionDefaults[ref]
 					if strings.HasPrefix(ref, "./") {
@@ -153,7 +161,7 @@ func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal)
 	for _, action := range actions {
 		findings = append(findings, checkInputs(path, action, mappingUsers[action.inputs.node])...)
 	}
-	return findings, nil
+	return findings, errors.Join(invalidRefs...)
 }
 
 func (source yamlSource) line() int {

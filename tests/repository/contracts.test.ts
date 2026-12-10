@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
@@ -84,7 +84,74 @@ const parsePanel = (value: unknown) => {
   };
 };
 
+const isMarkdownRule = (value: unknown): boolean =>
+  typeof value === "object" &&
+  value !== null &&
+  "function" in value &&
+  typeof value.function === "function" &&
+  "names" in value &&
+  Array.isArray(value.names);
+
 describe("repository contracts", () => {
+  test("custom lint rules have their own modules", async () => {
+    const modules = await Promise.all(
+      [...new Set([...tracked("rules/*.ts"), ...tracked("plugins/*.ts")])].map(
+        async (file) => {
+          const exports: unknown = await import(
+            pathToFileURL(path.resolve(root, file)).href
+          );
+          return { exports, file };
+        }
+      )
+    );
+    const ruleModules = new Map<object, string>();
+    const plugins = new Map<string, object>();
+    for (const { exports, file } of modules) {
+      if (typeof exports !== "object" || exports === null) {
+        throw new TypeError(`Expected a module at ${file}`);
+      }
+      if (file.startsWith("rules/") && Object.hasOwn(exports, "default")) {
+        expect(
+          "default" in exports && isMarkdownRule(exports.default),
+          `${file} must default-export one Markdownlint rule`
+        ).toBe(true);
+      }
+      const values: unknown[] = Object.values(exports);
+      for (const value of values) {
+        if (typeof value !== "object" || value === null) {
+          continue;
+        }
+        if ("create" in value || isMarkdownRule(value)) {
+          expect(
+            Object.keys(exports),
+            `${file} must export only its rule`
+          ).toEqual(["default"]);
+          expect(
+            ruleModules.get(value),
+            `${file} re-exports a rule`
+          ).toBeUndefined();
+          ruleModules.set(value, file);
+        }
+        if (
+          "rules" in value &&
+          typeof value.rules === "object" &&
+          value.rules !== null
+        ) {
+          plugins.set(file, value.rules);
+        }
+      }
+    }
+    for (const [file, rules] of plugins) {
+      const entries: [string, unknown][] = Object.entries(rules);
+      for (const [name, rule] of entries) {
+        expect(
+          typeof rule === "object" && rule !== null && ruleModules.has(rule),
+          `${file}: ${name} must come from a separate rule module`
+        ).toBe(true);
+      }
+    }
+  });
+
   test("every scrape job that the mixins select is named in a Markdown document", () => {
     const sources = tracked("mixins/*")
       .filter((file) => /\.libsonnet$|\.jsonnet$/u.test(file))

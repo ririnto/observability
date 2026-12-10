@@ -37,3 +37,33 @@ git -C "$directory" add -- "${action#"$directory"/}"
 git -C "$directory" restore --source=HEAD --worktree -- "${action#"$directory"/}"
 "$workflowcheck" "${workflow%/*}" >"$directory/review"
 test "$(<"$directory/review")" = "$workflow:1: ./.github/actions/sample left to review: local action metadata differs from the workflow revision in the index or cannot be verified"
+echo 'workflowcheck CLI: validates remote use sites, not provenance or image digests'
+cat >"$workflow" <<'YAML'
+# Metadata provenance: actions/checkout@0123456789abcdef0123456789abcdef01234567
+jobs:
+  reuse-local:
+    uses: ./.github/workflows/local.yaml
+  reuse-tag:
+    uses: owner/project/.github/workflows/build.yml@v1.3.0
+  reuse-branch:
+    uses: owner/project/.github/workflows/build.yml@main
+  sample:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_REVISION: 0123456789abcdef0123456789abcdef01234567
+    steps:
+      - uses: actions/checkout@v6
+      - uses: owner/project/subdir@v2.4.1-rc.1
+      - uses: docker://alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - uses: &pin actions/checkout@0123456789abcdef0123456789abcdef01234567
+      - uses: *pin
+YAML
+status=0
+"$workflowcheck" "${workflow%/*}" >"$directory/review" 2>"$directory/diagnostics" || status=$?
+test "$status" -eq 1
+test ! -s "$directory/review"
+cat <<EOF_EXPECTED | cmp -s "$directory/diagnostics" -
+$workflow:8: owner/project/.github/workflows/build.yml@main: use a versioned release tag such as @v6, not a commit SHA or branch
+$workflow:17: actions/checkout@0123456789abcdef0123456789abcdef01234567: use a versioned release tag such as @v6, not a commit SHA or branch
+$workflow:18: actions/checkout@0123456789abcdef0123456789abcdef01234567: use a versioned release tag such as @v6, not a commit SHA or branch
+EOF_EXPECTED

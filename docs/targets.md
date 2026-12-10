@@ -44,9 +44,6 @@ The `coredns_dns_requests_total` metric has these labels.
 - `family`
 - `type`
 
-The CoreDNS dashboard filters on the Prometheus `instance` label.
-It lists instances from `coredns_build_info` and uses `up` to count successful scrapes.
-
 | Signal | Metric families in CoreDNS 1.15.0 |
 | --- | --- |
 | DNS traffic | `coredns_dns_requests_total` and `coredns_dns_responses_total`. |
@@ -78,7 +75,7 @@ It cannot infer an empty upstream from missing series.
 ## Node Exporter collector results
 
 Node Exporter returns a collector success value of zero for both an error and a no-data result.
-The textfile alert reads the specific error metric while its exporter remains reachable, and the general scrape alert covers exporter unreachability.
+See the [textfile alert lifecycle](../.claude/skills/formal-verification/references/node-textfile/README.md) for how scrape outages differ from collector errors.
 
 ## Source evidence
 

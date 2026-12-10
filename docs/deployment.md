@@ -9,8 +9,7 @@ Run the package task from the repository root and give it a new output directory
 go tool task package:deployment ENGINE=prometheus OUTPUT_DIR=./observability-bundle
 ```
 
-The bundle always contains the recording rules, both dashboard formats, and the sample Alertmanager configuration.
-It includes alert rules for only the selected engine.
+See the [package task](../Taskfile.yaml) for the file layout and alert-engine selection.
 Populate `prometheus/targets/<job>.json` for the static jobs you run, and mount the entire `prometheus/` directory so the relative paths resolve.
 Each inventory starts empty, so an unused integration produces neither an outbound request nor a scrape-failure alert.
 For example, a Node Exporter inventory entry looks like this:
@@ -144,7 +143,7 @@ Neither signal detects an inventory entry that was removed.
    Scrape the API server every 15 seconds and the other jobs at least once a minute.
 2. Set one `cluster` label per cluster on every Kubernetes job, for example with [target relabeling](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config), whenever one data source holds several clusters.
    Use the same non-empty value for all jobs in that cluster.
-   The dashboards list clusters from `up{job="kube-state-metrics"}`, and the recording rules and alerts join and filter series by `cluster`, so a missing or inconsistent label hides panels or mixes data.
+   A missing or inconsistent label hides panels or mixes data.
 3. Select the Prometheus data source that evaluates the recording rules when you import the dashboards.
 
 ## Monitor Node Exporter
@@ -153,7 +152,6 @@ Neither signal detects an inventory entry that was removed.
 2. Enable the collectors that the alerts and dashboards read, and set `--collector.systemd` and `--collector.systemd.enable-restarts-metrics` for the systemd rules.
    The RAID, bonding, conntrack, and clock alerts need the matching Linux metrics.
 3. Set `--collector.textfile.directory` on exporters that collect textfiles.
-   The static-target rules cover exporter reachability and textfile errors.
 
 See the [textfile collector model](../.claude/skills/formal-verification/references/node-textfile/README.md) for the alert lifecycle.
 
@@ -169,7 +167,6 @@ See the [textfile collector model](../.claude/skills/formal-verification/referen
 
 1. Enable the [NGINX VTS module](https://github.com/vozlt/nginx-module-vts) and scrape its Prometheus display endpoint at least once a minute.
    Use `/status/format/prometheus` when the display location is `/status`.
-   The rules read `nginx_vts_server_requests_total` with its native `host` and `code` labels.
 2. Attach `cluster` to the VTS targets so the dashboards can separate clusters.
 3. Select named hosts, or **All** to count each request once across all named hosts.
    For **Nginx VTS Enhanced**, attach `namespace` and `pod` to the targets and load the Kubernetes recording rules, because its resource panels also read kubelet cAdvisor and kube-state-metrics.
