@@ -18,6 +18,8 @@ The Kubernetes and Node Exporter mixins can share libraries only as long as thei
 
 ## Adapters
 
+Keep scrape reachability separate from application health so operators can distinguish lost visibility from an observed application failure.
+
 ### HTTP responses
 
 The [HTTP adapter](../mixins/http-status.libsonnet) applies `increase` before combining counters so it sees individual resets.

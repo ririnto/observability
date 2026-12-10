@@ -1,6 +1,6 @@
 ---
 name: formal-verification
-description: Diagnose changes to the Node Exporter textfile alert or NodeTextfile model with TLC and a Prometheus replay.
+description: Run TLC and the Prometheus replay after changing the Node Exporter textfile alert condition, timing, or NodeTextfile model.
 ---
 
 # Formal verification
