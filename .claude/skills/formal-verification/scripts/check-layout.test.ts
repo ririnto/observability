@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
 import {
-  cpSync,
   mkdirSync,
-  mkdtempSync,
+  mkdtempDisposableSync,
   readFileSync,
-  rmSync,
   unlinkSync,
   symlinkSync,
   writeFileSync
 } from "node:fs";
+import { cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { argv, env, execPath } from "node:process";
-import { text } from "node:stream/consumers";
-import { after, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
+import { execa } from "execa";
 
 const skill = ".claude/skills/formal-verification";
 const checker = `${skill}/scripts/check-layout.ts`;
@@ -29,54 +27,42 @@ const {
   allowPositionals: true,
   options: { "checker-ref": { type: "string" } }
 });
-const gitVariables = new Set(
-  execFileSync("git", ["rev-parse", "--local-env-vars"], {
-    encoding: "utf-8"
-  })
-    .trim()
-    .split("\n")
+const { stdout: variables } = await execa(
+  "git",
+  ["rev-parse", "--local-env-vars"],
+  { timeout: 30_000 }
 );
+const gitVariables = new Set(variables.split("\n"));
 const fixtureEnv = Object.fromEntries(
   Object.entries(env).filter(([variable]) => !gitVariables.has(variable))
 );
-const fixtureOptions = (cwd: string | URL) => ({
-  cwd,
-  encoding: "utf-8" as const,
+const run = execa({
+  timeout: 30_000,
+  stripFinalNewline: false,
+  extendEnv: false,
   env: fixtureEnv
 });
-const fixtureGit = (cwd: string | URL, ...args: string[]): string =>
-  execFileSync("git", args, fixtureOptions(cwd));
-const runChecker = async (cwd: string, tree?: string, index?: string) => {
-  const child = spawn(
-    execPath,
-    tree === undefined ? [checker] : [checker, tree],
-    {
-      cwd,
-      env:
-        index === undefined
-          ? fixtureEnv
-          : { ...fixtureEnv, GIT_INDEX_FILE: index },
-      stdio: ["ignore", "ignore", "pipe"]
-    }
-  );
-  const [outcome, stderr]: [unknown[], string] = await Promise.all([
-    once(child, "close"),
-    text(child.stderr)
-  ]);
-  const [status] = outcome;
-  if (typeof status !== "number") {
-    throw new TypeError("Layout checker did not exit normally.");
-  }
-  return { status, stderr };
+const fixtureGit = async (cwd: string | URL, ...args: string[]) => {
+  const { stdout } = await run("git", args, { cwd, stripFinalNewline: true });
+  return stdout;
 };
-const checkerSource =
-  checkerRef === undefined
-    ? readFileSync(new URL("check-layout.ts", import.meta.url), "utf-8")
-    : fixtureGit(
-        new URL("../../../../", import.meta.url),
-        "show",
-        `${checkerRef}:${checker}`
-      );
+const runChecker = async (cwd: string, tree?: string, index?: string) =>
+  await run(execPath, tree === undefined ? [checker] : [checker, tree], {
+    cwd,
+    env: index === undefined ? {} : { GIT_INDEX_FILE: index }
+  });
+let checkerSource: string;
+if (checkerRef === undefined) {
+  checkerSource = readFileSync(
+    new URL("check-layout.ts", import.meta.url),
+    "utf-8"
+  );
+} else {
+  const { stdout } = await run("git", ["show", `${checkerRef}:${checker}`], {
+    cwd: new URL("../../../../", import.meta.url)
+  });
+  checkerSource = stdout;
+}
 interface Link {
   readonly target: string;
   readonly contents: string;
@@ -204,16 +190,16 @@ assert.ok(
   `Unknown fixture: ${selectedCase}`
 );
 
-const scratch = mkdtempSync(path.join(tmpdir(), "observability-layout-"));
-after(() => {
-  rmSync(scratch, { force: true, recursive: true });
-});
+using directory = mkdtempDisposableSync(
+  path.join(tmpdir(), "observability-layout-")
+);
+const scratch = directory.path;
 const seed = path.join(scratch, "seed");
 const writeFixtureFile = (cwd: string, file: string, contents: string) => {
   mkdirSync(path.join(cwd, path.dirname(file)), { recursive: true });
   writeFileSync(path.join(cwd, file), contents);
 };
-const installSeed = () => {
+const installSeed = async () => {
   const tracked = {
     ...rootFiles,
     [model]: "---- MODULE Foo_Bar ----\n====\n",
@@ -230,13 +216,13 @@ const installSeed = () => {
     path.join(seed, skill, "node_modules"),
     "junction"
   );
-  fixtureGit(seed, "init", "--quiet", "--template=");
-  fixtureGit(seed, "add", "--", agentLink, ...Object.keys(tracked));
+  await fixtureGit(seed, "init", "--quiet", "--template=");
+  await fixtureGit(seed, "add", "--", agentLink, ...Object.keys(tracked));
 };
 
-const installFixture = ([name, file, input, , remove]: Fixture) => {
+const installFixture = async ([name, file, input, , remove]: Fixture) => {
   const cwd = path.join(scratch, name);
-  cpSync(seed, cwd, { recursive: true, verbatimSymlinks: true });
+  await cp(seed, cwd, { recursive: true, verbatimSymlinks: true });
   const staged = new Set([file]);
   if (remove !== undefined) {
     unlinkSync(path.join(cwd, remove));
@@ -258,7 +244,7 @@ const installFixture = ([name, file, input, , remove]: Fixture) => {
     symlinkSync(input.target, path.join(cwd, file));
     staged.add(notes);
   }
-  fixtureGit(cwd, "add", "--", ...staged);
+  await fixtureGit(cwd, "add", "--", ...staged);
   if (typeof input !== "string") {
     writeFileSync(path.join(cwd, notes), "Different checkout bytes.");
   }
@@ -268,29 +254,29 @@ const installFixture = ([name, file, input, , remove]: Fixture) => {
 const testFixture = (fixture: Fixture) => {
   const [name, file, , expected, remove] = fixture;
   void test(name, async () => {
-    const cwd = installFixture(fixture);
+    const cwd = await installFixture(fixture);
     const script = `${path.basename(file, path.extname(file))}.ts`;
-    const result = {
-      status: expected === undefined ? 0 : 1,
-      stderr:
-        expected === undefined
-          ? ""
-          : `${remove ?? file}: expected ${expected === true ? `${skill}/scripts/${script} or ${skill}/scripts/<model>/${script}` : expected}\n`
+    if (expected === undefined) {
+      const { stderr } = await runChecker(cwd);
+      assert.equal(stderr, "");
+      return;
+    }
+    const error = {
+      exitCode: 1,
+      stderr: `${remove ?? file}: expected ${expected === true ? `${skill}/scripts/${script} or ${skill}/scripts/<model>/${script}` : expected}\n`
     };
-    assert.deepEqual(await runChecker(cwd), result);
+    await assert.rejects(runChecker(cwd), error);
     if (name === "tracked-script-link") {
-      const tree = fixtureGit(cwd, "write-tree").trim();
-      fixtureGit(cwd, "add", "--", "notes.txt");
-      const neutralTree = fixtureGit(cwd, "write-tree").trim();
-      fixtureGit(cwd, "read-tree", tree);
-      assert.deepEqual(
-        await runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
-        result
+      const tree = await fixtureGit(cwd, "write-tree");
+      await fixtureGit(cwd, "add", "--", "notes.txt");
+      const neutralTree = await fixtureGit(cwd, "write-tree");
+      await fixtureGit(cwd, "read-tree", tree);
+      await assert.rejects(
+        runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
+        error
       );
-      assert.deepEqual(await runChecker(cwd, neutralTree), {
-        status: 0,
-        stderr: ""
-      });
+      const { stderr } = await runChecker(cwd, neutralTree);
+      assert.equal(stderr, "");
     }
   });
 };
@@ -298,16 +284,16 @@ const testFixture = (fixture: Fixture) => {
 const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
   void test(name, async () => {
     const cwd = path.join(scratch, name);
-    cpSync(seed, cwd, { recursive: true, verbatimSymlinks: true });
+    await cp(seed, cwd, { recursive: true, verbatimSymlinks: true });
     if (name === "chart-gitlink" || name === "chart-replacement-object") {
-      const seedTree = fixtureGit(cwd, "write-tree").trim();
+      const seedTree = await fixtureGit(cwd, "write-tree");
       writeFileSync(
         path.join(cwd, ".git/fixture-message"),
         name === "chart-gitlink"
           ? "Record local gitlink fixture"
           : "x".repeat(256 * 1024)
       );
-      const commit = fixtureGit(
+      const commit = await fixtureGit(
         cwd,
         "-c",
         "user.name=Fixture",
@@ -317,9 +303,9 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
         seedTree,
         "-F",
         ".git/fixture-message"
-      ).trim();
+      );
       if (name === "chart-gitlink") {
-        fixtureGit(
+        await fixtureGit(
           cwd,
           "update-index",
           "--add",
@@ -329,53 +315,53 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
       } else {
         writeFixtureFile(cwd, "chart.mmd", "A replaceable chart.\n");
         writeFixtureFile(cwd, "next.mmd", "A regular chart.\n");
-        fixtureGit(cwd, "add", "--", "chart.mmd", "next.mmd");
-        const blob = fixtureGit(cwd, "rev-parse", ":chart.mmd").trim();
-        fixtureGit(cwd, "update-ref", `refs/replace/${blob}`, commit);
+        await fixtureGit(cwd, "add", "--", "chart.mmd", "next.mmd");
+        const blob = await fixtureGit(cwd, "rev-parse", ":chart.mmd");
+        await fixtureGit(cwd, "update-ref", `refs/replace/${blob}`, commit);
       }
-      const tree = fixtureGit(cwd, "write-tree").trim();
+      const tree = await fixtureGit(cwd, "write-tree");
       const outcomes = await Promise.allSettled([
         runChecker(cwd),
         runChecker(cwd, tree, path.join(cwd, ".git/empty-index"))
       ]);
-      assert.deepEqual(outcomes, [
-        { status: "fulfilled", value: { status: 0, stderr: "" } },
-        { status: "fulfilled", value: { status: 0, stderr: "" } }
-      ]);
+      for (const outcome of outcomes) {
+        assert.equal(outcome.status, "fulfilled");
+        assert.equal(outcome.value.stderr, "");
+      }
     } else if (name === "oversized-blob") {
       const file = "oversized.ts";
       const contents = "x".repeat(1024 * 1024);
       writeFixtureFile(cwd, file, contents);
-      fixtureGit(cwd, "add", "--", file);
-      assert.deepEqual(await runChecker(cwd), { status: 0, stderr: "" });
+      await fixtureGit(cwd, "add", "--", file);
+      const { stderr } = await runChecker(cwd);
+      assert.equal(stderr, "");
       writeFixtureFile(cwd, file, `${contents}x`);
-      fixtureGit(cwd, "add", "--", file);
-      const { status } = await runChecker(cwd);
-      assert.equal(status, 1);
+      await fixtureGit(cwd, "add", "--", file);
+      await assert.rejects(runChecker(cwd), { exitCode: 1 });
     } else {
       const file = "conflicted.ts";
-      const blob = fixtureGit(cwd, "rev-parse", ":docs/example.txt").trim();
-      fixtureGit(
+      const blob = await fixtureGit(cwd, "rev-parse", ":docs/example.txt");
+      await fixtureGit(
         cwd,
         "update-index",
         "--add",
         "--cacheinfo",
         `100644,${blob},${file}`
       );
-      assert.deepEqual(await runChecker(cwd), { status: 0, stderr: "" });
-      execFileSync("git", ["update-index", "--index-info"], {
-        ...fixtureOptions(cwd),
+      const { stderr } = await runChecker(cwd);
+      assert.equal(stderr, "");
+      await run("git", ["update-index", "--index-info"], {
+        cwd,
         input: `0 ${"0".repeat(blob.length)}\t${file}\n100644 ${blob} 1\t${file}\n`
       });
-      const result = await runChecker(cwd);
-      assert.equal(result.status, 1);
+      await assert.rejects(runChecker(cwd), { exitCode: 1 });
     }
   });
 };
 
 if (selectedCases.length > 0 || selectedCompatibilityCases.length > 0) {
-  installSeed();
-  void describe("formal verification layout", { concurrency: 2 }, () => {
+  await installSeed();
+  await describe("formal verification layout", { concurrency: 2 }, () => {
     for (const fixture of selectedCases) {
       testFixture(fixture);
     }
@@ -386,14 +372,14 @@ if (selectedCases.length > 0 || selectedCompatibilityCases.length > 0) {
 }
 
 if (selectedCase === undefined || selectedCase === environmentCase) {
-  await test(environmentCase, (context) => {
+  await test(environmentCase, async (context) => {
     const cwd = path.join(scratch, "sentinel");
     mkdirSync(cwd);
-    fixtureGit(cwd, "init", "--quiet");
+    await fixtureGit(cwd, "init", "--quiet");
     writeFileSync(path.join(cwd, "sentinel.txt"), "Keep this staged.\n");
-    fixtureGit(cwd, "add", "--", "sentinel.txt");
-    const tree = fixtureGit(cwd, "write-tree").trim();
-    const commit = fixtureGit(
+    await fixtureGit(cwd, "add", "--", "sentinel.txt");
+    const tree = await fixtureGit(cwd, "write-tree");
+    const commit = await fixtureGit(
       cwd,
       "-c",
       "user.name=Fixture",
@@ -403,26 +389,25 @@ if (selectedCase === undefined || selectedCase === environmentCase) {
       tree,
       "-m",
       "Record sentinel fixture"
-    ).trim();
-    fixtureGit(cwd, "update-ref", "HEAD", commit);
+    );
+    await fixtureGit(cwd, "update-ref", "HEAD", commit);
     const gitDir = path.join(cwd, ".git");
     const alternateObjects = path.join(gitDir, "alternate-objects");
     mkdirSync(alternateObjects);
     const index = path.join(gitDir, "index");
     const config = path.join(gitDir, "config");
-    const snapshot = () => ({
+    const snapshot = async () => ({
       index: readFileSync(index),
       config: readFileSync(config),
-      bare: fixtureGit(cwd, "config", "--local", "--get", "core.bare").trim()
+      bare: await fixtureGit(cwd, "config", "--local", "--get", "core.bare")
     });
-    const before = snapshot();
-    const result = spawnSync(
+    const before = await snapshot();
+    await run(
       execPath,
       [import.meta.filename, "--checker-ref=HEAD", "node-shebang"],
       {
-        ...fixtureOptions(cwd),
+        cwd,
         env: {
-          ...fixtureEnv,
           GIT_DIR: gitDir,
           GIT_WORK_TREE: cwd,
           GIT_INDEX_FILE: index,
@@ -432,11 +417,9 @@ if (selectedCase === undefined || selectedCase === environmentCase) {
         }
       }
     );
-    const current = snapshot();
+    const current = await snapshot();
     context.diagnostic(`sentinel core.bare: ${before.bare} -> ${current.bare}`);
     assert.equal(before.bare, "false");
     assert.deepEqual(current, before);
-    assert.ifError(result.error);
-    assert.equal(result.status, 0, result.stdout + result.stderr);
   });
 }

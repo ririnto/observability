@@ -50,6 +50,7 @@ func assertFindings(t *testing.T, input string, path WorkflowRef, resolve Resolv
 }
 
 func TestWorkflow(t *testing.T) {
+	t.Parallel()
 	var manifest, workflow strings.Builder
 	manifest.WriteString("inputs:\n  missing: {description: Omitted default}\n")
 	workflow.WriteString("name: Local action\non: push\njobs:\n  validate:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v6\n      - uses: ./.github/actions/sample\n        with:\n")
@@ -75,16 +76,19 @@ func TestWorkflow(t *testing.T) {
 	}
 	for _, name := range []string{"controls", "findings", "jobs-alias", "nested", "sequence"} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			path := name + ".yaml"
 			assertFindings(t, readFixture(t, path+".txt"), WorkflowRef(path), resolve)
 		})
 	}
 	t.Run("local-scalars", func(t *testing.T) {
+		t.Parallel()
 		assertFindings(t, workflow.String(), "local.yaml", resolve)
 	})
 }
 
 func TestEmptyWorkflow(t *testing.T) {
+	t.Parallel()
 	for _, input := range []string{"", "# Empty workflow\n", "name: No jobs\n", "jobs: {check: {runs-on: ubuntu-latest}}\n"} {
 		assertFindings(t, input, "empty.yaml", nil)
 	}

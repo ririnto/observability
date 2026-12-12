@@ -387,7 +387,8 @@ tasks:
           trap 'rm -rf -- "$directory"' EXIT
           CGO_ENABLED=0 go build -o "$directory/formatyaml" ./cmd/formatyaml
         fi
-        bash tests/check-rule-style.sh "$directory/formatyaml"
+        "$directory/formatyaml" -check rendered/*.yaml
+        node tests/cli/formatyaml.ts "$directory/formatyaml"
 
   check:workflows:
     desc: Checks workflow release refs and inputs, and runs the workflow checker tests.
@@ -402,7 +403,8 @@ tasks:
           trap 'rm -rf -- "$directory"' EXIT
           go build -o "$directory/workflowcheck" ./cmd/workflowcheck
         fi
-        bash tests/check-workflows.sh "$directory/workflowcheck"
+        "$directory/workflowcheck" .github/workflows
+        node tests/cli/workflowcheck.ts "$directory/workflowcheck"
 
   check:formal-verification:
     desc: Checks the formal verification skill, model replay, and statechart.
@@ -490,13 +492,13 @@ tasks:
     cmds:
       - "{{.GO_TOOL}}golangci-lint run ./..."
   check:shfmt:
-    desc: Reports shell formatting differences in tests/.
+    desc: Reports shell formatting differences in tests and Git hooks.
     cmds:
-      - "{{.GO_TOOL}}shfmt -d tests"
+      - "{{.GO_TOOL}}shfmt -d tests .husky/pre-commit .husky/pre-push"
   fix:shfmt:
-    desc: Rewrites shell formatting in tests/.
+    desc: Rewrites shell formatting in tests and Git hooks.
     cmds:
-      - "{{.GO_TOOL}}shfmt -w tests"
+      - "{{.GO_TOOL}}shfmt -w tests .husky/pre-commit .husky/pre-push"
   check:jsonnet:
     desc: Reports Jsonnet formatting differences.
     cmds:
