@@ -43,10 +43,31 @@ Explicitly remove the unused contact point after reprovisioning.
 ### Verify an installation
 
 Check Prometheus **Status → Targets** for an expected job, address, path, and cluster label, then query `up` for that job and instance.
-In Grafana, open a provisioned Classic dashboard and confirm the same data source returns a known series over a time range containing samples.
+In Grafana, open [Scrape health](#diagnose-scrape-health) and confirm the same job and instance appear over a time range containing samples.
 In Prometheus mode, query Prometheus at `/api/v1/alertmanagers` and check the active targets for the intended endpoint.
 Before enabling paging, send a test notification through a non-paging receiver and verify that the intended destination receives it.
 Passing repository checks does not prove that an installed exporter is reachable or a notification can be delivered.
+
+### Diagnose scrape health
+
+Open **Scrape health** in the Classic platform dashboards.
+Select a job, then an instance.
+Check the other labels before acting, especially when clusters reuse addresses.
+The table evaluates `up` at the end of the selected range.
+Move the end time to investigate a past incident.
+
+| State | Evidence | Next step |
+| --- | --- | --- |
+| Healthy | The latest scrape succeeded and at least two attempts were recorded in the last five minutes. | Check the history for earlier failures and, for probes, inspect `probe_success` in **Platform health** as well. |
+| Down | The latest scrape failed, even if it was the only attempt. | Read the last error in Prometheus **Status → Targets** and compare the endpoint with the [target reference](targets.md). |
+| Sparse | The latest scrape succeeded but fewer than two samples arrived in five minutes. | Check the start time and scrape interval before assuming a collection gap. |
+| Missing | The series appeared in the selected range but has no current value at its end. | Compare service discovery and the target inventory for relabeling or planned removals. |
+
+Prometheus can return the last sample until it goes stale or falls outside the lookback window.
+The five-minute sample count stays fixed when you zoom.
+Widen the range to find older series.
+If no rows appear, clear the filters and check the data source and inventory.
+An empty inventory and a target that never reported cannot be distinguished from `up` alone.
 
 ## Load the configuration
 
@@ -67,6 +88,7 @@ Passing repository checks does not prove that an installed exporter is reachable
 | --- | --- | --- | --- | --- |
 | Static targets and Vector | [`prometheus-rules.yaml`](../rendered/prometheus-rules.yaml) and [`vector-rules.yaml`](../rendered/vector-rules.yaml) | None | [`static-targets.json`](../rendered/static-targets.json) | [`grafana-alerts.yaml`](../rendered/grafana-alerts.yaml) in `Static targets` |
 | HTTP responses | [`http-status-alert-rules.yaml`](../rendered/http-status-alert-rules.yaml) | [`http-status-recording-rules.yaml`](../rendered/http-status-recording-rules.yaml) | [`http-responses.json`](../rendered/platform-dashboards/http-responses.json) | [`http-status-grafana-alerts.yaml`](../rendered/http-status-grafana-alerts.yaml) in `HTTP responses` |
+| Scrape health | None | None | [`scrape-health.json`](../rendered/platform-dashboards/scrape-health.json) | None |
 | Platform health | [`platform-alert-rules.yaml`](../rendered/platform-alert-rules.yaml) | None | [`platform-health.json`](../rendered/platform-dashboards/platform-health.json) | [`platform-grafana-alerts.yaml`](../rendered/platform-grafana-alerts.yaml) in `Platform health` |
 | Kubernetes | [`kubernetes-alert-rules.yaml`](../rendered/kubernetes-alert-rules.yaml) | [`kubernetes-recording-rules.yaml`](../rendered/kubernetes-recording-rules.yaml) | [`kubernetes-dashboards/`](../rendered/kubernetes-dashboards/) | [`kubernetes-grafana-alerts.yaml`](../rendered/kubernetes-grafana-alerts.yaml) in `Kubernetes` |
 | Node Exporter | [`node-exporter-alert-rules.yaml`](../rendered/node-exporter-alert-rules.yaml) | [`node-exporter-recording-rules.yaml`](../rendered/node-exporter-recording-rules.yaml) | [`node-exporter-dashboards/`](../rendered/node-exporter-dashboards/) | [`node-exporter-grafana-alerts.yaml`](../rendered/node-exporter-grafana-alerts.yaml) in `Node Exporter` |

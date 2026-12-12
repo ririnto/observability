@@ -7,4 +7,5 @@
   'node-exporter.json': import 'node-exporter.libsonnet',
   'platform.json': import 'platform.libsonnet',
   'rules.json': import 'rules.libsonnet',
+  'scrape-health.json': import 'scrape-health.libsonnet',
 }
