@@ -56,11 +56,11 @@ for fixture in multiple duplicate; do
 	file="$directory/$fixture.yaml"
 	cp "$file" "$directory/original.yaml"
 	for mode in check rewrite; do
-		args=()
+		args=("$file")
 		if [[ $mode == check ]]; then
-			args=(-check)
+			args=(-check "$file")
 		fi
-		if diagnostic="$("$formatyaml" "${args[@]}" "$file" 2>&1)"; then
+		if diagnostic="$("$formatyaml" "${args[@]}" 2>&1)"; then
 			printf 'Accepted invalid YAML fixture %s in %s mode.\n' "$fixture" "$mode" >&2
 			exit 1
 		elif [[ $diagnostic != *"$expected"* ]]; then
