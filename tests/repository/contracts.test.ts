@@ -1,29 +1,31 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { describe, expect, test } from "vitest";
+import { execa } from "execa";
+import { describe, test } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file: string): string =>
   readFileSync(path.resolve(root, file), "utf-8");
-const tracked = (pattern: string): string[] =>
-  execFileSync(
+const tracked = async (...patterns: string[]) => {
+  const { stdout } = await execa(
     "git",
     [
       "ls-files",
       "--cached",
       "--others",
       "--exclude-standard",
+      "--deduplicate",
       "-z",
       "--",
-      pattern
+      ...patterns
     ],
-    { cwd: root, encoding: "utf-8" }
-  )
-    .split("\0")
-    .filter((file) => file !== "");
+    { cwd: root, timeout: 30_000 }
+  );
+  return stdout.split("\0").filter(Boolean);
+};
+const dashboards = await tracked("rendered/*-dashboards/*.json");
 const named = (items: readonly string[], text: string): string[] =>
   items.filter(
     (item) =>
@@ -92,17 +94,16 @@ const isMarkdownRule = (value: unknown): boolean =>
   "names" in value &&
   Array.isArray(value.names);
 
-describe("repository contracts", () => {
-  test("custom lint rules have their own modules", async () => {
+describe.concurrent("repository contracts", () => {
+  test("custom lint rules have their own modules", async ({ expect }) => {
+    const files = await tracked("rules/*.ts", "plugins/*.ts");
     const modules = await Promise.all(
-      [...new Set([...tracked("rules/*.ts"), ...tracked("plugins/*.ts")])].map(
-        async (file) => {
-          const exports: unknown = await import(
-            pathToFileURL(path.resolve(root, file)).href
-          );
-          return { exports, file };
-        }
-      )
+      files.map(async (file) => {
+        const exports: unknown = await import(
+          pathToFileURL(path.resolve(root, file)).href
+        );
+        return { exports, file };
+      })
     );
     const ruleModules = new Map<object, string>();
     const plugins = new Map<string, object>();
@@ -152,8 +153,14 @@ describe("repository contracts", () => {
     }
   });
 
-  test("every scrape job that the mixins select is named in a Markdown document", () => {
-    const sources = tracked("mixins/*")
+  test("every scrape job that the mixins select is named in a Markdown document", async ({
+    expect
+  }) => {
+    const [mixins, documents] = await Promise.all([
+      tracked("mixins/*"),
+      tracked("*.md")
+    ]);
+    const sources = mixins
       .filter((file) => /\.libsonnet$|\.jsonnet$/u.test(file))
       .map(read)
       .join("\n");
@@ -165,11 +172,11 @@ describe("repository contracts", () => {
       )
     ].toSorted();
     expect(jobs.length).toBeGreaterThan(0);
-    const prose = tracked("*.md").map(read).join("\n");
+    const prose = documents.map(read).join("\n");
     expect(named(jobs, prose)).toEqual([]);
   });
 
-  test("every retained license is recorded in docs/design.md", () => {
+  test("every retained license is recorded in docs/design.md", ({ expect }) => {
     const design = read("docs/design.md");
     expect(
       readdirSync(path.resolve(root, "licenses")).filter(
@@ -178,8 +185,9 @@ describe("repository contracts", () => {
     ).toEqual([]);
   });
 
-  test("classic Grafana panels do not overlap on the same grid", () => {
-    for (const file of tracked("rendered/*-dashboards/*.json")) {
+  test.for(dashboards)(
+    "classic Grafana panels do not overlap in %s",
+    (file, { expect }) => {
       const dashboard: unknown = JSON.parse(read(file));
       if (
         typeof dashboard !== "object" ||
@@ -205,9 +213,11 @@ describe("repository contracts", () => {
         }
       }
     }
-  });
+  );
 
-  test("dashboard series colors keep 3:1 contrast on light and dark Grafana backgrounds", () => {
+  test("dashboard series colors keep 3:1 contrast on light and dark Grafana backgrounds", ({
+    expect
+  }) => {
     const colors = [
       ...read("mixins/targets.libsonnet").matchAll(
         /color:\s*'(?<color>#[0-9A-Fa-f]{6})'/gu

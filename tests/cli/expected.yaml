@@ -1,0 +1,11 @@
+expr: |-
+    (0 < up{path="a > 2"}) and (errors_total <= requests_total)
+    or (probe_success == 0)
+rules:
+    - expr: 2 < bool (1 < bool up)
+    - expr: -1.5e-2 > up
+    - expr: |-
+        0
+        < sum(up)
+    - expression: 3 < abs(${latency result}) ** 2
+      type: math

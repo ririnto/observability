@@ -1,8 +1,7 @@
 import {
   mkdirSync,
-  mkdtempSync,
+  mkdtempDisposableSync,
   readFileSync,
-  rmSync,
   writeFileSync
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +10,7 @@ import path from "node:path";
 import type { Rule } from "markdownlint";
 import { applyFixes } from "markdownlint";
 import { lint } from "markdownlint/sync";
-import { afterAll, expect, test } from "vitest";
+import { expect, test } from "vitest";
 
 import linksResolve from "../../rules/links-resolve.ts";
 import noBoxDrawing from "../../rules/no-box-drawing.ts";
@@ -95,9 +94,15 @@ test("the copied prose rule reports sentence and clause joins", () => {
   expect(applyFixes(markdown, errors)).toBe(markdown);
 });
 
-const scratch = mkdtempSync(path.join(tmpdir(), "observability-links-"));
-afterAll(() => {
-  rmSync(scratch, { force: true, recursive: true });
+const linkTest = test.extend("scratch", ({ task }, { onCleanup }) => {
+  const dir = mkdtempDisposableSync(
+    path.join(tmpdir(), `observability-links-${task.id}-`)
+  );
+  onCleanup(() => {
+    dir.remove();
+  });
+  mkdirSync(path.join(dir.path, "docs"));
+  return dir.path;
 });
 const linkFixture = {
   "README.md":
@@ -105,74 +110,86 @@ const linkFixture = {
   "docs/design.md": "# Design\n\n## Inputs\n"
 };
 
-test("reports relative links and anchors that do not resolve", () => {
-  mkdirSync(path.join(scratch, "docs"), { recursive: true });
-  for (const [file, contents] of Object.entries(linkFixture)) {
-    writeFileSync(path.join(scratch, file), contents);
+linkTest.concurrent(
+  "reports relative links and anchors that do not resolve",
+  ({ scratch, expect: verify }) => {
+    for (const [file, contents] of Object.entries(linkFixture)) {
+      writeFileSync(path.join(scratch, file), contents);
+    }
+    const results = lint({
+      config: { default: false, "docs/links-resolve": true },
+      customRules: [linksResolve],
+      files: [path.join(scratch, "README.md")]
+    });
+    const errors = Object.entries(results).flatMap(([file, fileErrors]) =>
+      fileErrors.map(({ lineNumber, ruleNames, errorDetail }) => [
+        path.basename(file),
+        lineNumber,
+        ruleNames[0],
+        errorDetail
+      ])
+    );
+    verify(errors).toEqual([
+      ["README.md", 4, "docs/links-resolve", "docs/none.md does not exist"],
+      [
+        "README.md",
+        5,
+        "docs/links-resolve",
+        "docs/design.md has no heading absent"
+      ],
+      [
+        "README.md",
+        7,
+        "docs/links-resolve",
+        "docs/design.md/ is not a directory"
+      ]
+    ]);
   }
-  const results = lint({
-    config: { default: false, "docs/links-resolve": true },
-    customRules: [linksResolve],
-    files: [path.join(scratch, "README.md")]
-  });
-  const errors = Object.entries(results).flatMap(([file, fileErrors]) =>
-    fileErrors.map(({ lineNumber, ruleNames, errorDetail }) => [
-      path.basename(file),
-      lineNumber,
-      ruleNames[0],
-      errorDetail
-    ])
-  );
-  expect(errors).toEqual([
-    ["README.md", 4, "docs/links-resolve", "docs/none.md does not exist"],
-    [
-      "README.md",
-      5,
-      "docs/links-resolve",
-      "docs/design.md has no heading absent"
-    ],
-    ["README.md", 7, "docs/links-resolve", "docs/design.md/ is not a directory"]
-  ]);
-});
+);
 
-test("resolves Markdown syntax and reports malformed destinations without crashing", () => {
-  const source = path.join(scratch, "syntax.md");
-  writeFileSync(
-    source,
-    [
-      "# Reference",
-      "",
-      "[code](<docs/guide (v2).md#read-the-api>)",
-      "[reference][setext]",
-      "[duplicate](docs/design.md?plain=1#usage-1)",
-      "[top](#top)",
-      "[external](//example.org/path)",
-      "[bad](docs/%xx.md)",
-      "![image][missing-image]",
-      "",
-      "[missing-image]: missing.png",
-      "[setext]: <docs/guide (v2).md#next-steps>",
-      "",
-      "<!-- [ignored](missing.md) -->"
-    ].join("\n")
-  );
-  mkdirSync(path.join(scratch, "docs"), { recursive: true });
-  writeFileSync(
-    path.join(scratch, "docs/guide (v2).md"),
-    "# Read the `API`\n\nNext steps\n----------\n"
-  );
-  writeFileSync(path.join(scratch, "docs/design.md"), "# Usage\n\n## Usage\n");
-  const findings = lint({
-    config: { default: false, "docs/links-resolve": true },
-    customRules: [linksResolve],
-    files: [source]
-  });
-  expect(
-    Object.values(findings)
-      .flat()
-      .map(({ lineNumber, errorDetail }) => [lineNumber, errorDetail])
-  ).toEqual([
-    [8, "docs/%xx.md contains invalid URL encoding"],
-    [11, "missing.png does not exist"]
-  ]);
-});
+linkTest.concurrent(
+  "resolves Markdown syntax and reports malformed destinations without crashing",
+  ({ scratch, expect: verify }) => {
+    const source = path.join(scratch, "syntax.md");
+    writeFileSync(
+      source,
+      [
+        "# Reference",
+        "",
+        "[code](<docs/guide (v2).md#read-the-api>)",
+        "[reference][setext]",
+        "[duplicate](docs/design.md?plain=1#usage-1)",
+        "[top](#top)",
+        "[external](//example.org/path)",
+        "[bad](docs/%xx.md)",
+        "![image][missing-image]",
+        "",
+        "[missing-image]: missing.png",
+        "[setext]: <docs/guide (v2).md#next-steps>",
+        "",
+        "<!-- [ignored](missing.md) -->"
+      ].join("\n")
+    );
+    writeFileSync(
+      path.join(scratch, "docs/guide (v2).md"),
+      "# Read the `API`\n\nNext steps\n----------\n"
+    );
+    writeFileSync(
+      path.join(scratch, "docs/design.md"),
+      "# Usage\n\n## Usage\n"
+    );
+    const findings = lint({
+      config: { default: false, "docs/links-resolve": true },
+      customRules: [linksResolve],
+      files: [source]
+    });
+    verify(
+      Object.values(findings)
+        .flat()
+        .map(({ lineNumber, errorDetail }) => [lineNumber, errorDetail])
+    ).toEqual([
+      [8, "docs/%xx.md contains invalid URL encoding"],
+      [11, "missing.png does not exist"]
+    ]);
+  }
+);

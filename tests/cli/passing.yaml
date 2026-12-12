@@ -1,0 +1,13 @@
+rules:
+  - expr: |-
+      (0 < requests_total) and (errors_total <= requests_total)
+      or (probe_success == 0)
+    annotations:
+      <<: &summary
+        summary: Requests detected
+      description: |-
+        Requests detected
+  - annotations:
+      <<: *summary
+  - type: math
+    expression: (-0.5 <= ${latency result}) && ($A != 0)
