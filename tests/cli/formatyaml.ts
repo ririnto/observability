@@ -93,7 +93,7 @@ await describe("formatyaml", { concurrency: 2 }, () => {
     await run(formatter, ["-check", file]);
     assert.equal(
       readFileSync(file, "utf-8"),
-      readFileSync(new URL("expected.yaml", import.meta.url), "utf-8")
+      readFileSync(new URL("expected.yaml.txt", import.meta.url), "utf-8")
     );
   });
 });
