@@ -4,7 +4,7 @@ This repository packages Prometheus rules, Grafana dashboards and alert rules, a
 
 ## Generate and verify
 
-Install pnpm, Go, and a JDK.
+Install [Node.js and pnpm](package.json), [Go](go.mod), and a JDK.
 
 ```sh
 pnpm install --frozen-lockfile
