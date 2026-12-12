@@ -1,0 +1,272 @@
+{
+  "links": [
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "Platform health",
+      "tooltip": "Platform health",
+      "type": "link",
+      "url": "/d/obs-platform-health"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "Node Exporter",
+      "tooltip": "Node Exporter",
+      "type": "link",
+      "url": "/d/7d57716318ee0dddbac5a7f451fb7753"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "Apache HTTP",
+      "tooltip": "Apache HTTP",
+      "type": "link",
+      "url": "/d/apache-http"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "CoreDNS",
+      "tooltip": "CoreDNS",
+      "type": "link",
+      "url": "/d/thael1rie7ohG6OY3eMeisahtee2iGoo1gooGhuu"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "NGINX VTS",
+      "tooltip": "NGINX VTS",
+      "type": "link",
+      "url": "/d/nginxvts"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "Istio",
+      "tooltip": "Istio",
+      "type": "link",
+      "url": "/d/istio-overview"
+    },
+    {
+      "icon": "dashboard",
+      "keepTime": true,
+      "tags": [],
+      "title": "Kubernetes API server",
+      "tooltip": "Kubernetes API server",
+      "type": "link",
+      "url": "/d/09ec8aa1e996d6ffcd6817bbaff4db1b"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Scrape state"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": {
+                        "color": "red",
+                        "text": "Down"
+                      },
+                      "1": {
+                        "color": "green",
+                        "text": "Healthy"
+                      },
+                      "2": {
+                        "color": "orange",
+                        "text": "Sparse"
+                      },
+                      "3": {
+                        "color": "purple",
+                        "text": "Missing"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "id": 2,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(up{job=~\"$job\",instance=~\"$instance\"} * (1 + ((count_over_time(up{job=~\"$job\",instance=~\"$instance\"}[5m]) or 0 * up{job=~\"$job\",instance=~\"$instance\"}) < bool 2))) or (3 * present_over_time(up{job=~\"$job\",instance=~\"$instance\"}[$__range]))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Targets at the end of the selected range",
+      "type": "table"
+    },
+    {
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "content": "Filter by job and instance. Compare cluster and other labels when names repeat.\n\n**Down** means the latest scrape failed. Check the last error in Prometheus Targets.\n\n**Sparse** means the latest scrape succeeded but fewer than two samples arrived in five minutes. Check the scrape interval and target start time.\n\n**Missing** means the series appeared in this range but has no current value. Check discovery and label changes.\n\n**No data?** Reset filters, widen the range and verify the data source. Targets never seen here require a separate inventory.\n",
+        "mode": "markdown"
+      },
+      "title": "Investigate a target",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineInterpolation": "stepAfter",
+            "spanNulls": false
+          },
+          "decimals": 0,
+          "max": 1,
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{job=~\"$job\",instance=~\"$instance\"}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Scrape history · 1 succeeded, 0 failed",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "tags": ["observability"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "includeAll": true,
+        "multi": true,
+        "name": "job",
+        "query": "label_values(up, job)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "includeAll": true,
+        "multi": true,
+        "name": "instance",
+        "query": "label_values(up{job=~\"$job\"}, instance)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "title": "Scrape health",
+  "uid": "obs-scrape-health"
+}
