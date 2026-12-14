@@ -1,5 +1,9 @@
 {
   "extends": "@tsconfig/node-lts/tsconfig.json",
-  "compilerOptions": { "allowImportingTsExtensions": true, "noEmit": true },
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2024"],
+    "noEmit": true
+  },
   "include": ["**/*"]
 }
