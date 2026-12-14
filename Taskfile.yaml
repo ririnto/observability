@@ -51,7 +51,7 @@ tasks:
       - check:rules
       - check:shfmt
       - check:test
-      - check:typescript
+      - check:typecheck
       - check:ultracite
       - check:workflows
 
@@ -411,7 +411,7 @@ tasks:
     deps:
       - check:formal-layout
       - check:formal-layout-regressions
-      - check:formal-typescript
+      - check:typecheck:formal
       - check:node-textfile
       - check:statecharts
 
@@ -427,7 +427,8 @@ tasks:
     cmds:
       - node scripts/check-layout.test.ts
 
-  check:formal-typescript:
+  check:typecheck:formal:
+    run: once
     internal: true
     dir: "{{.FORMAL_DIR}}"
     cmds:
@@ -472,10 +473,16 @@ tasks:
     cmds:
       - pnpm exec vitest run tests
 
-  check:typescript:
-    desc: Type-checks the repository TypeScript scripts.
+  check:typecheck:
+    desc: Type-checks the repository and formal verification scripts.
+    deps:
+      - check:typecheck:formal
+      - check:typecheck:root
+
+  check:typecheck:root:
+    internal: true
     cmds:
-      - pnpm exec tsc --noEmit
+      - pnpm exec tsc
 
   check:ultracite:
     desc: Lints and checks formatting with Ultracite.
