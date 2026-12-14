@@ -1,0 +1,734 @@
+{
+  "graphTooltip": 1,
+  "links": [
+    {
+      "keepTime": true,
+      "title": "Browse request paths",
+      "type": "link",
+      "url": "/d/istio-request-paths?${datasource:queryparam}&${protocol:queryparam}&${cluster:queryparam}&var-namespace=${destination_workload_namespace:percentencode}"
+    }
+  ],
+  "panels": [
+    {
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 7,
+      "options": {
+        "content": "Source reports · rolling **5 minutes**. Error share divides failures (HTTP and HTTP/2 4xx–5xx, gRPC 1–16) by classified requests. Unclassified codes only contribute to request rate. Gaps indicate missing data or an empty denominator.",
+        "mode": "markdown"
+      },
+      "title": "$cluster  ·  $source_workload_namespace/$source_canonical_service → $destination_workload_namespace/$destination_canonical_service",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grpc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [6, 3],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 3
+      },
+      "id": 1,
+      "maxDataPoints": 360,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (request_protocol) (rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m]))",
+          "instant": false,
+          "legendFormat": "{{request_protocol}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Request rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "percentunit"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grpc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [6, 3],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 3
+      },
+      "id": 2,
+      "maxDataPoints": 360,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by (request_protocol) ((rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=~\"http|http2\",response_code=~\"[45][0-9]{2}\"}[5m]) or rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=\"grpc\",grpc_response_status=~\"[1-9]|1[0-6]\"}[5m]))) or 0 * sum by (request_protocol) ((rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=~\"http|http2\",response_code=~\"[1-5][0-9]{2}\"}[5m]) or rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=\"grpc\",grpc_response_status=~\"0|[1-9]|1[0-6]\"}[5m])))) / (sum by (request_protocol) ((rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=~\"http|http2\",response_code=~\"[1-5][0-9]{2}\"}[5m]) or rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=\"grpc\",grpc_response_status=~\"0|[1-9]|1[0-6]\"}[5m]))) > 0)",
+          "instant": false,
+          "legendFormat": "{{request_protocol}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Error share",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "ms"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grpc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [6, 3],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 3
+      },
+      "id": 3,
+      "maxDataPoints": 360,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (request_protocol) (rate(istio_request_duration_milliseconds_sum{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m]) and rate(istio_request_duration_milliseconds_count{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m])) / (sum by (request_protocol) (rate(istio_request_duration_milliseconds_count{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m]) and rate(istio_request_duration_milliseconds_sum{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m])) > 0)",
+          "instant": false,
+          "legendFormat": "{{request_protocol}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Mean duration",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grpc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [6, 3],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 12
+      },
+      "id": 4,
+      "maxDataPoints": 360,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by (request_protocol) ((rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=~\"http|http2\",response_code=~\"[45][0-9]{2}\"}[5m]) or rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=\"grpc\",grpc_response_status=~\"[1-9]|1[0-6]\"}[5m]))) or 0 * sum by (request_protocol) ((rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=~\"http|http2\",response_code=~\"[1-5][0-9]{2}\"}[5m]) or rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=\"grpc\",grpc_response_status=~\"0|[1-9]|1[0-6]\"}[5m]))))",
+          "instant": false,
+          "legendFormat": "{{request_protocol}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Failed requests",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grpc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [6, 3],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 12
+      },
+      "id": 5,
+      "maxDataPoints": 360,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (request_protocol) ((rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=~\"http|http2\",response_code=~\"[1-5][0-9]{2}\"}[5m]) or rate(istio_requests_total{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\",request_protocol=\"grpc\",grpc_response_status=~\"0|[1-9]|1[0-6]\"}[5m])))",
+          "instant": false,
+          "legendFormat": "{{request_protocol}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Classified requests",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "spanNulls": false
+          },
+          "min": 0,
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "blue",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "http2"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grpc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [6, 3],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 12
+      },
+      "id": 6,
+      "maxDataPoints": 360,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (request_protocol) (rate(istio_request_duration_milliseconds_count{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m]) and rate(istio_request_duration_milliseconds_sum{job=\"integrations/istio\",reporter=\"source\",request_protocol=~\"$protocol\",cluster=~\"[a-zA-Z0-9_.-]+\",cluster!=\"unknown\",source_workload_namespace=~\"[a-zA-Z0-9_.-]+\",source_workload_namespace!=\"unknown\",source_canonical_service=~\"[a-zA-Z0-9_.-]+\",source_canonical_service!=\"unknown\",destination_workload_namespace=~\"[a-zA-Z0-9_.-]+\",destination_workload_namespace!=\"unknown\",destination_canonical_service=~\"[a-zA-Z0-9_.-]+\",destination_canonical_service!=\"unknown\",cluster=\"$cluster\",source_workload_namespace=\"$source_workload_namespace\",source_canonical_service=\"$source_canonical_service\",destination_workload_namespace=\"$destination_workload_namespace\",destination_canonical_service=\"$destination_canonical_service\"}[5m]))",
+          "instant": false,
+          "legendFormat": "{{request_protocol}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Duration observations",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 41,
+  "tags": ["observability", "istio"],
+  "templating": {
+    "list": [
+      {
+        "label": "Data source",
+        "name": "datasource",
+        "query": "prometheus",
+        "type": "datasource"
+      },
+      {
+        "allValue": "http|http2|grpc",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "label": "Protocol",
+        "multi": true,
+        "name": "protocol",
+        "query": "http,http2,grpc",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 2,
+        "name": "cluster",
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 2,
+        "name": "source_workload_namespace",
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 2,
+        "name": "source_canonical_service",
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 2,
+        "name": "destination_workload_namespace",
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 2,
+        "name": "destination_canonical_service",
+        "query": "",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "title": "Istio request detail",
+  "uid": "istio-request-detail"
+}

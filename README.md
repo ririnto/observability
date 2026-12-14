@@ -15,6 +15,29 @@ go tool task check
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.
 CI compares the checked-in artifacts with a fresh render.
 
+## Investigate an Istio request path
+
+Open **Istio request paths** from **Istio overview** after [configuring Istio](docs/deployment.md#monitor-istio).
+Filter by cluster, destination namespace and protocol.
+The [table and graph](rendered/istio-dashboards/istio-request-paths.json) show up to 12 paths with the highest failure rates in the five minutes ending at the selected time.
+Narrow the filters if **Outside top 12** is positive.
+Each arrow points from caller to destination.
+Node values sum incoming failures on displayed paths only.
+
+Open a destination link in the sortable table or choose **Inspect path** on an arrow.
+The [detail view](rendered/istio-dashboards/istio-request-detail.json) opens separately, keeping the original view in place.
+It uses the selected time range, data source and protocols, scoped to the reporting cluster and both namespace and service pairs.
+
+- Only source reports count.
+  Paths require a cluster, workload namespaces and canonical service names containing only letters, digits, dots, underscores or hyphens.
+  Missing names and `unknown` stay out of the map.
+- HTTP and HTTP/2 codes 400–599 and gRPC statuses 1–16 count as failures.
+  Error share uses HTTP codes 100–599 and gRPC statuses 0–16 as its denominator.
+  Compare classified requests with request rate to spot missing or unsupported codes.
+- Mean duration uses matching [Istio duration](https://istio.io/latest/docs/reference/config/metrics/) sum and count rates.
+  The detail charts use rolling five-minute windows.
+  Missing samples and empty denominators leave gaps.
+
 ## Guides
 
 - [Deployment](docs/deployment.md) maps each artifact to its consumer and lists the per-integration setup.

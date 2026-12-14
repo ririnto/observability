@@ -20,6 +20,13 @@
       "title": "Istio workloads overview",
       "type": "link",
       "url": "/d/istio-workloads-overview"
+    },
+    {
+      "keepTime": true,
+      "targetBlank": true,
+      "title": "Istio request paths",
+      "type": "link",
+      "url": "/d/istio-request-paths?${datasource:queryparam}&${cluster:queryparam}"
     }
   ],
   "panels": [
