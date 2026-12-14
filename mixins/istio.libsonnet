@@ -1,4 +1,5 @@
 local lib = import 'grafana-jsonnet-libs/istio-2-mixin/main.libsonnet';
+local requests = import 'istio-requests.libsonnet';
 local mixin = lib.new() + lib.withConfigMixin({ filteringSelector: 'job="integrations/istio"' });
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local alertGroups = [
@@ -45,6 +46,13 @@ local alertGroups = [
   },
   ['istio-dashboards/' + file]: std.manifestJsonEx(
     dashboard {
+      [if file == 'istio-overview.json' then 'links']+: [{
+        title: 'Istio request paths',
+        type: 'link',
+        url: '/d/istio-request-paths?${datasource:queryparam}&${cluster:queryparam}',
+        keepTime: true,
+        targetBlank: true,
+      }],
       panels: [
         if panel.type == 'row' && panel.gridPos.w == 0 then panel { gridPos+: { w: 24 } }
         else if file == 'istio-overview.json' && std.objectHas(overviewRows, panel.title) then
@@ -56,4 +64,7 @@ local alertGroups = [
     '  '
   ) + '\n'
   for file in std.objectFields(mixin.grafana.dashboards)
+} + {
+  ['istio-dashboards/' + file]: std.manifestJsonEx(requests[file], '  ') + '\n'
+  for file in std.objectFields(requests)
 }

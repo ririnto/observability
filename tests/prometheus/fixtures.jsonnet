@@ -2,6 +2,7 @@
   'apache-http.json': import 'apache-http.libsonnet',
   'coredns.json': import 'coredns.libsonnet',
   'http-status.json': import 'http-status.libsonnet',
+  'istio-requests.json': import 'istio-requests.libsonnet',
   'istio.json': import 'istio.libsonnet',
   'nginx-vts.json': import 'nginx-vts.libsonnet',
   'node-exporter.json': import 'node-exporter.libsonnet',
