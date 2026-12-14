@@ -2,9 +2,16 @@
 
 ## Upstream inputs
 
-[Taskfile.yaml](../Taskfile.yaml) pins the sources and keeps each bundle with its Jsonnet import roots.
+[Go module files](../mixins/inputs/) record the versions and checksums of the Jsonnet sources.
+[Taskfile.yaml](../Taskfile.yaml) links the downloaded modules under each bundle’s import paths.
 This isolates incompatible Grafonnet versions: the Apache HTTP and CoreDNS dashboards use an import path available only in archived Grafonnet.
 The Kubernetes and Node Exporter mixins can share libraries only as long as their dependency manifests agree.
+
+Use the upstream tag when one exists.
+For example, `go get -modfile=mixins/inputs/upstream.mod github.com/kubernetes-sigs/kubernetes-mixin@version-1.5.6` selects the Kubernetes mixin release.
+Use the corresponding `.mod` file for the Istio, Kubernetes, and NGINX VTS libraries.
+Go resolves untagged revisions to [pseudo-versions](https://go.dev/ref/mod#pseudo-versions).
+Run `go tool task generate` and review the matching `.sum` file and rendered changes.
 
 | Input | Retained licenses |
 | --- | --- |

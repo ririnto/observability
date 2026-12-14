@@ -1,0 +1,6 @@
+github.com/grafana/grafonnet v0.0.0-20241101140516-82a19822e54a h1:yePdQcurbzIQQGfeoD65sLd0MWhMXtVtG37MW2KT6Ug=
+github.com/grafana/grafonnet v0.0.0-20241101140516-82a19822e54a/go.mod h1:NnP5r/uNxXqrUYQc9PvyThT8AZj8T8d0xyU72HuEFig=
+github.com/jsonnet-libs/docsonnet v0.0.7-0.20231214125531-6ac6c69685b8 h1:YN9SdMwU1i5uu80HZTHy4twlJYFYYdreruWl0dNPOOc=
+github.com/jsonnet-libs/docsonnet v0.0.7-0.20231214125531-6ac6c69685b8/go.mod h1:A7GAoddNfvUyc22xyixJnc78PDivRv7NWT55iXAZiME=
+github.com/jsonnet-libs/xtd v0.0.0-20240405133225-63d430b69a95 h1:tKSQH3CoxaISL6pelGW4G0jjoSVl9QaVyDuthZ/r2Ic=
+github.com/jsonnet-libs/xtd v0.0.0-20240405133225-63d430b69a95/go.mod h1:1OSJT0KpDxOkc1kgxIpDt3yRGwkUkKPEwBBERJu7pyM=
