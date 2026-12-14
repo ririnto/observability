@@ -15,7 +15,7 @@ test("reports CommonJS and ES module scripts unless allowlisted", async ({
   signal
 }) => {
   using directory = mkdtempDisposableSync(
-    path.join(tmpdir(), "observability-oxlint-")
+    path.join(tmpdir(), "observability-ultracite-")
   );
   const cwd = directory.path;
   writeFileSync(
@@ -30,22 +30,19 @@ test("reports CommonJS and ES module scripts unless allowlisted", async ({
       }
     })
   );
-  for (const file of [
-    "plain.js",
-    "script.ts",
-    "legacy.cjs",
-    "bad.cjs",
-    "bad.mjs"
-  ]) {
+  const files = ["plain.js", "script.ts", "legacy.cjs", "bad.cjs", "bad.mjs"];
+  for (const file of files) {
     writeFileSync(path.join(cwd, file), "Math.abs(1);\n");
   }
   const result = await execa(
-    path.join(root, "node_modules/.bin/oxlint"),
-    ["--format", "json", "."],
+    path.join(root, "node_modules/.bin/ultracite"),
+    ["check", "--format=json", ...files],
     { cwd, cancelSignal: signal, reject: false }
   );
   expect(result.exitCode, result.stderr).toBe(1);
-  const report: unknown = JSON.parse(result.stdout);
+  const report: unknown = JSON.parse(
+    result.stdout.slice(result.stdout.indexOf("{"))
+  );
   if (
     typeof report !== "object" ||
     report === null ||
