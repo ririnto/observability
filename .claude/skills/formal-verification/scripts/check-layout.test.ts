@@ -46,11 +46,17 @@ const fixtureGit = async (cwd: string | URL, ...args: string[]) => {
   const { stdout } = await run("git", args, { cwd, stripFinalNewline: true });
   return stdout;
 };
-const runChecker = async (cwd: string, tree?: string, index?: string) =>
-  await run(execPath, tree === undefined ? [checker] : [checker, tree], {
-    cwd,
-    env: index === undefined ? {} : { GIT_INDEX_FILE: index }
-  });
+const runChecker = async (cwd: string, tree?: string, index?: string) => {
+  const { stderr } = await run(
+    execPath,
+    tree === undefined ? [checker] : [checker, tree],
+    {
+      cwd,
+      env: index === undefined ? {} : { GIT_INDEX_FILE: index }
+    }
+  );
+  return stderr;
+};
 let checkerSource: string;
 if (checkerRef === undefined) {
   checkerSource = readFileSync(
@@ -257,8 +263,7 @@ const testFixture = (fixture: Fixture) => {
     const cwd = await installFixture(fixture);
     const script = `${path.basename(file, path.extname(file))}.ts`;
     if (expected === undefined) {
-      const { stderr } = await runChecker(cwd);
-      assert.equal(stderr, "");
+      assert.equal(await runChecker(cwd), "");
       return;
     }
     const error = {
@@ -275,8 +280,7 @@ const testFixture = (fixture: Fixture) => {
         runChecker(cwd, tree, path.join(cwd, ".git/empty-index")),
         error
       );
-      const { stderr } = await runChecker(cwd, neutralTree);
-      assert.equal(stderr, "");
+      assert.equal(await runChecker(cwd, neutralTree), "");
     }
   });
 };
@@ -326,15 +330,14 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
       ]);
       for (const outcome of outcomes) {
         assert.equal(outcome.status, "fulfilled");
-        assert.equal(outcome.value.stderr, "");
+        assert.equal(outcome.value, "");
       }
     } else if (name === "oversized-blob") {
       const file = "oversized.ts";
       const contents = "x".repeat(1024 * 1024);
       writeFixtureFile(cwd, file, contents);
       await fixtureGit(cwd, "add", "--", file);
-      const { stderr } = await runChecker(cwd);
-      assert.equal(stderr, "");
+      assert.equal(await runChecker(cwd), "");
       writeFixtureFile(cwd, file, `${contents}x`);
       await fixtureGit(cwd, "add", "--", file);
       await assert.rejects(runChecker(cwd), { exitCode: 1 });
@@ -348,8 +351,7 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
         "--cacheinfo",
         `100644,${blob},${file}`
       );
-      const { stderr } = await runChecker(cwd);
-      assert.equal(stderr, "");
+      assert.equal(await runChecker(cwd), "");
       await run("git", ["update-index", "--index-info"], {
         cwd,
         input: `0 ${"0".repeat(blob.length)}\t${file}\n100644 ${blob} 1\t${file}\n`
