@@ -321,7 +321,7 @@ tasks:
           mv "$artifact" "$destination"
         done
       - CGO_ENABLED=0 {{.GO_RUN}}formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
-      - pnpm exec oxfmt --write "$OUTPUT_DIR"
+      - find "$OUTPUT_DIR" -type f \( -name '*.yaml' -o -name '*.json' \) -exec pnpm exec ultracite fix {} +
 
   generate:bundle:
     internal: true
@@ -369,11 +369,11 @@ tasks:
       - "{{.GO_RUN}}dashboardcheck -classic rendered/*-dashboards/*.json"
       - |-
         if result="$({{.GO_RUN}}dashboardcheck tests/fixtures/invalid-dashboard.json 2>&1)"; then
-          printf '%s\n' 'Invalid Grafana fixture passed.' >&2
+          echo 'Invalid Grafana fixture passed.' >&2
           exit 1
         fi
         case "$result" in
-          *'title: conflicting values'*) printf '%s\n' 'Grafana schema rejected the numeric title in the negative fixture.' ;;
+          *'title: conflicting values'*) echo 'Grafana schema rejected the numeric title in the negative fixture.' ;;
           *) printf '%s\n' "$result" >&2; exit 1 ;;
         esac
 
@@ -479,19 +479,8 @@ tasks:
 
   check:ultracite:
     desc: Lints and checks formatting with Ultracite.
-    deps:
-      - check:oxfmt
-      - check:oxlint
-
-  check:oxfmt:
-    internal: true
     cmds:
-      - pnpm exec oxfmt --check .
-
-  check:oxlint:
-    internal: true
-    cmds:
-      - pnpm exec oxlint .
+      - pnpm exec ultracite check
 
   fix:ultracite:
     desc: Applies Ultracite lint and formatting fixes.
