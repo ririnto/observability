@@ -321,7 +321,7 @@ tasks:
           mv "$artifact" "$destination"
         done
       - CGO_ENABLED=0 {{.GO_RUN}}formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
-      - pnpm exec ultracite fix --no-error-on-unmatched-pattern "$OUTPUT_DIR"
+      - pnpm exec oxfmt --write "$OUTPUT_DIR"
 
   generate:bundle:
     internal: true
@@ -479,8 +479,19 @@ tasks:
 
   check:ultracite:
     desc: Lints and checks formatting with Ultracite.
+    deps:
+      - check:oxfmt
+      - check:oxlint
+
+  check:oxfmt:
+    internal: true
     cmds:
-      - pnpm exec ultracite check
+      - pnpm exec oxfmt --check .
+
+  check:oxlint:
+    internal: true
+    cmds:
+      - pnpm exec oxlint .
 
   fix:ultracite:
     desc: Applies Ultracite lint and formatting fixes.
