@@ -29,6 +29,10 @@ Each node sums the selected incoming rate on displayed paths only.
 An empty map can mean that no paths qualify or that samples are missing.
 
 Open a destination link in the sortable table or choose **Inspect path** on an arrow.
+In Grafana 13.4, tap the triangle at the top left of a source or destination cell to [preview a clipped name](https://grafana.com/docs/grafana/v13.4/visualizations/panels-visualizations/visualizations/table/#tooltip-from-field).
+The destination preview contains the same link.
+With a keyboard, tab to the table and use the arrow keys to select a destination.
+Press **Enter** to pin the preview, **Tab** to focus the link and **Enter** to open it.
 The [detail view](rendered/istio-dashboards/istio-request-detail.json) opens separately, keeping the original view in place.
 It uses the selected time range, data source and protocols, scoped to the reporting cluster and both namespace and service pairs.
 

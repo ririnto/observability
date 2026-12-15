@@ -282,6 +282,14 @@
             },
             "properties": [
               {
+                "id": "custom.tooltip.field",
+                "value": "source"
+              },
+              {
+                "id": "custom.tooltip.placement",
+                "value": "left"
+              },
+              {
                 "id": "displayName",
                 "value": "Source"
               }
@@ -293,6 +301,14 @@
               "options": "target"
             },
             "properties": [
+              {
+                "id": "custom.tooltip.field",
+                "value": "target"
+              },
+              {
+                "id": "custom.tooltip.placement",
+                "value": "right"
+              },
               {
                 "id": "displayName",
                 "value": "Destination → details"
@@ -344,6 +360,7 @@
       "id": 5,
       "options": {
         "cellHeight": "md",
+        "hoverOverflow": false,
         "sortBy": [
           {
             "desc": true,
