@@ -18,11 +18,15 @@ CI compares the checked-in artifacts with a fresh render.
 ## Investigate an Istio request path
 
 Open **Istio request paths** from **Istio overview** after [configuring Istio](docs/deployment.md#monitor-istio).
-Filter by cluster, destination namespace and protocol.
-The [table and graph](rendered/istio-dashboards/istio-request-paths.json) show up to 12 paths with the highest failure rates in the five minutes ending at the selected time.
+Filter by cluster, destination namespace, and protocol.
+The **Rank by** [custom variable](https://grafana.com/docs/grafana/latest/visualizations/dashboards/variables/advanced-variables/#multi-property-custom-variables) defaults to **Errors/s** for paths with classified failures.
+Choose **Requests/s** to find busy paths even when no requests failed or status codes are missing.
+The choice stays in the current tab.
+The [table and graph](rendered/istio-dashboards/istio-request-paths.json) show up to 12 paths with the highest positive rates in the five minutes ending at the selected time.
 Narrow the filters if **Outside top 12** is positive.
 Each arrow points from caller to destination.
-Node values sum incoming failures on displayed paths only.
+Each node sums the selected incoming rate on displayed paths only.
+An empty map can mean that no paths qualify or that samples are missing.
 
 Open a destination link in the sortable table or choose **Inspect path** on an arrow.
 The [detail view](rendered/istio-dashboards/istio-request-detail.json) opens separately, keeping the original view in place.

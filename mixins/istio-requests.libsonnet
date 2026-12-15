@@ -11,11 +11,17 @@ local http = 'request_protocol=~"http|http2",response_code=~"';
 local grpc = 'request_protocol="grpc",grpc_response_status=~"';
 local statuses(filters, web, rpc) =
   '(%s or %s)' % [requests(filters + ',' + http + web + '"'), requests(filters + ',' + grpc + rpc + '"')];
-local known(filters) = statuses(filters, '[1-5][0-9]{2}', '0|[1-9]|1[0-6]');
-local failures(filters) = statuses(filters, '[45][0-9]{2}', '[1-9]|1[0-6]');
+local failureCodes = {
+  http: '[45][0-9]{2}',
+  grpc: '[1-9]|1[0-6]',
+  knownHttp: '[1-5][0-9]{2}',
+  knownGrpc: '0|[1-9]|1[0-6]',
+};
+local known(filters) = statuses(filters, failureCodes.knownHttp, failureCodes.knownGrpc);
+local failures(filters) = statuses(filters, failureCodes.http, failureCodes.grpc);
 local mapped = scope + ',' + identity;
-local failedPairs = 'sum by (' + std.join(',', dimensions) + ') (' + failures(mapped) + ') > 0';
-local pairCount = '(count(' + failedPairs + ') or 0 * sum(' + known(mapped) + '))';
+local qualifyingPairs = 'sum by (' + std.join(',', dimensions) + ') (' + statuses(mapped, '${rank.http}', '${rank.grpc}') + ') > 0';
+local pairCount = '(count(' + qualifyingPairs + ') or 0 * sum(' + statuses(mapped, '${rank.knownHttp}', '${rank.knownGrpc}') + '))';
 local limit = 12;
 local edges = |||
   label_join(
@@ -24,9 +30,10 @@ local edges = |||
       "target", "/", "cluster", "destination_workload_namespace", "destination_canonical_service"
     ), "id", ">", "source", "target"
   )
-||| % [limit, failedPairs];
+||| % [limit, qualifyingPairs];
 
 local shared = { type: 'dashboard', uid: '-- Dashboard --' };
+local sharedTarget(panelId) = { refId: 'A', datasource: shared, panelId: panelId, withTransforms: false };
 local base = {
   schemaVersion: 41,
   tags: ['observability', 'istio'],
@@ -64,17 +71,56 @@ local namespace = cluster {
   query: 'label_values(istio_requests_total{job="integrations/istio",reporter="source",cluster=~"$cluster"}, destination_workload_namespace)',
   allValue: '.*',
 };
+local rank = {
+  local errors = { text: 'Errors/s', value: 'errors' },
+  name: 'rank',
+  label: 'Rank by',
+  type: 'custom',
+  allowCustomValue: false,
+  skipUrlSync: true,
+  valuesFormat: 'json',
+  query: std.manifestJsonMinified([
+    errors + failureCodes { paths: 'Failing paths' },
+    {
+      text: 'Requests/s',
+      value: 'requests',
+      paths: 'Active paths',
+      http: '.*',
+      grpc: '.*',
+      knownHttp: '.*',
+      knownGrpc: '.*',
+    },
+  ]),
+  current: errors,
+};
 local pos(x, y, w, h) = { x: x, y: y, w: w, h: h };
 local instant(expr) = { datasource: ds, refId: 'A', expr: expr, instant: true, range: false };
-local stat(id, title, expr, unit, color) = {
+local stat(id, title, target, unit, color) = {
   id: id,
   type: 'stat',
   title: title,
   gridPos: pos((id - 1) * 6, 0, 6, 4),
-  datasource: ds,
-  targets: [instant(expr)],
+  datasource: target.datasource,
+  targets: [target],
   fieldConfig: { defaults: { unit: unit, color: { mode: 'fixed', fixedColor: color } }, overrides: [] },
   options: { colorMode: 'value', graphMode: 'none', textMode: 'value', justifyMode: 'center' },
+};
+local pathCount = stat(3, '${rank.paths} · 5m', instant(pairCount) { format: 'table' }, 'short', 'purple');
+local outside = stat(4, 'Outside top %d' % limit, sharedTarget(pathCount.id), 'short', 'text') {
+  transformations: [{
+    id: 'calculateField',
+    options: {
+      mode: 'binary',
+      binary: { left: { matcher: { id: 'byName', options: 'Value' } }, operator: '-', right: { fixed: std.toString(limit) } },
+      replaceFields: true,
+      alias: 'Outside',
+    },
+  }],
+  fieldConfig+: {
+    defaults+: {
+      mappings: [{ type: 'range', options: { from: -limit, to: 0, result: { text: '0' } } }],
+    },
+  },
 };
 local link = '/d/istio-request-detail?from=${__from}&to=${__to}&timezone=${__timezone}&${datasource:queryparam}&${protocol:queryparam}&' +
              std.join('&', ['var-' + d + '=${__data.fields["' + d + '"]}' for d in dimensions]);
@@ -84,8 +130,9 @@ local field(name, properties) = {
   properties: [{ id: key, value: properties[key] } for key in std.objectFields(properties)],
 };
 local ranking = {
+  local rateColumn = 'Per second',
   id: 5,
-  title: 'Failing paths · top %d by errors/s' % limit,
+  title: '${rank.paths} · top %d by ${rank.value}/s' % limit,
   type: 'table',
   datasource: ds,
   gridPos: pos(0, 4, 13, 12),
@@ -105,19 +152,19 @@ local ranking = {
         displayName: 'Destination → details',
         links: [inspect],
       }),
-      field('Value', { displayName: 'Errors/s', decimals: 3, 'custom.width': 106, 'custom.align': 'right' }),
+      field('Value', { displayName: rateColumn, decimals: 3, 'custom.width': 132, 'custom.align': 'right' }),
     ],
   },
-  options: { sortBy: [{ displayName: 'Errors/s', desc: true }], cellHeight: 'md' },
+  options: { sortBy: [{ displayName: rateColumn, desc: true }], cellHeight: 'md' },
 };
 local graph = {
   id: 6,
   type: 'nodeGraph',
-  title: 'Incoming errors/s · select an arrow for details',
-  description: 'Arrows point to destinations. Node totals count incoming errors on the displayed paths only.',
+  title: 'Incoming ${rank.value}/s · select an arrow for details',
+  description: 'Arrows point to destinations. Node totals sum the selected incoming rate on displayed paths only.',
   gridPos: pos(13, 4, 11, 12),
   datasource: shared,
-  targets: [{ refId: 'A', datasource: shared, panelId: ranking.id, withTransforms: false }],
+  targets: [sharedTarget(ranking.id)],
   fieldConfig: {
     defaults: {},
     overrides: [field('id', { links: [inspect] })],
@@ -125,7 +172,7 @@ local graph = {
   // Node graph reads the field name, not its display name.
   transformations: [
     { id: 'calculateField', options: { mode: 'reduceRow', reduce: { reducer: 'sum', include: ['Value'] }, alias: 'mainstat' } },
-    { id: 'organize', options: { renameByName: { mainstat: 'Incoming errors/s' } } },
+    { id: 'organize', options: { renameByName: { mainstat: 'Incoming ${rank.value}/s' } } },
   ],
   options: { layoutAlgorithm: 'layered', zoomMode: 'cooperative', edges: { mainStatUnit: '/s' }, nodes: { mainStatUnit: '/s' } },
 };
@@ -160,12 +207,12 @@ local series(id, title, unit, expr) = {
   'istio-request-paths.json': base {
     uid: 'istio-request-paths',
     title: 'Istio request paths',
-    templating: { list: [datasource, cluster, namespace, protocol] },
+    templating: { list: [datasource, cluster, namespace, protocol, rank] },
     panels: [
-      stat(1, 'Reported requests · 5m', 'sum(' + requests(scope) + ')', 'reqps', 'blue'),
-      stat(2, 'Classified failures · 5m', 'sum(' + failures(scope) + ') or 0 * sum(' + known(scope) + ')', 'reqps', 'orange'),
-      stat(3, 'Failing paths · 5m', pairCount, 'short', 'purple'),
-      stat(4, 'Outside top %d' % limit, 'clamp_min(%s - %d, 0)' % [pairCount, limit], 'short', 'text'),
+      stat(1, 'Reported requests · 5m', instant('sum(' + requests(scope) + ')'), 'reqps', 'blue'),
+      stat(2, 'Classified failures · 5m', instant('sum(' + failures(scope) + ') or 0 * sum(' + known(scope) + ')'), 'reqps', 'orange'),
+      pathCount,
+      outside,
       ranking,
       graph,
       {
@@ -176,9 +223,9 @@ local series(id, title, unit, expr) = {
         options: {
           mode: 'markdown',
           content: |||
-            Open a **destination** for rate, errors and duration over the selected range. Each **cluster / namespace / service** node sums incoming errors on displayed paths only.
+            Choose **Requests/s** to include paths without failures and requests with unclassified codes. Open a **destination** for rate, errors and mean duration. Nodes sum incoming rates on displayed paths only.
 
-            Source reports only. Failures include HTTP and HTTP/2 4xx–5xx and gRPC 1–16. Request totals include unmapped traffic. Paths require known names. Missing or invalid codes are unclassified. No data does not imply success.
+            Source reports only. Totals include unnamed traffic. **Errors/s** counts HTTP and HTTP/2 4xx–5xx and gRPC 1–16. **No data** can mean missing samples or no qualifying paths.
           |||,
         },
       },
@@ -211,7 +258,9 @@ local series(id, title, unit, expr) = {
         },
       },
       series(1, 'Request rate', 'reqps', byProtocol(requests(selected))),
-      series(2, 'Error share', 'percentunit', errors + ' / (' + classified + ' > 0)'),
+      series(2, 'Error share', 'percentunit', errors + ' / (' + classified + ' > 0)') {
+        fieldConfig+: { defaults+: { max: 1 } },
+      },
       series(3, 'Mean duration', 'ms', latency),
       series(4, 'Failed requests', 'reqps', errors),
       series(5, 'Classified requests', 'reqps', classified),
