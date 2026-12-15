@@ -140,6 +140,7 @@
             "lineWidth": 2,
             "spanNulls": false
           },
+          "max": 1,
           "min": 0,
           "unit": "percentunit"
         },

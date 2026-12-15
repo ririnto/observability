@@ -16,10 +16,17 @@ local sample(metric, extra, step) = [
 ];
 local traffic(extra, step) = sample('requests_total', extra, step);
 local duration(suffix, step, extra={}) = sample('request_duration_milliseconds_' + suffix, extra, step);
-local check(dashboard, id, expected, filters={}) =
-  local variables = path { namespace: 'orders', protocol: 'http|http2|grpc' } + filters;
+local rank = [v for v in paths.templating.list if v.name == 'rank'][0];
+local modes = std.parseJson(rank.query);
+local check(dashboard, id, expected, filters={}, mode=rank.current.value, count=false) =
+  local option = [m for m in modes if m.value == mode][0];
+  local variables = path { namespace: 'orders', protocol: 'http|http2|grpc' } + filters + {
+    ['{rank.' + key + '}']: option[key]
+    for key in std.objectFields(option)
+  };
   local expr = [p.targets[0].expr for p in dashboard.panels if p.id == id][0];
-  fixture.query(std.foldl(function(q, key) std.strReplace(q, '$' + key, variables[key]), std.objectFields(variables), expr), '6m', expected);
+  local expanded = std.foldl(function(q, key) std.strReplace(q, '$' + key, variables[key]), std.objectFields(variables), expr);
+  fixture.query(if count then 'count(' + expanded + ')' else expanded, '6m', expected);
 local http = '{request_protocol="http"}';
 local grpc = '{request_protocol="grpc"}';
 local edge = labels(path { source: 'east/shop/web', target: 'east/orders/api', id: 'east/shop/web>east/orders/api' });
@@ -50,7 +57,17 @@ case('only source reports contribute and missing codes stay outside the error de
   check(paths, 1, [['{}', 22]]),
   check(paths, 2, [['{}', 4]]),
   check(paths, 3, [['{}', 1]]),
-  check(paths, 4, [['{}', 0]]),
+  check(paths, 3, [['{}', 2]], mode='requests'),
+  check(paths, 5, [
+    [edge, 11],
+    [labels(path {
+      source_workload_namespace: 'other',
+      source: 'east/other/web',
+      target: 'east/orders/api',
+      id: 'east/other/web>east/orders/api',
+    }), 10],
+  ], mode='requests'),
+  check(paths, 5, [[edge, 5]], { protocol: 'grpc' }, mode='requests'),
   check(paths, 5, [[edge, 3]]),
   check(paths, 5, [[edge, 2]], { protocol: 'grpc' }),
   check(detail, 1, [[http, 6], [grpc, 5]]),
@@ -72,14 +89,15 @@ case('missing status and zero denominators do not imply a healthy error ratio or
   check(detail, 3, []),
   check(detail, 4, [[grpc, 0]]),
   check(paths, 2, [], { protocol: 'http' }),
+  check(paths, 3, [], { protocol: 'http' }),
   check(paths, 5, []),
+  check(paths, 5, [[edge, 1]], mode='requests'),
 ]) +
 case('rank by failed rate and count paths outside the displayed set', [
   traffic({ request_protocol: 'http2', source_canonical_service: 'client%d' % i, response_code: '404' }, 60 * i)
   for i in std.range(1, 13)
 ], [], [
   check(paths, 3, [['{}', 13]]),
-  check(paths, 4, [['{}', 1]]),
   check(paths, 5, [
     [labels(path {
       source_canonical_service: 'client%d' % i,
@@ -89,4 +107,33 @@ case('rank by failed rate and count paths outside the displayed set', [
     }), i]
     for i in std.range(2, 13)
   ]),
+]) +
+case('a busy path without failures is available by request rate', [
+  traffic(ok, 120),
+  traffic(ok { reporter: 'destination' }, 120),
+  traffic(ok { source_canonical_service: 'idle' }, 0),
+], [], [
+  check(paths, 3, [['{}', 0]]),
+  check(paths, 5, []),
+  check(paths, 3, [['{}', 1]], mode='requests'),
+  check(paths, 5, [[edge, 2]], mode='requests'),
+  check(paths, 3, [], { namespace: 'missing' }),
+  check(paths, 3, [], { namespace: 'missing' }, mode='requests'),
+  check(paths, 5, [], { namespace: 'missing' }, mode='requests'),
+]) +
+case('an observed idle path has a zero count and no edge', [
+  traffic(ok, 0),
+], [], [
+  check(paths, 3, [['{}', 0]]),
+  check(paths, 3, [['{}', 0]], mode='requests'),
+  check(paths, 5, [], mode='requests'),
+]) +
+case('thirteen tied paths return twelve in both modes', [
+  traffic({ source_canonical_service: 'client%d' % i, response_code: '503' }, 60)
+  for i in std.range(1, 13)
+], [], [
+  check(paths, 3, [['{}', 13]]),
+  check(paths, 5, [['{}', 12]], count=true),
+  check(paths, 3, [['{}', 13]], mode='requests'),
+  check(paths, 5, [['{}', 12]], mode='requests', count=true),
 ])
