@@ -147,15 +147,21 @@ local ranking = {
   fieldConfig: {
     defaults: {},
     overrides: [field(d, { 'custom.hidden': true }) for d in dimensions] + [
-      field('source', { displayName: 'Source' }),
+      field('source', {
+        displayName: 'Source',
+        'custom.tooltip.field': 'source',
+        'custom.tooltip.placement': 'left',
+      }),
       field('target', {
         displayName: 'Destination → details',
         links: [inspect],
+        'custom.tooltip.field': 'target',
+        'custom.tooltip.placement': 'right',
       }),
       field('Value', { displayName: rateColumn, decimals: 3, 'custom.width': 132, 'custom.align': 'right' }),
     ],
   },
-  options: { sortBy: [{ displayName: rateColumn, desc: true }], cellHeight: 'md' },
+  options: { sortBy: [{ displayName: rateColumn, desc: true }], cellHeight: 'md', hoverOverflow: false },
 };
 local graph = {
   id: 6,
