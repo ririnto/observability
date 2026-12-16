@@ -3,8 +3,9 @@
 ## Upstream inputs
 
 [Go module files](../mixins/inputs/) record the versions and checksums of the Jsonnet sources.
-[Taskfile.yaml](../Taskfile.yaml) links the downloaded modules under each bundle’s import paths.
-This isolates incompatible Grafonnet versions: the Apache HTTP and CoreDNS dashboards use an import path available only in archived Grafonnet.
+[Taskfile.yaml](../Taskfile.yaml) links the downloaded modules under each bundle's import paths.
+The separate import paths isolate incompatible Grafonnet versions.
+The Apache HTTP and CoreDNS dashboards use an import path available only in archived Grafonnet.
 The Kubernetes and Node Exporter mixins can share libraries only as long as their dependency manifests agree.
 
 Use the upstream tag when one exists.
@@ -30,7 +31,8 @@ Keep scrape reachability separate from application health so operators can disti
 ### HTTP responses
 
 The [HTTP adapter](../mixins/http-status.libsonnet) applies `increase` before combining counters so it sees individual resets.
-Ratios compare volume from the same observer and routing scope, and a volume floor avoids paging on one bad request.
+Ratios compare volume from the same observer and routing scope.
+A volume floor avoids paging on one bad request.
 [HAProxy](https://github.com/haproxy/haproxy/tree/master/addons/promex) labels response classes as `4xx`.
 [Envoy](https://github.com/envoyproxy/envoy/blob/main/source/common/config/well_known_names.cc) uses the digit.
 The [Apache log adapter](../examples/vector/apache-http-status.yaml) deliberately excludes paths and client identities.
@@ -79,7 +81,8 @@ Prometheus resolves a disappeared series at the next evaluation, while Grafana c
 
 ## Visualization
 
-The static-target dashboard puts current values beside trends and uses an Okabe-Ito palette so the two HTTP and Stream series remain distinguishable in light and dark themes.
+The static-target dashboard puts current values beside trends.
+It uses an Okabe-Ito palette so the two HTTP and Stream series remain distinguishable in light and dark themes.
 
 ## Routing
 

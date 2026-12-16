@@ -5,8 +5,9 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 
 | Component | Collection contract | What the alert detects |
 | --- | --- | --- |
-| Apache HTTP Server (`apache-httpd`) | Enable [`mod_status`](https://httpd.apache.org/docs/2.4/mod/mod_status.html) and point Apache Exporter at `/server-status?auto`. | `ApacheStatusScrapeFailed` reports a reachable exporter that cannot read Apache status. |
+| Apache HTTP Server | Enable [`mod_status`](https://httpd.apache.org/docs/2.4/mod/mod_status.html) and point Apache Exporter at `/server-status?auto`. | `ApacheStatusScrapeFailed` reports a reachable exporter that cannot read Apache status. |
 | Apache Exporter (`apache-exporter`) | Scrape `/metrics` under `apache-exporter`. | `StaticTargetScrapeFailed` reports an unreachable exporter separately from Apache worker or response-time problems. |
+| Apache access logs (`apache-access`) | Scrape the listener that the [Vector configuration](../examples/vector/apache-http-status.yaml) defines. | Scrape failure and HTTP response class ratios. |
 | CoreDNS (`coredns`) | Enable the Prometheus plugin and scrape `coredns` at `/metrics`. | Scrape failure, DNS latency, SERVFAIL and forwarding failures. |
 | dnsmasq (`dnsmasq`) | Send a DNS A query to the resolver through the `dnsmasq` probe job. | Failed DNS response or missing matching answer, independently of probe exporter reachability. |
 | HAProxy (`haproxy`) | Configure a `prometheus-exporter` frontend and scrape `haproxy` at `/metrics`. | Scrape failure or a backend reporting `DOWN`. |
@@ -22,6 +23,7 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 | --- | --- | --- |
 | `prometheus` | Prometheus `/metrics` | Configuration reload, rule evaluation and delivery to Alertmanager. |
 | `alertmanager` | Alertmanager `/metrics` | Configuration reload and downstream notification failures by integration. |
+| `grafana` | Grafana `/metrics` | Scrape failure and HTTP response class ratios. |
 | `kube-state-metrics` | Existing Kubernetes scrape configuration | Unreachable Kubernetes object-state exporter, alongside the Kubernetes workload and control-plane rules. |
 | `integrations/istio` | Existing Istio scrape configuration with `pod` identifying istiod | `IstioMetricsDown` covers unreachable istiod and proxy endpoints alongside the mesh request and control-plane rules. |
 | `envoy` | Private Envoy admin `/stats/prometheus` with upstream cluster statistics enabled | Connection circuit-breaker overflow by upstream cluster. |

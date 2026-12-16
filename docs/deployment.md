@@ -27,7 +27,8 @@ If a data source with UID `prometheus` already exists, keep that source instead 
 Match its scrape interval to the Prometheus default so Grafana [rate windows](https://grafana.com/docs/grafana/latest/datasources/prometheus/template-variables/#use-__rate_interval) include enough samples at short time ranges.
 For Classic dashboards, mount `grafana/dashboards/` at `/var/lib/grafana/dashboards` and install `grafana/provisioning/dashboards/` in the Grafana provisioning directory.
 The file provider uses the integration subdirectories as folders and leaves existing dashboards in place when a file disappears.
-Review existing dashboard UIDs before enabling the provider: a matching UID updates an existing dashboard.
+Review existing dashboard UIDs before enabling the provider.
+A matching UID updates an existing dashboard.
 Remove obsolete dashboards explicitly, and import the V2 resource from `grafana/v2/` separately.
 In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
 
@@ -35,14 +36,18 @@ In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selec
 
 The default Grafana bundle leaves notification policies and contact points unchanged.
 For a dedicated webhook, package with `ENGINE=grafana GRAFANA_NOTIFICATIONS=webhook` and set `OBSERVABILITY_WEBHOOK_URL` in the Grafana server environment before provisioning.
-This mode creates the `observability-webhook` contact point and routes the bundled Grafana rules directly to it, without replacing the organization’s policy tree.
-Reserve that contact point name and UID for the bundle and verify the destination with Grafana’s test notification before unpausing any rule.
-Returning to policy routing removes the direct receiver from the rule files.
+This mode creates the `observability-webhook` contact point and routes the bundled Grafana rules directly to it, without replacing the organization's policy tree.
+The [bundle definition](../mixins/deployment.jsonnet) sets the contact point name and UID.
+Reserve both for the bundle.
+Verify the destination with Grafana's test notification before unpausing any rule.
+Package again without `GRAFANA_NOTIFICATIONS=webhook` to return to policy routing.
+The repackaged rule files have no direct receiver.
 Explicitly remove the unused contact point after reprovisioning.
 
 ### Verify an installation
 
-Check Prometheus **Status → Targets** for an expected job, address, path, and cluster label, then query `up` for that job and instance.
+In Prometheus, open **Status** and choose [**Target health**](https://github.com/prometheus/prometheus/blob/v0.317.0/web/ui/mantine-ui/src/App.tsx).
+Check for an expected job, address, path, and cluster label, then query `up` for that job and instance.
 In Grafana, open [Scrape health](#diagnose-scrape-health) and confirm the same job and instance appear over a time range containing samples.
 In Prometheus mode, query Prometheus at `/api/v1/alertmanagers` and check the active targets for the intended endpoint.
 Before enabling paging, send a test notification through a non-paging receiver and verify that the intended destination receives it.
@@ -59,7 +64,7 @@ Move the end time to investigate a past incident.
 | State | Evidence | Next step |
 | --- | --- | --- |
 | Healthy | The latest scrape succeeded and at least two attempts were recorded in the last five minutes. | Check the history for earlier failures and, for probes, inspect `probe_success` in **Platform health** as well. |
-| Down | The latest scrape failed, even if it was the only attempt. | Read the last error in Prometheus **Status → Targets** and compare the endpoint with the [target reference](targets.md). |
+| Down | The latest scrape failed, even if it was the only attempt. | Read the last error on the **Target health** page under **Status** in Prometheus and compare the endpoint with the [target reference](targets.md). |
 | Sparse | The latest scrape succeeded but fewer than two samples arrived in five minutes. | Check the start time and scrape interval before assuming a collection gap. |
 | Missing | The series appeared in the selected range but has no current value at its end. | Compare service discovery and the target inventory for relabeling or planned removals. |
 
@@ -97,13 +102,14 @@ An empty inventory and a target that never reported cannot be distinguished from
 | Apache HTTP Server | [`apache-http-alert-rules.yaml`](../rendered/apache-http-alert-rules.yaml) | None | [`apache-http-dashboards/`](../rendered/apache-http-dashboards/) | [`apache-http-grafana-alerts.yaml`](../rendered/apache-http-grafana-alerts.yaml) in `Apache HTTP Server` |
 | CoreDNS | [`coredns-alert-rules.yaml`](../rendered/coredns-alert-rules.yaml) | None | [`coredns-dashboards/`](../rendered/coredns-dashboards/) | [`coredns-grafana-alerts.yaml`](../rendered/coredns-grafana-alerts.yaml) in `CoreDNS` |
 
-The scrape-failure alerts only see targets that service discovery already knows.
+The scrape-failure alerts see only targets that service discovery already knows.
 A target that leaves service discovery stops feeding its series, so manage scrape coverage separately.
 A missing time series leaves a dashboard panel empty instead of showing zero.
 
 ### Choose which engine delivers alerts
 
-Prometheus rules carry `owner="prometheus"` and Grafana rules carry `owner="grafana"`, and Grafana rules keep the Prometheus name in `prometheus_alertname`.
+Prometheus rules carry `owner="prometheus"` and Grafana rules carry `owner="grafana"`.
+Grafana rules keep the Prometheus name in `prometheus_alertname`.
 Enable one evaluator per alert, or configure the receivers so that only one engine notifies for it.
 Route by `severity` and `owner`.
 To select a specific rule, use `alertname` for Prometheus and `prometheus_alertname` for Grafana.
@@ -113,8 +119,8 @@ See [alert evaluation](design.md#alert-evaluation) for the Grafana behaviors tha
 ## Monitor HTTP response classes
 
 Load the HTTP recording rules into the Prometheus data source even when Grafana evaluates the alerts.
-Both [deployment modes](#build-a-deployment-bundle) already include them and provision the two Classic platform dashboards.
-In Grafana open **HTTP responses by observation point**, select a series for the affected observer, and compare its error ratio with its response volume.
+Both [deployment modes](#build-a-deployment-bundle) already include them and provision the Classic platform dashboards.
+In Grafana, open **HTTP responses by observation point**, select a series for the affected observer, and compare its error ratio with its response volume.
 HTTP alerts link to their respective dashboard panels.
 A healthy observed target with traffic can show zero errors.
 Absent instrumentation or an idle interval does not imply zero percent errors.
@@ -130,7 +136,8 @@ Absent instrumentation or an idle interval does not imply zero percent errors.
   Keep the separate `apache-exporter` job for worker and scrape health.
 
 For rollout, test the contact point and route `owner=grafana` or `owner=prometheus` to one notification path before enabling the matching rules.
-An edge proxy, a mesh proxy and an application can observe the same request: choose the paging layer, rather than adding their rates or paging once per observer.
+An edge proxy, a mesh proxy and an application can observe the same request.
+Choose the paging layer rather than adding their rates or paging once per observer.
 The existing Istio and NGINX aggregate alerts intentionally include mixed failures and can overlap the class-specific alerts.
 Spring retains its existing 5xx rule instead of sending a second notification.
 For DNS, JVM process metrics, host collectors, Vector internals and other non-HTTP signals, use the service-specific alerts rather than attributing scrape or probe failures to HTTP 4xx or 5xx.
@@ -140,7 +147,8 @@ For DNS, JVM process metrics, host collectors, Vector internals and other non-HT
 Populate the [platform inventories](targets.md#platform-targets) for the components you run.
 The `alertmanager` scrape inventory collects its metrics, separately from the list of Alertmanager destinations that receive Prometheus alerts.
 For Spring Boot, expose the `prometheus` Actuator endpoint only on an authorized management interface.
-Use an independent heartbeat receiver to detect a stopped evaluator or a broken notification path: the failing system cannot reliably report its own outage.
+Use an independent heartbeat receiver to detect a stopped evaluator or a broken notification path.
+The failing system cannot reliably report its own outage.
 
 ### Probe dnsmasq and Monit
 
@@ -155,7 +163,8 @@ A dnsmasq inventory looks like this:
 ```
 
 Use the same shape with the Monit status URL in `targets/monit.json`.
-The `prober` label is required: groups without it are not scraped.
+The `prober` label is required.
+Groups without it are not scraped.
 `probe_success` reports the target result, whereas `up` reports whether Prometheus could scrape the exporter for that probe.
 Neither signal detects an inventory entry that was removed.
 
@@ -197,7 +206,7 @@ See the [textfile collector model](../.claude/skills/formal-verification/referen
 
 1. Enable `mod_status` at `/server-status` with `ExtendedStatus On`, restrict it to the exporter, and point the exporter's `--scrape-uri` at `/server-status?auto`.
 2. Scrape the exporter's `/metrics` as `apache-exporter` every 15 seconds or less.
-   Attach `cluster` to the targets, because the worker alert separates identical instance labels from different clusters by it.
+   Attach `cluster` to the targets so that the worker alert keeps targets with the same `instance` label in different clusters separate.
 3. Select the `apache-exporter` job and an instance when you import the dashboard.
 
 ## Monitor CoreDNS
