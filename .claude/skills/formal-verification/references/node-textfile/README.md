@@ -8,7 +8,7 @@ A firing textfile alert during a scrape outage can send the operator to investig
 go tool task check:node-textfile
 ```
 
-The [runner](../../scripts/node-textfile/check.ts) accepts a `TLA2TOOLS` jar override.
+Install the workspace dependencies with `pnpm install --frozen-lockfile` to get the TLC CLI and native runtime.
 
 ## Source mapping
 

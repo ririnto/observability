@@ -1,8 +1,7 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { parseDocument } from "yaml";
 
@@ -10,12 +9,6 @@ const toolDirectory = process.argv.at(2);
 if (toolDirectory === undefined) {
   throw new Error("Run go tool task check:node-textfile.");
 }
-
-const configuredJar = process.env.TLA2TOOLS;
-const jar =
-  configuredJar === undefined || configuredJar === ""
-    ? fileURLToPath(import.meta.resolve("tla-chaos-loop/tools/tla2tools.jar"))
-    : configuredJar;
 
 const model = path.resolve(import.meta.dirname, "../../assets/node-textfile");
 const root = path.resolve(import.meta.dirname, "../../../../..");
@@ -25,24 +18,15 @@ const evaluationInterval = "1m";
 const alert = "NodeTextFileCollectorScrapeError";
 const firing = `count by (job, instance) (ALERTS{alertname="${alert}",alertstate="firing"})`;
 
-if (spawnSync("java", ["-version"], { stdio: "ignore" }).error !== undefined) {
-  throw new Error(
-    "Java is required to run TLC. Install a JDK or add it to PATH before running this check."
-  );
-}
-
 const scratch = mkdtempSync(path.join(tmpdir(), "node-textfile-"));
 try {
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
   execFileSync(
-    "java",
+    path.resolve(import.meta.dirname, "../../node_modules/.bin/tlaplus"),
     [
-      "-XX:+UseParallelGC",
+      "tlc",
       `-Djava.io.tmpdir=${scratch}`,
-      "-cp",
-      path.resolve(jar),
-      "tlc2.TLC",
       "-workers",
       "1",
       "-metadir",
