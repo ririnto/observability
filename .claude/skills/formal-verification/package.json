@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@tlaplus-plugin/cli": "catalog:",
     "@tsconfig/node-lts": "catalog:",
     "@types/node": "catalog:",
     "execa": "catalog:",
     "pele": "catalog:",
-    "tla-chaos-loop": "catalog:",
     "typescript": "catalog:",
     "yaml": "catalog:"
   }
