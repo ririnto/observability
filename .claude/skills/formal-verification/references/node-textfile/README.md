@@ -10,8 +10,10 @@ go tool task check:node-textfile
 
 Install the workspace dependencies with `pnpm install --frozen-lockfile` to get the TLC CLI and native runtime.
 
-Install the Lean release named in [lean-toolchain](../../assets/node-textfile/lean-toolchain) and put its `bin` directory on `PATH`.
-CI installs the same official release and verifies its published digest before running the proof.
+The workspace install also provides [`@lean-plugin/cli`](https://github.com/ririnto/lean-plugin/blob/main/docs/cli.md) and its pinned Lean runtime.
+Use Bubblewrap on Linux or `/usr/bin/sandbox-exec` on macOS.
+The plugin checks the [Lake project](../../assets/node-textfile/lakefile.toml) in a sandbox, audits its axioms, and replays the export against the Lean kernel.
+CI runs the same command in the separate Lean proof job.
 Run the proof separately from the timed repository check:
 
 ```sh

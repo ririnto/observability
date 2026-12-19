@@ -441,17 +441,9 @@ tasks:
         node "{{.FORMAL_DIR}}/scripts/node-textfile/check.ts" "$directory"
 
   check:lean:
-    desc: Checks the unbounded Lean proof for the Node Exporter textfile alert.
-    dir: "{{.FORMAL_DIR}}/assets/node-textfile"
+    desc: Checks the Node Exporter textfile alert with the sandboxed Lean plugin.
     cmds:
-      - |-
-        version=$(cat lean-toolchain)
-        version=${version#leanprover/lean4:v}
-        case "$(lean --version)" in
-          *"version $version,"*) ;;
-          *) echo "Expected Lean $version on PATH." >&2; exit 1 ;;
-        esac
-        lean -DwarningAsError=true --trust=0 NodeTextfile.lean
+      - pnpm --dir "{{.FORMAL_DIR}}" check:lean
 
   check:statecharts:
     desc: Checks that the rendered formal verification statechart is current.

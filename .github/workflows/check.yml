@@ -61,24 +61,25 @@ jobs:
           GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
 
-      - name: Provision Lean
-        env:
-          GH_TOKEN: ${{ github.token }}
+  lean-proof:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Bubblewrap
         run: |-
-          version=$(cat .claude/skills/formal-verification/assets/node-textfile/lean-toolchain)
-          version=${version#leanprover/lean4:}
-          asset="lean-${version#v}-linux.tar.zst"
-          directory="$RUNNER_TEMP/observability-lean"
-          mkdir "$directory"
-          gh release download "$version" --repo leanprover/lean4 --pattern "$asset" --dir "$directory"
-          digest=$(gh api "repos/leanprover/lean4/releases/tags/$version" --jq ".assets[] | select(.name == \"$asset\") | .digest")
-          case "$digest" in
-            sha256:*) ;;
-            *) echo "The Lean release did not provide a SHA-256 digest." >&2; exit 1 ;;
-          esac
-          cd "$directory"
-          echo "${digest#sha256:}  $asset" | sha256sum --check
-          tar --extract --zstd --file "$asset" --strip-components=1
-          echo "$directory/bin" >> "$GITHUB_PATH"
-      - name: Check Lean proof
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap
+      - run: pnpm install --frozen-lockfile --filter @observability/formal-verification
+      - name: Verify the Lean proof
         run: go tool task check:lean

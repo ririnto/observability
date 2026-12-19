@@ -2,6 +2,7 @@ packages:
   - .claude/skills/formal-verification
 
 catalog:
+  "@lean-plugin/cli": ^4.38.0-2026.12.16.3
   "@tlaplus-plugin/cli": ^1.8.0-2026.12.16.4
   "@tsconfig/node-lts": ^24.0.1
   "@types/node": ^24.19.5
