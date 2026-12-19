@@ -13,7 +13,10 @@
     "check:test": "vitest run tests",
     "check:typecheck": "tsc",
     "check:ultracite": "ultracite check",
-    "fix": "go tool task fix && markdownlint-cli2 --fix && ultracite fix"
+    "fix": "run-p fix:*",
+    "fix:go": "go tool task fix",
+    "fix:markdown": "markdownlint-cli2 --fix",
+    "fix:ultracite": "ultracite fix"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
