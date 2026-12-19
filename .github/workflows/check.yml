@@ -52,9 +52,9 @@ jobs:
         run: |-
           started=$(date +%s%N)
           status=0
-          timeout --kill-after=5s "${CHECK_BUDGET_SECONDS}s" go tool task check || status=$?
+          timeout --kill-after=5s "${CHECK_BUDGET_SECONDS}s" pnpm check || status=$?
           elapsed=$(awk -v ns="$(( $(date +%s%N) - started ))" 'BEGIN { printf "%.2f", ns / 1000000000 }')
-          printf 'Validation: %s s elapsed, %s s budget, exit %s.\n' "$elapsed" "$CHECK_BUDGET_SECONDS" "$status" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Validation: $elapsed s elapsed, $CHECK_BUDGET_SECONDS s budget, exit $status." | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
         env:
           CHECK_BUDGET_SECONDS: "22.5"
@@ -68,9 +68,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
@@ -82,4 +79,4 @@ jobs:
           sudo apt-get install --yes bubblewrap
       - run: pnpm install --frozen-lockfile --filter @observability/formal-verification
       - name: Verify the Lean proof
-        run: go tool task check:lean
+        run: pnpm --filter @observability/formal-verification check:lean

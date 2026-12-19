@@ -9,11 +9,12 @@ Install [Node.js and pnpm](package.json) and [Go](go.mod).
 ```sh
 pnpm install --frozen-lockfile
 go tool task generate
-go tool task check
+pnpm check
 ```
 
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.
 CI compares the checked-in artifacts with a fresh render.
+Run `go tool task check` for Go-managed checks only.
 For the separate Lean proof, follow the [Node Exporter textfile check](.claude/skills/formal-verification/references/node-textfile/README.md#run-the-check).
 
 Run `go tool task dependencies` when you need a local `vendor/` tree for Go and Jsonnet.

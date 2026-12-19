@@ -1,14 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { parseDocument } from "yaml";
-
-const toolDirectory = process.argv.at(2);
-if (toolDirectory === undefined) {
-  throw new Error("Run go tool task check:node-textfile.");
-}
 
 const model = path.resolve(import.meta.dirname, "../../assets/node-textfile");
 const root = path.resolve(import.meta.dirname, "../../../../..");
@@ -20,6 +15,22 @@ const firing = `count by (job, instance) (ALERTS{alertname="${alert}",alertstate
 
 const scratch = mkdtempSync(path.join(tmpdir(), "node-textfile-"));
 try {
+  const toolDirectory =
+    process.env.OBSERVABILITY_TOOL_DIR ?? path.join(scratch, "tools");
+  if (process.env.OBSERVABILITY_TOOL_DIR === undefined) {
+    mkdirSync(toolDirectory);
+    execFileSync(
+      "go",
+      [
+        "build",
+        "-o",
+        `${toolDirectory}/`,
+        "github.com/google/go-jsonnet/cmd/jsonnet",
+        "github.com/prometheus/prometheus/cmd/promtool"
+      ],
+      { cwd: root, stdio: "inherit" }
+    );
+  }
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
   execFileSync(

@@ -5,7 +5,7 @@ A firing textfile alert during a scrape outage can send the operator to investig
 ## Run the check
 
 ```sh
-go tool task check:node-textfile
+pnpm --filter @observability/formal-verification check:node-textfile
 ```
 
 Install the workspace dependencies with `pnpm install --frozen-lockfile` to get the TLC CLI and native runtime.
@@ -17,7 +17,7 @@ CI runs the same command in the separate Lean proof job.
 Run the proof separately from the timed repository check:
 
 ```sh
-go tool task check:lean
+pnpm --filter @observability/formal-verification check:lean
 ```
 
 ## Source mapping
@@ -51,4 +51,4 @@ TLC still verifies the model, but `promtool` reports an alert firing while the e
 ![NodeTextfile statechart](statechart.svg)
 
 The [Mermaid source](statechart.mmd) omits evaluations that stay in the same display state.
-If a model change moves a transition, update it and run `go tool task render:statecharts`.
+If a model change moves a transition, update it and run `pnpm --filter @observability/formal-verification render:statecharts`.
