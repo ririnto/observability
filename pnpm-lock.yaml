@@ -183,6 +183,9 @@ settings:
 
 catalogs:
   default:
+    '@lean-plugin/cli':
+      specifier: ^4.38.0-2026.12.16.3
+      version: 4.38.0-2026.12.16.3
     '@oxlint/plugins':
       specifier: ^1.97.0
       version: 1.97.0
@@ -293,6 +296,9 @@ importers:
 
   .claude/skills/formal-verification:
     devDependencies:
+      '@lean-plugin/cli':
+        specifier: 'catalog:'
+        version: 4.38.0-2026.12.16.3
       '@tlaplus-plugin/cli':
         specifier: 'catalog:'
         version: 1.8.0-2026.12.16.4
@@ -351,6 +357,49 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@lean-plugin/cli@4.38.0-2026.12.16.3':
+    resolution: {integrity: sha512-ZRxIgF5qCy6tLEOCwYYOCpae4cxO1cesjl5WWwXJGQYI2GR36FG7UbSGFSG2K8Gb2bPV6EClLTQlyt/WgXe/qQ==}
+    engines: {node: '>=24'}
+    hasBin: true
+    peerDependencies:
+      '@lean-plugin/mcp': ^4.38.0-2026.12.16.3
+    peerDependenciesMeta:
+      '@lean-plugin/mcp':
+        optional: true
+
+  '@lean-plugin/runtime.darwin-arm64@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-T3HvjNoPd8gxlqUOxy5bBW5cb535rfVOr0/k3KcTTWbfB4XdEomWEgIoEQC2deGKRnUd5Ts3MK9PmVyyZ3It6w==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@lean-plugin/runtime.darwin-x64@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-VImS8xCCcvSXmQ5O6Bns+AxzolMVLBrEgTFgcSVJBRedqB1V9JWLP1jXA551CH7chGeUt2MPXDcTAQHJtbpylA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@lean-plugin/runtime.linux-arm64-gnu@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-xWAT3vM5BWEGUPX4sCOi+a9DPRmKAXplRQpDLp61CrpJEP+hWHhFlAYpB2iSOcmH9n0m8LaL8cHhx4tL3Ekgjw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@lean-plugin/runtime.linux-x64-gnu@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-I16qQfvoFUc3OecsX1JI+AaphX3OXy4mWx+8OtAHSvWzRMbejZ6x8nVQVLRNGAufnXqqt+sk6K+qGGg9FkOQhA==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@lean-plugin/runtime.part1@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-qcd6AOl3mGPKW0oBQXYr5HdPF1eSszNzKjJtdzXFkxkMOGusDQ0QAQAn5aBD/RXJU4odwIS4/mvN4DaTzSDvhQ==}
+
+  '@lean-plugin/runtime.part2@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-FJFp6JtV9cuOV5hVq5tvMqt3ry/tIarV+S5YRuuaUTJN25c2Cv/rsy9QXM+XSn3WHuWyt8MIAAkGmqH6wI0k+w==}
+
+  '@lean-plugin/runtime@4.38.0-nightly-2026-12-09.1':
+    resolution: {integrity: sha512-3VuiU91H4UwhDX1jSg6HDbEAF78jvQJX5cBO4mR6G/Ir/LBYiKFbztuyu+xAYjz56W1uQzLxvNfQ+u7VNwNu2A==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -1823,6 +1872,37 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@lean-plugin/cli@4.38.0-2026.12.16.3':
+    dependencies:
+      lean-plugin-runtime: '@lean-plugin/runtime@4.38.0-nightly-2026-12-09.1'
+      zod: 4.6.7
+
+  '@lean-plugin/runtime.darwin-arm64@4.38.0-nightly-2026-12-09.1':
+    optional: true
+
+  '@lean-plugin/runtime.darwin-x64@4.38.0-nightly-2026-12-09.1':
+    optional: true
+
+  '@lean-plugin/runtime.linux-arm64-gnu@4.38.0-nightly-2026-12-09.1':
+    optional: true
+
+  '@lean-plugin/runtime.linux-x64-gnu@4.38.0-nightly-2026-12-09.1':
+    optional: true
+
+  '@lean-plugin/runtime.part1@4.38.0-nightly-2026-12-09.1': {}
+
+  '@lean-plugin/runtime.part2@4.38.0-nightly-2026-12-09.1': {}
+
+  '@lean-plugin/runtime@4.38.0-nightly-2026-12-09.1':
+    dependencies:
+      '@lean-plugin/runtime.part1': 4.38.0-nightly-2026-12-09.1
+      '@lean-plugin/runtime.part2': 4.38.0-nightly-2026-12-09.1
+    optionalDependencies:
+      '@lean-plugin/runtime.darwin-arm64': 4.38.0-nightly-2026-12-09.1
+      '@lean-plugin/runtime.darwin-x64': 4.38.0-nightly-2026-12-09.1
+      '@lean-plugin/runtime.linux-arm64-gnu': 4.38.0-nightly-2026-12-09.1
+      '@lean-plugin/runtime.linux-x64-gnu': 4.38.0-nightly-2026-12-09.1
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:

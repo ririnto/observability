@@ -2,7 +2,11 @@
   "name": "@observability/formal-verification",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check:lean": "lean verify --project \"$PWD/assets/node-textfile\""
+  },
   "devDependencies": {
+    "@lean-plugin/cli": "catalog:",
     "@tlaplus-plugin/cli": "catalog:",
     "@tsconfig/node-lts": "catalog:",
     "@types/node": "catalog:",

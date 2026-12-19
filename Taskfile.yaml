@@ -457,6 +457,11 @@ tasks:
         fi
         node "{{.FORMAL_DIR}}/scripts/node-textfile/check.ts" "$directory"
 
+  check:lean:
+    desc: Checks the Node Exporter textfile alert with the sandboxed Lean plugin.
+    cmds:
+      - pnpm --dir "{{.FORMAL_DIR}}" check:lean
+
   check:statecharts:
     desc: Checks that the rendered formal verification statechart is current.
     dir: "{{.FORMAL_DIR}}"

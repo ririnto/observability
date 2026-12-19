@@ -14,6 +14,7 @@ go tool task check
 
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.
 CI compares the checked-in artifacts with a fresh render.
+For the separate Lean proof, follow the [Node Exporter textfile check](.claude/skills/formal-verification/references/node-textfile/README.md#run-the-check).
 
 Run `go tool task dependencies` when you need a local `vendor/` tree for Go and Jsonnet.
 The root Jsonnet links use the pins in [the NGINX VTS input manifest](mixins/inputs/nginx-vts.mod).

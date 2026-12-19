@@ -10,6 +10,16 @@ go tool task check:node-textfile
 
 Install the workspace dependencies with `pnpm install --frozen-lockfile` to get the TLC CLI and native runtime.
 
+The workspace install also provides [`@lean-plugin/cli`](https://github.com/ririnto/lean-plugin/blob/main/docs/cli.md) and its pinned Lean runtime.
+Use Bubblewrap on Linux or `/usr/bin/sandbox-exec` on macOS.
+The plugin checks the [Lake project](../../assets/node-textfile/lakefile.toml) in a sandbox, audits its axioms, and replays the export against the Lean kernel.
+CI runs the same command in the separate Lean proof job.
+Run the proof separately from the timed repository check:
+
+```sh
+go tool task check:lean
+```
+
 ## Source mapping
 
 | Model | Source |
@@ -20,11 +30,18 @@ Install the workspace dependencies with `pnpm install --frozen-lockfile` to get 
 
 The [model](../../assets/node-textfile/NodeTextfile.tla) checks the relationship between the streak and the eligibility window.
 The [replay](../../scripts/node-textfile/check.ts) checks the real rule with both signals and distinguishes explicit staleness from an omitted sample within the lookback window.
+The [Lean proof](../../assets/node-textfile/NodeTextfile.lean) proves for every finite evaluation history and every hold that the alert fires exactly when the required most recent evaluations are all eligible.
+It also proves an unreachable evaluation resets the streak even when the error signal is present.
+The first eligible evaluation is minute zero, so a five-minute hold at one-minute evaluations needs six consecutive samples.
+The model receives the reachability and error booleans after Prometheus evaluates the query, so it does not interpret PromQL or rule out a mismatched translation.
+The replay covers that boundary.
 Scrape jitter, prolonged gaps, and Alertmanager delivery are outside the check.
 
 ## Check a counterexample
 
-To test the invariant in a scratch model, replace the streak reset in `Ineligible` with `streak' = streak`.
+In a scratch copy of the Lean proof, remove the reachability conjunct from `eligible` and rerun the proof.
+Lean rejects `unreachable_resets`.
+To test the invariant in a scratch TLC model, replace the streak reset in `Ineligible` with `streak' = streak`.
 TLC finds a history where the counter reaches six despite an ineligible evaluation in the last six ticks.
 To test the replay in a scratch checkout, remove the `nodeReachable` conjunct from `nodeTextfileError` in `mixins/targets.libsonnet` and run the check.
 TLC still verifies the model, but `promtool` reports an alert firing while the exporter is unreachable.
