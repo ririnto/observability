@@ -15,6 +15,11 @@ go tool task check
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.
 CI compares the checked-in artifacts with a fresh render.
 
+Run `go tool task dependencies` when you need a local `vendor/` tree for Go and Jsonnet.
+The root Jsonnet links use the pins in [the NGINX VTS input manifest](mixins/inputs/nginx-vts.mod).
+For Grafana 10.0.x, including 10.0.2, the pinned Grafonnet module provides the `grafonnet-v10.0.0` library.
+Rendering still resolves each mixin from its own pinned inputs.
+
 ## Investigate an Istio request path
 
 Open **Istio request paths** from **Istio overview** after [configuring Istio](docs/deployment.md#monitor-istio).

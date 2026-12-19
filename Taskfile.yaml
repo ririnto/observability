@@ -7,6 +7,23 @@ vars:
   INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/inputs{{end}}"
 
 tasks:
+  dependencies:
+    desc: Prepares the Go and Jsonnet dependencies in the repository root.
+    dir: "{{.ROOT_DIR}}"
+    cmds:
+      - go mod download
+      - go mod vendor
+      - task: generate:links
+        vars:
+          INPUTS_DIR: "{{.ROOT_DIR}}"
+          MODFILE: mixins/inputs/nginx-vts.mod
+          TREE: vendor
+          LINKS:
+            map:
+              github.com/grafana/grafonnet/gen/grafonnet-v10.0.0: github.com/grafana/grafonnet
+              github.com/jsonnet-libs/docsonnet: github.com/jsonnet-libs/docsonnet
+              github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd
+
   check:
     desc: Runs the full verification suite in parallel.
     deps:
