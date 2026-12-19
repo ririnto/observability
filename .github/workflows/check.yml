@@ -60,3 +60,26 @@ jobs:
           CHECK_BUDGET_SECONDS: "22.5"
           GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
+
+  lean-proof:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Bubblewrap
+        run: |-
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap
+      - run: pnpm install --frozen-lockfile --filter @observability/formal-verification
+      - name: Verify the Lean proof
+        run: go tool task check:lean

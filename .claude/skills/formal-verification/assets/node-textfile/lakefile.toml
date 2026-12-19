@@ -1,0 +1,5 @@
+name = "NodeTextfile"
+defaultTargets = ["NodeTextfile"]
+
+[[lean_lib]]
+name = "NodeTextfile"
