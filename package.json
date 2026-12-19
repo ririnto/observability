@@ -3,7 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "husky"
+    "prepare": "husky",
+    "check": "pnpm --filter observability run --parallel \"/^check:/\"",
+    "check:go": "go tool task check",
+    "check:cli": "node tests/cli/check.ts",
+    "check:formal": "pnpm --filter @observability/formal-verification run --parallel \"/^check:(?!lean$)/\"",
+    "check:markdown": "markdownlint-cli2",
+    "check:rendered": "sh scripts/check-rendered.sh",
+    "check:test": "vitest run tests",
+    "check:typecheck": "tsc",
+    "check:ultracite": "ultracite check",
+    "fix": "go tool task fix && markdownlint-cli2 --fix && ultracite fix"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",

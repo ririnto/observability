@@ -1,1 +1,1 @@
-go tool task check
+pnpm check

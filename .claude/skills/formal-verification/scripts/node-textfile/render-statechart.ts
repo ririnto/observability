@@ -105,7 +105,7 @@ ${style}
 if (argv.includes("--check")) {
   if (!readFileSync(output).equals(Buffer.from(rendered))) {
     throw new Error(
-      `${output.pathname} is out of date. Run go tool task render:statecharts.`
+      `${output.pathname} is out of date. Run pnpm --filter @observability/formal-verification render:statecharts.`
     );
   }
 } else {
