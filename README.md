@@ -14,6 +14,7 @@ go tool task check
 
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.
 CI compares the checked-in artifacts with a fresh render.
+For the separate Lean proof, follow the [Node Exporter textfile check](.claude/skills/formal-verification/references/node-textfile/README.md#run-the-check).
 
 ## Investigate an Istio request path
 
