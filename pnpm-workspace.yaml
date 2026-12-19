@@ -12,6 +12,7 @@ catalog:
   markdown-it: ^15.0.3
   markdownlint: ^0.42.2
   markdownlint-cli2: ^0.24.2
+  npm-run-all2: ^9.1.0
   oxfmt: ^0.82.0
   "@oxlint/plugins": ^1.97.0
   oxlint: ^1.97.0
