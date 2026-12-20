@@ -2,7 +2,7 @@ packages:
   - .claude/skills/formal-verification
 
 catalog:
-  "@lean-plugin/cli": ^4.38.0-2026.12.16.3
+  "@lean-plugin/cli": ^4.38.0-2026.12.20.1
   "@tlaplus-plugin/cli": ^1.8.0-2026.12.16.4
   "@tsconfig/node-lts": ^24.0.1
   "@types/node": ^24.19.5
@@ -24,6 +24,7 @@ catalog:
   yaml: ^2.9.1
 
 minimumReleaseAgeExclude:
+  - "@lean-plugin/*"
   - "@tlaplus-plugin/*"
 
 overrides:
