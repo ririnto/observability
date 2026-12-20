@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "run-p check:layout check:layout-regressions check:node-textfile check:statecharts check:typecheck",
-    "check:lean": "lean verify --project \"$PWD/assets/node-textfile\"",
+    "check:lean": "lean-verify --project \"$PWD/assets/node-textfile\"",
     "check:layout": "node scripts/check-layout.ts",
     "check:layout-regressions": "node scripts/check-layout.test.ts",
     "check:node-textfile": "node scripts/node-textfile/check.ts",
