@@ -134,57 +134,56 @@ func check(directory string) error {
 					return fmt.Errorf("%s: Grafana group %q needs an organization, folder, name, and rules", path, group.Name)
 				}
 				for _, rule := range group.Rules {
-					if rule.Record.Kind != 0 && !isGrafana {
-						continue
-					}
-					name, owner, counts := rule.Alert, "prometheus", prometheus
-					expr, keepFiring := strings.TrimSpace(rule.Expr), rule.KeepFiringPrometheus
-					if isGrafana {
-						if strings.TrimSpace(rule.Title) == "" || !grafanaUID.MatchString(rule.UID) {
-							return fmt.Errorf("%s: Grafana rule %q needs a title and a valid UID, got %q", path, rule.Title, rule.UID)
+					if isGrafana || rule.Record.Kind == 0 {
+						name, owner, counts := rule.Alert, "prometheus", prometheus
+						expr, keepFiring := strings.TrimSpace(rule.Expr), rule.KeepFiringPrometheus
+						if isGrafana {
+							if strings.TrimSpace(rule.Title) == "" || !grafanaUID.MatchString(rule.UID) {
+								return fmt.Errorf("%s: Grafana rule %q needs a title and a valid UID, got %q", path, rule.Title, rule.UID)
+							}
+							key := struct {
+								org int
+								id  string
+							}{group.OrgID, rule.UID}
+							if prior, ok := uids[key]; ok {
+								return fmt.Errorf("%s: duplicate Grafana UID %q in organization %d, previously in %s", path, rule.UID, group.OrgID, prior)
+							}
+							uids[key] = path
+							title := folderTitle{group.OrgID, group.Folder, rule.Title}
+							if prior, ok := titles[title]; ok {
+								return fmt.Errorf("%s: duplicate Grafana title %q in organization %d folder %q, previously in %s", path, rule.Title, group.OrgID, group.Folder, prior)
+							}
+							titles[title] = path
+							name, owner, counts = rule.Labels["prometheus_alertname"], "grafana", grafana
+							if name == "" {
+								return fmt.Errorf("%s: Grafana alert %q is missing the prometheus_alertname label", path, rule.Title)
+							}
+							expr, err = rule.grafanaExpression(name)
+							if err != nil {
+								return fmt.Errorf("%s: Grafana alert %q: %w", path, rule.Title, err)
+							}
+							keepFiring = rule.KeepFiringGrafana
+							delete(rule.Labels, "prometheus_alertname")
 						}
-						key := struct {
-							org int
-							id  string
-						}{group.OrgID, rule.UID}
-						if prior, ok := uids[key]; ok {
-							return fmt.Errorf("%s: duplicate Grafana UID %q in organization %d, previously in %s", path, rule.UID, group.OrgID, prior)
+						if rule.Labels["owner"] != owner {
+							return fmt.Errorf("%s: alert %q must use owner %q", path, name, owner)
 						}
-						uids[key] = path
-						title := folderTitle{group.OrgID, group.Folder, rule.Title}
-						if prior, ok := titles[title]; ok {
-							return fmt.Errorf("%s: duplicate Grafana title %q in organization %d folder %q, previously in %s", path, rule.Title, group.OrgID, group.Folder, prior)
+						delete(rule.Labels, "owner")
+						if !isGrafana {
+							for key, value := range rule.Annotations {
+								rule.Annotations[key] = strings.ReplaceAll(value, "$value", "$values.A.Value")
+							}
 						}
-						titles[title] = path
-						name, owner, counts = rule.Labels["prometheus_alertname"], "grafana", grafana
-						if name == "" {
-							return fmt.Errorf("%s: Grafana alert %q is missing the prometheus_alertname label", path, rule.Title)
-						}
-						expr, err = rule.grafanaExpression(name)
+						labels, err := json.Marshal(rule.Labels)
 						if err != nil {
-							return fmt.Errorf("%s: Grafana alert %q: %w", path, rule.Title, err)
+							return err
 						}
-						keepFiring = rule.KeepFiringGrafana
-						delete(rule.Labels, "prometheus_alertname")
-					}
-					if rule.Labels["owner"] != owner {
-						return fmt.Errorf("%s: alert %q must use owner %q", path, name, owner)
-					}
-					delete(rule.Labels, "owner")
-					if !isGrafana {
-						for key, value := range rule.Annotations {
-							rule.Annotations[key] = strings.ReplaceAll(value, "$value", "$values.A.Value")
+						annotations, err := json.Marshal(rule.Annotations)
+						if err != nil {
+							return err
 						}
+						counts[fmt.Sprintf("%s/%s %s interval=%s pending=%s keep-firing=%s expr=%q annotations=%s", group.Name, name, labels, group.Interval, zeroIfMissing(rule.Pending), zeroIfMissing(keepFiring), expr, annotations)]++
 					}
-					labels, err := json.Marshal(rule.Labels)
-					if err != nil {
-						return err
-					}
-					annotations, err := json.Marshal(rule.Annotations)
-					if err != nil {
-						return err
-					}
-					counts[fmt.Sprintf("%s/%s %s interval=%s pending=%s keep-firing=%s expr=%q annotations=%s", group.Name, name, labels, group.Interval, zeroIfMissing(rule.Pending), zeroIfMissing(keepFiring), expr, annotations)]++
 				}
 			}
 		}

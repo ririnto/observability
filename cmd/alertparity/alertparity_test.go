@@ -18,6 +18,8 @@ func TestAlertProvisioning(t *testing.T) {
     for: 5m
     annotations: {summary: 'Sample {{ $value }}', runbook_url: https://example.org/triage}
     labels: {owner: prometheus, severity: warning}
+  - record: fixture:up
+    expr: up
 `
 	const grafana = `apiVersion: 1
 groups:
