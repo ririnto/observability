@@ -28,5 +28,4 @@ minimumReleaseAgeExclude:
   - "@tlaplus-plugin/cli@1.8.0-2026.12.21.1"
 
 overrides:
-  # Last hop of markdownlint>micromark-extension-math>katex; pnpm selectors accept one parent only.
   "micromark-extension-math>katex": ">=0.18.2"
