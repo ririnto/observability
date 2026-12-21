@@ -36,15 +36,16 @@ try {
   execFileSync(
     path.resolve(import.meta.dirname, "../../node_modules/.bin/tlaplus"),
     [
-      "tlc",
-      `-Djava.io.tmpdir=${scratch}`,
+      "check",
+      "NodeTextfile.tla",
+      "--config",
+      "NodeTextfile.cfg",
+      `--java-option=-Djava.io.tmpdir=${scratch}`,
+      "--",
       "-workers",
       "1",
       "-metadir",
-      path.join(scratch, "states"),
-      "-config",
-      "NodeTextfile.cfg",
-      "NodeTextfile.tla"
+      path.join(scratch, "states")
     ],
     { cwd: scratchModel, stdio: "inherit" }
   );
