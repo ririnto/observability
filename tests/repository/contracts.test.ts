@@ -119,26 +119,25 @@ describe.concurrent("repository contracts", () => {
       }
       const values: unknown[] = Object.values(exports);
       for (const value of values) {
-        if (typeof value !== "object" || value === null) {
-          continue;
-        }
-        if ("create" in value || isMarkdownRule(value)) {
-          expect(
-            Object.keys(exports),
-            `${file} must export only its rule`
-          ).toEqual(["default"]);
-          expect(
-            ruleModules.get(value),
-            `${file} re-exports a rule`
-          ).toBeUndefined();
-          ruleModules.set(value, file);
-        }
-        if (
-          "rules" in value &&
-          typeof value.rules === "object" &&
-          value.rules !== null
-        ) {
-          plugins.set(file, value.rules);
+        if (typeof value === "object" && value !== null) {
+          if ("create" in value || isMarkdownRule(value)) {
+            expect(
+              Object.keys(exports),
+              `${file} must export only its rule`
+            ).toEqual(["default"]);
+            expect(
+              ruleModules.get(value),
+              `${file} re-exports a rule`
+            ).toBeUndefined();
+            ruleModules.set(value, file);
+          }
+          if (
+            "rules" in value &&
+            typeof value.rules === "object" &&
+            value.rules !== null
+          ) {
+            plugins.set(file, value.rules);
+          }
         }
       }
     }

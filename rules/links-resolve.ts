@@ -111,18 +111,16 @@ export default {
     const anchors = new Map<string, Set<string>>();
     for (const token of tokensOf(parsers.micromark.tokens)) {
       if (
-        token.type !== "resourceDestinationString" &&
-        token.type !== "definitionDestinationString"
+        token.type === "resourceDestinationString" ||
+        token.type === "definitionDestinationString"
       ) {
-        continue;
-      }
-      const target = markdown.utils.unescapeAll(token.text);
-      if (/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(target)) {
-        continue;
-      }
-      const detail = destinationError(target, source, lines, anchors);
-      if (detail !== undefined) {
-        onError({ lineNumber: token.startLine, detail });
+        const target = markdown.utils.unescapeAll(token.text);
+        if (!/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(target)) {
+          const detail = destinationError(target, source, lines, anchors);
+          if (detail !== undefined) {
+            onError({ lineNumber: token.startLine, detail });
+          }
+        }
       }
     }
   },

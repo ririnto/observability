@@ -257,9 +257,9 @@ const installFixture = async ([name, file, input, , remove]: Fixture) => {
   return cwd;
 };
 
-const testFixture = (fixture: Fixture) => {
+const testFixture = async (fixture: Fixture) => {
   const [name, file, , expected, remove] = fixture;
-  void test(name, async () => {
+  await test(name, async () => {
     const cwd = await installFixture(fixture);
     const script = `${path.basename(file, path.extname(file))}.ts`;
     if (expected === undefined) {
@@ -285,8 +285,8 @@ const testFixture = (fixture: Fixture) => {
   });
 };
 
-const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
-  void test(name, async () => {
+const testCompatibility = async (name: (typeof compatibilityCases)[number]) => {
+  await test(name, async () => {
     const cwd = path.join(scratch, name);
     await cp(seed, cwd, { recursive: true, verbatimSymlinks: true });
     if (name === "chart-gitlink" || name === "chart-replacement-object") {
@@ -363,13 +363,11 @@ const testCompatibility = (name: (typeof compatibilityCases)[number]) => {
 
 if (selectedCases.length > 0 || selectedCompatibilityCases.length > 0) {
   await installSeed();
-  await describe("formal verification layout", { concurrency: 2 }, () => {
-    for (const fixture of selectedCases) {
-      testFixture(fixture);
-    }
-    for (const name of selectedCompatibilityCases) {
-      testCompatibility(name);
-    }
+  await describe("formal verification layout", { concurrency: 2 }, async () => {
+    await Promise.all([
+      ...selectedCases.map(testFixture),
+      ...selectedCompatibilityCases.map(testCompatibility)
+    ]);
   });
 }
 

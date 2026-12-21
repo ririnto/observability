@@ -8,6 +8,8 @@ export default defineConfig({
   jsPlugins: ["./plugins/typescript-scripts/index.ts"],
   options: { typeAware: true, typeCheck: true },
   rules: {
+    "no-continue": "error",
+    "no-void": "error",
     "typescript-scripts/no-cjs-mjs": ["error", { allow: {} }]
   }
 });

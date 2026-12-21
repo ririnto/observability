@@ -12,13 +12,15 @@ const formatter = path.resolve(argv[2]);
 const passing = readFileSync(new URL("passing.yaml", import.meta.url), "utf-8");
 const comparison = /put numeric literals on the left of ordering comparisons/u;
 
-await describe("formatyaml", { concurrency: 2 }, () => {
-  void test("accepts a merge key and multiline expressions", async () => {
-    await run(formatter, [
-      "-check",
-      path.join(import.meta.dirname, "passing.yaml")
-    ]);
-  });
+await describe("formatyaml", { concurrency: 2 }, async () => {
+  const tests = [
+    test("accepts a merge key and multiline expressions", async () => {
+      await run(formatter, [
+        "-check",
+        path.join(import.meta.dirname, "passing.yaml")
+      ]);
+    })
+  ];
 
   for (const [name, source, diagnostic] of [
     [
@@ -45,15 +47,17 @@ await describe("formatyaml", { concurrency: 2 }, () => {
       comparison
     ]
   ] as const) {
-    void test(name, async () => {
-      using dir = mkdtempDisposableSync(path.join(tmpdir(), "formatyaml-"));
-      const file = path.join(dir.path, "rule.yaml");
-      writeFileSync(file, source);
-      await assert.rejects(run(formatter, ["-check", file]), {
-        exitCode: 1,
-        stderr: diagnostic
-      });
-    });
+    tests.push(
+      test(name, async () => {
+        using dir = mkdtempDisposableSync(path.join(tmpdir(), "formatyaml-"));
+        const file = path.join(dir.path, "rule.yaml");
+        writeFileSync(file, source);
+        await assert.rejects(run(formatter, ["-check", file]), {
+          exitCode: 1,
+          stderr: diagnostic
+        });
+      })
+    );
   }
 
   for (const [name, source, diagnostic] of [
@@ -69,31 +73,36 @@ await describe("formatyaml", { concurrency: 2 }, () => {
     ]
   ] as const) {
     for (const mode of ["check", "rewrite"]) {
-      void test(`${mode} preserves invalid input with ${name}`, async () => {
-        using dir = mkdtempDisposableSync(path.join(tmpdir(), "formatyaml-"));
-        const file = path.join(dir.path, "rule.yaml");
-        writeFileSync(file, source);
-        await assert.rejects(
-          run(formatter, mode === "check" ? ["-check", file] : [file]),
-          { exitCode: 1, stderr: diagnostic }
-        );
-        assert.equal(readFileSync(file, "utf-8"), source);
-      });
+      tests.push(
+        test(`${mode} preserves invalid input with ${name}`, async () => {
+          using dir = mkdtempDisposableSync(path.join(tmpdir(), "formatyaml-"));
+          const file = path.join(dir.path, "rule.yaml");
+          writeFileSync(file, source);
+          await assert.rejects(
+            run(formatter, mode === "check" ? ["-check", file] : [file]),
+            { exitCode: 1, stderr: diagnostic }
+          );
+          assert.equal(readFileSync(file, "utf-8"), source);
+        })
+      );
     }
   }
 
-  void test("rewrites expressions and passes the style check", async () => {
-    using dir = mkdtempDisposableSync(path.join(tmpdir(), "formatyaml-"));
-    const file = path.join(dir.path, "rule.yaml");
-    writeFileSync(
-      file,
-      readFileSync(new URL("generate.yaml", import.meta.url))
-    );
-    await run(formatter, [file]);
-    await run(formatter, ["-check", file]);
-    assert.equal(
-      readFileSync(file, "utf-8"),
-      readFileSync(new URL("expected.yaml.txt", import.meta.url), "utf-8")
-    );
-  });
+  tests.push(
+    test("rewrites expressions and passes the style check", async () => {
+      using dir = mkdtempDisposableSync(path.join(tmpdir(), "formatyaml-"));
+      const file = path.join(dir.path, "rule.yaml");
+      writeFileSync(
+        file,
+        readFileSync(new URL("generate.yaml", import.meta.url))
+      );
+      await run(formatter, [file]);
+      await run(formatter, ["-check", file]);
+      assert.equal(
+        readFileSync(file, "utf-8"),
+        readFileSync(new URL("expected.yaml.txt", import.meta.url), "utf-8")
+      );
+    })
+  );
+  await Promise.all(tests);
 });
