@@ -24,6 +24,7 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 | `prometheus` | Prometheus `/metrics` | Configuration reload, rule evaluation and delivery to Alertmanager. |
 | `alertmanager` | Alertmanager `/metrics` | Configuration reload and downstream notification failures by integration. |
 | `grafana` | Grafana `/metrics` | Scrape failure and HTTP response class ratios. |
+| `kube-apiserver` | Existing Kubernetes API server scrape configuration | HTTP response class ratios from `apiserver_request_total` with the `code` label. |
 | `kube-state-metrics` | Existing Kubernetes scrape configuration | Unreachable Kubernetes object-state exporter, alongside the Kubernetes workload and control-plane rules. |
 | `integrations/istio` | Existing Istio scrape configuration with `pod` identifying istiod | `IstioMetricsDown` covers unreachable istiod and proxy endpoints alongside the mesh request and control-plane rules. |
 | `envoy` | Private Envoy admin `/stats/prometheus` with upstream cluster statistics enabled | Connection circuit-breaker overflow by upstream cluster. |
