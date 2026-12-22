@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
@@ -62,7 +63,7 @@ func check(paths []string, classic bool) error {
 	uids := make(map[string]string)
 	type folderTitle struct{ folder, title string }
 	titles := make(map[folderTitle]string)
-	for _, path := range paths {
+	for path := range slices.Values(paths) {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err

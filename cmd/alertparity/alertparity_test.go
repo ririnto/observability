@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -46,7 +47,7 @@ groups:
       datasourceUid: __expr__
       model: {refId: B, type: math, expression: is_null($A) == 0}
 `
-	for _, fixture := range []struct{ name, from, to, diagnostic string }{
+	for fixture := range slices.Values([]struct{ name, from, to, diagnostic string }{
 		{name: "equivalent"},
 		{"provisioning version", "apiVersion: 1", "apiVersion: 2", "apiVersion 1"},
 		{"folder required", "folder: example folder", "folder: ''", "needs an organization, folder, name, and rules"},
@@ -68,7 +69,7 @@ groups:
 		{"alert on no data", "noDataState: OK", "noDataState: Alerting", "noDataState"},
 		{"hidden execution errors", "execErrState: Error", "execErrState: OK", "execErrState"},
 		{"routing owner", "owner: grafana", "owner: prometheus", `must use owner "grafana"`},
-	} {
+	}) {
 		t.Run(fixture.name, func(t *testing.T) {
 			t.Parallel()
 			directory := t.TempDir()

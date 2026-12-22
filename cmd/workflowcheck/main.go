@@ -34,7 +34,7 @@ func check(directory string) error {
 		return err
 	}
 	var findings []error
-	for _, file := range files {
+	for file := range slices.Values(files) {
 		ext := filepath.Ext(file.Name())
 		if !file.IsDir() && (ext == ".yaml" || ext == ".yml") {
 			findings = append(findings, checkWorkflow(filepath.Join(directory, file.Name())))
@@ -88,7 +88,7 @@ func checkWorkflow(path string) error {
 		return closeErr
 	}
 	var redundant []error
-	for _, finding := range findings {
+	for finding := range slices.Values(findings) {
 		if finding.Advice == "" {
 			if _, err := fmt.Fprintln(os.Stdout, finding); err != nil {
 				return fmt.Errorf("write local action review report: %w", err)
@@ -127,7 +127,7 @@ func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal)
 		steps := job.field("steps")
 		workspaceMayDiffer := false
 		if steps.node != nil && steps.node.Kind == yaml.SequenceNode {
-			for _, node := range steps.node.Content {
+			for node := range slices.Values(steps.node.Content) {
 				step := steps.child(node)
 				uses, inputs := step.field("uses"), step.field("with")
 				if uses.node != nil {
@@ -158,7 +158,7 @@ func CheckWorkflow(input io.Reader, path WorkflowRef, resolveLocal ResolveLocal)
 			}
 		}
 	}
-	for _, action := range actions {
+	for action := range slices.Values(actions) {
 		findings = append(findings, checkInputs(path, action, mappingUsers[action.inputs.node])...)
 	}
 	return findings, errors.Join(invalidRefs...)
@@ -182,7 +182,7 @@ func checkInputs(path WorkflowRef, action actionStep, users []actionStep) []Find
 			line := key.Line
 			var otherRefs []string
 			sharedDefault := true
-			for _, user := range users {
+			for user := range slices.Values(users) {
 				defaultForUser := user.metadata.input(name)
 				sharedDefault = sharedDefault && defaultForUser.kind == literalDefault && defaultForUser.value == actual
 				if !slices.Contains(otherRefs, user.ref) {
@@ -206,7 +206,7 @@ func checkInputs(path WorkflowRef, action actionStep, users []actionStep) []Find
 			case len(source.anchors) != 0:
 				advice, fix = "hand-edit", "hand edit this input and preserve the referenced anchors"
 			default:
-				for _, node := range []*yaml.Node{key, value} {
+				for node := range slices.Values([]*yaml.Node{key, value}) {
 					if node.Anchor != "" {
 						fix += fmt.Sprintf(" together with its unused anchor &%s", node.Anchor)
 					}
@@ -216,10 +216,10 @@ func checkInputs(path WorkflowRef, action actionStep, users []actionStep) []Find
 				fix += ". Actions using this mapping: " + strings.Join(otherRefs, ", ")
 			}
 			seenAnchors := make(map[*yaml.Node]bool)
-			for _, anchor := range source.anchors {
+			for anchor := range slices.Values(source.anchors) {
 				if !seenAnchors[anchor] {
 					fix += fmt.Sprintf(". Anchor &%s defined at %s:%d", anchor.Anchor, path, anchor.Line)
-					for _, alias := range source.aliases[anchor] {
+					for alias := range slices.Values(source.aliases[anchor]) {
 						fix += fmt.Sprintf(", alias %s:%d", path, alias.Line)
 					}
 					seenAnchors[anchor] = true

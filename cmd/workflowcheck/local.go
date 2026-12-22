@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -85,7 +86,7 @@ func (revision *workflowRevision) localMetadata(ref string) (actionMetadata, str
 
 	var manifest []byte
 	var manifestPath string
-	for _, path := range []string{yml, yamlPath} {
+	for path := range slices.Values([]string{yml, yamlPath}) {
 		pinned, pinnedErr := revision.blob(path)
 		worktreePath := filepath.Join(revision.root, filepath.FromSlash(path))
 		info, worktreeErr := os.Lstat(worktreePath)

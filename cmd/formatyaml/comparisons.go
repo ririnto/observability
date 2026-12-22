@@ -76,7 +76,7 @@ func literalFirst(expr string, math bool) (string, error) {
 	slices.SortStableFunc(edits, func(a, b edit) int { return a.start - b.start })
 	var result strings.Builder
 	offset := 0
-	for _, replacement := range edits {
+	for replacement := range slices.Values(edits) {
 		result.WriteString(expr[offset:replacement.start])
 		result.WriteString(replacement.text)
 		offset = replacement.end

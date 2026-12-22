@@ -54,7 +54,7 @@ func (r rule) grafanaExpression(name string) (string, error) {
 		return "", errors.New("must start paused and use noDataState: OK and execErrState: Error")
 	}
 	var source, condition query
-	for _, item := range r.Data {
+	for item := range slices.Values(r.Data) {
 		switch item.RefID {
 		case "A":
 			source = item
@@ -114,7 +114,7 @@ func check(directory string) error {
 		folder, title string
 	}
 	titles := make(map[folderTitle]string)
-	for _, file := range files {
+	for file := range slices.Values(files) {
 		isGrafana := strings.HasSuffix(file.Name(), "grafana-alerts.yaml")
 		if isGrafana || strings.HasSuffix(file.Name(), "-rules.yaml") {
 			path := filepath.Join(directory, file.Name())
@@ -129,11 +129,11 @@ func check(directory string) error {
 			if isGrafana && (rules.APIVersion != 1 || len(rules.Groups) == 0) {
 				return fmt.Errorf("%s: expected Grafana provisioning apiVersion 1 with rule groups", path)
 			}
-			for _, group := range rules.Groups {
+			for group := range slices.Values(rules.Groups) {
 				if isGrafana && (group.OrgID < 1 || strings.TrimSpace(group.Folder) == "" || strings.TrimSpace(group.Name) == "" || len(group.Rules) == 0) {
 					return fmt.Errorf("%s: Grafana group %q needs an organization, folder, name, and rules", path, group.Name)
 				}
-				for _, rule := range group.Rules {
+				for rule := range slices.Values(group.Rules) {
 					if isGrafana || rule.Record.Kind == 0 {
 						name, owner, counts := rule.Alert, "prometheus", prometheus
 						expr, keepFiring := strings.TrimSpace(rule.Expr), rule.KeepFiringPrometheus
@@ -192,12 +192,12 @@ func check(directory string) error {
 		return fmt.Errorf("%s: no alert rules to compare", directory)
 	}
 	var missing []string
-	for _, alert := range slices.Sorted(maps.Keys(prometheus)) {
+	for alert := range slices.Values(slices.Sorted(maps.Keys(prometheus))) {
 		if prometheus[alert] > grafana[alert] {
 			missing = append(missing, "missing Grafana alert "+alert)
 		}
 	}
-	for _, alert := range slices.Sorted(maps.Keys(grafana)) {
+	for alert := range slices.Values(slices.Sorted(maps.Keys(grafana))) {
 		if grafana[alert] > prometheus[alert] {
 			missing = append(missing, "missing Prometheus alert "+alert)
 		}
