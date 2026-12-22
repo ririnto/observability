@@ -27,11 +27,15 @@ const run = execa({
 });
 const check = async (file: string) =>
   await run(checker, [path.dirname(file)], { reject: false });
-const subjects = (output: string) =>
+const subjects = (output: string, file: string) =>
   output
     .trimEnd()
     .split("\n")
-    .map((line) => line.split(": ", 2).join(": "));
+    .map((line) => {
+      const filename = line.slice(0, file.length);
+      const diagnostic = line.slice(file.length);
+      return filename + diagnostic.split(": ", 2).join(": ");
+    });
 const action = ".github/actions/sample/action.yaml";
 const workflow = ".github/workflows/sample.yaml";
 
@@ -73,11 +77,9 @@ await describe("workflowcheck", { concurrency: 2 }, async () => {
       writeFileSync(file, source.replace("'null'", "null"));
       await git("add", "--", workflow);
       const finding = await check(file);
-      assert.partialDeepStrictEqual(finding, {
-        exitCode: 1,
-        stdout: ""
-      });
-      assert.deepEqual(subjects(finding.stderr), [
+      assert.equal(finding.exitCode, 1);
+      assert.equal(finding.stdout, "");
+      assert.deepEqual(subjects(finding.stderr, file), [
         `${file}:1: R35 ./.github/actions/sample empty [omit-input]`
       ]);
       assert.ok(finding.stderr.includes(`${commit}:${action}`));
@@ -87,7 +89,7 @@ await describe("workflowcheck", { concurrency: 2 }, async () => {
         const result = await check(file);
         assert.partialDeepStrictEqual(result, { exitCode: 0, stderr: "" });
         const subject = `${file}:1: ./.github/actions/sample left to review`;
-        assert.deepEqual(subjects(result.stdout), [subject]);
+        assert.deepEqual(subjects(result.stdout, file), [subject]);
         assert.ok(result.stdout.slice(subject.length).includes(location));
       };
       await checkReview("worktree");
@@ -104,11 +106,9 @@ await describe("workflowcheck", { concurrency: 2 }, async () => {
       copyFileSync(new URL("refs.yaml", import.meta.url), file);
       const pin = "actions/checkout@0123456789abcdef0123456789abcdef01234567";
       const result = await check(file);
-      assert.partialDeepStrictEqual(result, {
-        exitCode: 1,
-        stdout: ""
-      });
-      assert.deepEqual(subjects(result.stderr), [
+      assert.equal(result.exitCode, 1);
+      assert.equal(result.stdout, "");
+      assert.deepEqual(subjects(result.stderr, file), [
         `${file}:8: owner/project/.github/workflows/build.yml@main`,
         `${file}:17: ${pin}`,
         `${file}:18: ${pin}`
