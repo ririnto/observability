@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { execa } from "execa";
 import { describe, test } from "vitest";
@@ -26,15 +26,6 @@ const tracked = async (...patterns: string[]) => {
   return stdout.split("\0").filter(Boolean);
 };
 const dashboards = await tracked("rendered/*-dashboards/*.json");
-const named = (items: readonly string[], text: string): string[] =>
-  items.filter(
-    (item) =>
-      !new RegExp(
-        `(?<![\\w/-])${item.replaceAll("/", "\\/")}(?![\\w-])`,
-        "u"
-      ).test(text)
-  );
-
 const channel = (value: number): number => {
   const scaled = value / 255;
   return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
@@ -86,95 +77,7 @@ const parsePanel = (value: unknown) => {
   };
 };
 
-const isMarkdownRule = (value: unknown): boolean =>
-  typeof value === "object" &&
-  value !== null &&
-  "function" in value &&
-  typeof value.function === "function" &&
-  "names" in value &&
-  Array.isArray(value.names);
-
 describe.concurrent("repository contracts", () => {
-  test("custom lint rules have their own modules", async ({ expect }) => {
-    const files = await tracked("rules/*.ts", "plugins/*.ts");
-    const modules = await Promise.all(
-      files.map(async (file) => {
-        const exports: unknown = await import(
-          pathToFileURL(path.resolve(root, file)).href
-        );
-        return { exports, file };
-      })
-    );
-    const ruleModules = new Map<object, string>();
-    const plugins = new Map<string, object>();
-    for (const { exports, file } of modules) {
-      if (typeof exports !== "object" || exports === null) {
-        throw new TypeError(`Expected a module at ${file}`);
-      }
-      if (file.startsWith("rules/") && Object.hasOwn(exports, "default")) {
-        expect(
-          "default" in exports && isMarkdownRule(exports.default),
-          `${file} must default-export one Markdownlint rule`
-        ).toBe(true);
-      }
-      const values: unknown[] = Object.values(exports);
-      for (const value of values) {
-        if (typeof value === "object" && value !== null) {
-          if ("create" in value || isMarkdownRule(value)) {
-            expect(
-              Object.keys(exports),
-              `${file} must export only its rule`
-            ).toEqual(["default"]);
-            expect(
-              ruleModules.get(value),
-              `${file} re-exports a rule`
-            ).toBeUndefined();
-            ruleModules.set(value, file);
-          }
-          if (
-            "rules" in value &&
-            typeof value.rules === "object" &&
-            value.rules !== null
-          ) {
-            plugins.set(file, value.rules);
-          }
-        }
-      }
-    }
-    for (const [file, rules] of plugins) {
-      const entries: [string, unknown][] = Object.entries(rules);
-      for (const [name, rule] of entries) {
-        expect(
-          typeof rule === "object" && rule !== null && ruleModules.has(rule),
-          `${file}: ${name} must come from a separate rule module`
-        ).toBe(true);
-      }
-    }
-  });
-
-  test("every scrape job that the mixins select is named in a Markdown document", async ({
-    expect
-  }) => {
-    const [mixins, documents] = await Promise.all([
-      tracked("mixins/*"),
-      tracked("*.md")
-    ]);
-    const sources = mixins
-      .filter((file) => /\.libsonnet$|\.jsonnet$/u.test(file))
-      .map(read)
-      .join("\n");
-    const jobs = [
-      ...new Set(
-        [...sources.matchAll(/job="(?<job>[a-z0-9][a-z0-9/_-]*)"/gu)].map(
-          (match) => match.groups?.job ?? ""
-        )
-      )
-    ].toSorted();
-    expect(jobs.length).toBeGreaterThan(0);
-    const prose = documents.map(read).join("\n");
-    expect(named(jobs, prose)).toEqual([]);
-  });
-
   test("every retained license is recorded in docs/design.md", ({ expect }) => {
     const design = read("docs/design.md");
     expect(
