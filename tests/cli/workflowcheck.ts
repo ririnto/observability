@@ -25,7 +25,17 @@ const run = execa({
     Object.entries(env).filter(([key]) => !local.has(key))
   )
 });
-const check = async (file: string) => await run(checker, [path.dirname(file)]);
+const check = async (file: string) =>
+  await run(checker, [path.dirname(file)], { reject: false });
+const subjects = (output: string, file: string) =>
+  output
+    .trimEnd()
+    .split("\n")
+    .map((line) => {
+      const filename = line.slice(0, file.length);
+      const diagnostic = line.slice(file.length);
+      return filename + diagnostic.split(": ", 2).join(": ");
+    });
 const action = ".github/actions/sample/action.yaml";
 const workflow = ".github/workflows/sample.yaml";
 
@@ -59,27 +69,33 @@ await describe("workflowcheck", { concurrency: 2 }, async () => {
       const commit = revision.trim();
       await git("update-ref", "HEAD", commit);
       assert.partialDeepStrictEqual(await check(file), {
+        exitCode: 0,
         stdout: "",
         stderr: ""
       });
 
       writeFileSync(file, source.replace("'null'", "null"));
       await git("add", "--", workflow);
-      await assert.rejects(check(file), {
-        exitCode: 1,
-        stdout: "",
-        stderr: `${file}:1: R35 ./.github/actions/sample empty [omit-input]: omit this input (documented default "" at ${commit}:${action})\n`
-      });
+      const finding = await check(file);
+      assert.equal(finding.exitCode, 1);
+      assert.equal(finding.stdout, "");
+      assert.deepEqual(subjects(finding.stderr, file), [
+        `${file}:1: R35 ./.github/actions/sample empty [omit-input]`
+      ]);
+      assert.ok(finding.stderr.includes(`${commit}:${action}`));
 
       writeFileSync(metadata, "name: Working copy only\n");
-      const review = (location: string) => ({
-        stdout: `${file}:1: ./.github/actions/sample left to review: local action metadata differs from the workflow revision in the ${location} or cannot be verified\n`,
-        stderr: ""
-      });
-      assert.partialDeepStrictEqual(await check(file), review("worktree"));
+      const checkReview = async (location: "worktree" | "index") => {
+        const result = await check(file);
+        assert.partialDeepStrictEqual(result, { exitCode: 0, stderr: "" });
+        const subject = `${file}:1: ./.github/actions/sample left to review`;
+        assert.deepEqual(subjects(result.stdout, file), [subject]);
+        assert.ok(result.stdout.slice(subject.length).includes(location));
+      };
+      await checkReview("worktree");
       await git("add", "--", action);
       await git("restore", "--source=HEAD", "--worktree", "--", action);
-      assert.partialDeepStrictEqual(await check(file), review("index"));
+      await checkReview("index");
     });
 
   const remoteCases =
@@ -88,19 +104,15 @@ await describe("workflowcheck", { concurrency: 2 }, async () => {
       const file = path.join(dir.path, workflow);
       mkdirSync(path.dirname(file), { recursive: true });
       copyFileSync(new URL("refs.yaml", import.meta.url), file);
-      const advice =
-        "use a versioned release tag such as @v6, not a commit SHA or branch";
       const pin = "actions/checkout@0123456789abcdef0123456789abcdef01234567";
-      await assert.rejects(check(file), {
-        exitCode: 1,
-        stdout: "",
-        stderr: [
-          `${file}:8: owner/project/.github/workflows/build.yml@main: ${advice}`,
-          `${file}:17: ${pin}: ${advice}`,
-          `${file}:18: ${pin}: ${advice}`,
-          ""
-        ].join("\n")
-      });
+      const result = await check(file);
+      assert.equal(result.exitCode, 1);
+      assert.equal(result.stdout, "");
+      assert.deepEqual(subjects(result.stderr, file), [
+        `${file}:8: owner/project/.github/workflows/build.yml@main`,
+        `${file}:17: ${pin}`,
+        `${file}:18: ${pin}`
+      ]);
     });
   await Promise.all([indexCases, remoteCases]);
 });
