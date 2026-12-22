@@ -144,9 +144,9 @@ tasks:
             true'
         done
         directory="$root/prometheus/prometheus"
-        printf '%s\n' '[{"targets":["exporter.invalid:8080"],"labels":{"cluster":"test"}}]' > "$directory/targets/nginx.json"
-        printf '%s\n' '[{"targets":["alertmanager.invalid:9093"]}]' > "$directory/alertmanagers.json"
-        printf '%s\n' '[{"targets":["dns.invalid:53"],"labels":{"prober":"blackbox.invalid:9115","cluster":"test"}}]' > "$directory/targets/dnsmasq.json"
+        echo '[{"targets":["exporter.invalid:8080"],"labels":{"cluster":"test"}}]' > "$directory/targets/nginx.json"
+        echo '[{"targets":["alertmanager.invalid:9093"]}]' > "$directory/alertmanagers.json"
+        echo '[{"targets":["dns.invalid:53"],"labels":{"prober":"blackbox.invalid:9115","cluster":"test"}}]' > "$directory/targets/dnsmasq.json"
         {{.GO_TOOL}}promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
         {{.GO_TOOL}}promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
         {{.GO_TOOL}}jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
