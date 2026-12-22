@@ -86,7 +86,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemSpaceFillingUp (severity=critical)
-        uid: NodeFilesystemSpaceFillingUp-critical
+        uid: NodeFilesystemSpaceFillingUpCritical
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available space left.
           summary: Filesystem has less than 5% space left.
@@ -164,7 +164,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemAlmostOutOfSpace (severity=critical)
-        uid: NodeFilesystemAlmostOutOfSpace-critical
+        uid: NodeFilesystemAlmostOutOfSpaceCritical
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available inodes left and is filling up.
           summary: Filesystem is predicted to run out of inodes within the next 24 hours.
@@ -246,7 +246,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemFilesFillingUp (severity=critical)
-        uid: NodeFilesystemFilesFillingUp-critical
+        uid: NodeFilesystemFilesFillingUpCritical
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available inodes left.
           summary: Filesystem has less than 5% inodes left.
@@ -324,7 +324,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemAlmostOutOfFiles (severity=critical)
-        uid: NodeFilesystemAlmostOutOfFiles-critical
+        uid: NodeFilesystemAlmostOutOfFilesCritical
       - annotations:
           description: "{{ $labels.instance }} interface {{ $labels.device }} had a receive error ratio of {{ $values.A.Value | humanizePercentage }} over the last two minutes."
           summary: Network interface is reporting many receive errors.
@@ -546,7 +546,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeRAIDDegraded
-        uid: NodeRAIDDegraded-critical
+        uid: NodeRAIDDegradedCritical
       - annotations:
           description: At least one device in RAID array at {{ $labels.instance }} failed. Array '{{ $labels.device }}' needs attention and possibly a disk swap.
           summary: Failed device in RAID array.
@@ -655,7 +655,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFileDescriptorLimit (severity=critical)
-        uid: NodeFileDescriptorLimit-critical
+        uid: NodeFileDescriptorLimitCritical
       - annotations:
           description: |-
             CPU usage at {{ $labels.instance }} has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}%.
@@ -691,7 +691,7 @@ groups:
           severity: info
         noDataState: OK
         title: NodeCPUHighUsage
-        uid: NodeCPUHighUsage-info
+        uid: NodeCPUHighUsageInfo
       - annotations:
           description: |-
             System load per core at {{ $labels.instance }} has been above 2 for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.

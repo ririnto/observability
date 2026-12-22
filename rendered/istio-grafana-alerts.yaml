@@ -263,4 +263,4 @@ groups:
           severity: critical
         noDataState: OK
         title: IstioMetricsDown
-        uid: IstioMetricsDown-critical
+        uid: IstioMetricsDownCritical

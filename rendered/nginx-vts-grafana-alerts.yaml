@@ -38,7 +38,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NginxVTSSuccessRateLow (severity=critical)
-        uid: NginxVTSSuccessRateLow-critical
+        uid: NginxVTSSuccessRateLowCritical
       - annotations:
           description: The NGINX VTS request success rate for {{ $labels.job }} is {{ printf "%.4g" $values.A.Value }}%. Check 4xx and 5xx responses.
           summary: NGINX VTS request success rate is low.
