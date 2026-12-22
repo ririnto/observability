@@ -78,6 +78,10 @@ Grafana must trigger for every sample returned by the instant query, including a
 An empty result is normal, but a failed query can emit a separate `DatasourceError` alert.
 Prometheus resolves a disappeared series at the next evaluation, while Grafana can retain its state until [series eviction](https://grafana.com/docs/grafana/latest/alerting/fundamentals/alert-rule-evaluation/stale-alert-instances/).
 [Alert parity](../cmd/alertparity/main.go) checks the rendered contract, including operator response instructions.
+The [Grafana adapter](../mixins/grafana-alerts.libsonnet) uses alert names and label values for rule UIDs.
+It omits the evaluator label and treats `warning` as the default severity.
+Use a UID override to retain an existing identity, or a shorter stem when the name and qualifiers exceed Grafana's UID limit.
+Alert parity rejects invalid and duplicate rule UIDs in an organization.
 
 ## Visualization
 

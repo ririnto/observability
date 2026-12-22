@@ -39,7 +39,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSLatencyHigh
-        uid: obs-96a6bb0c279c79eba2f95ad476235fa0
+        uid: CoreDNSLatencyHigh-critical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of requests.
           summary: CoreDNS is returning SERVFAIL.
@@ -76,7 +76,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSErrorsHigh (severity=critical)
-        uid: obs-c5b956a9a71b239720403ba977d95c32
+        uid: CoreDNSErrorsHigh-critical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of requests.
           summary: CoreDNS is returning SERVFAIL.
@@ -113,7 +113,7 @@ groups:
           severity: warning
         noDataState: OK
         title: CoreDNSErrorsHigh (severity=warning)
-        uid: obs-4efde8bbcbf1121ef682f1b40194a845
+        uid: CoreDNSErrorsHigh
   - folder: CoreDNS
     interval: 1m
     name: coredns_forward
@@ -153,7 +153,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSForwardLatencyHigh
-        uid: obs-aef249c180695c813a44173c63815a12
+        uid: CoreDNSForwardLatencyHigh-critical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of forward requests to {{ $labels.to }}.
           summary: CoreDNS is returning SERVFAIL for forward requests.
@@ -190,7 +190,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSForwardErrorsHigh (severity=critical)
-        uid: obs-ff9395cd5e464bee623d0e2704fec9f4
+        uid: CoreDNSForwardErrorsHigh-critical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of forward requests to {{ $labels.to }}.
           summary: CoreDNS is returning SERVFAIL for forward requests.
@@ -227,7 +227,7 @@ groups:
           severity: warning
         noDataState: OK
         title: CoreDNSForwardErrorsHigh (severity=warning)
-        uid: obs-47f92e64f76add3ad3174e2e3eaa23d5
+        uid: CoreDNSForwardErrorsHigh
       - annotations:
           description: CoreDNS health checks have failed to upstream server {{ $labels.to }}.
           summary: CoreDNS health checks have failed to upstream server.
@@ -262,7 +262,7 @@ groups:
           severity: warning
         noDataState: OK
         title: CoreDNSForwardHealthcheckFailureCount
-        uid: obs-00d24b2b6f82bef832743fb9ff8041f6
+        uid: CoreDNSForwardHealthcheckFailureCount
       - annotations:
           description: CoreDNS received requests while all forwarding upstreams were unhealthy.
           summary: CoreDNS health checks have failed for all upstream servers.
@@ -297,4 +297,4 @@ groups:
           severity: warning
         noDataState: OK
         title: CoreDNSForwardHealthcheckBrokenCount
-        uid: obs-50a6ae9b1151e2e6ecf8be07d48484ed
+        uid: CoreDNSForwardHealthcheckBrokenCount

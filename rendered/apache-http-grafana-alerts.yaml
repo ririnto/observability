@@ -38,7 +38,7 @@ groups:
           severity: info
         noDataState: OK
         title: ApacheRestart
-        uid: obs-37a97176d43256ccb1a814171f617331
+        uid: ApacheRestart-info
       - annotations:
           description: |-
             Apache workers in busy state approach the max workers count 80% workers busy on {{ $labels.instance }}.
@@ -75,7 +75,7 @@ groups:
           severity: warning
         noDataState: OK
         title: ApacheWorkersLoad
-        uid: obs-7b5e0fc40ae545499a98c970bd86df40
+        uid: ApacheWorkersLoad
       - annotations:
           description: |-
             Apache average response time is above the threshold of 5000 ms on {{ $labels.instance }}.
@@ -112,4 +112,4 @@ groups:
           severity: warning
         noDataState: OK
         title: ApacheResponseTimeTooHigh
-        uid: obs-e85b935e866bd5ca7da86b79cf654b0f
+        uid: ApacheResponseTimeTooHigh

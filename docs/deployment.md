@@ -32,6 +32,14 @@ A matching UID updates an existing dashboard.
 Remove obsolete dashboards explicitly, and import the V2 resource from `grafana/v2/` separately.
 In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
 
+### Upgrade Grafana alert UIDs
+
+Generated alert rule UIDs now use readable rule names and qualifiers.
+Before applying the bundle to an existing installation, compare the deployed rules with the new rules by folder and title to find the UIDs that changed.
+A rule still present under its old UID can conflict with the replacement's title in the same folder.
+Plan the cutover with [Grafana's `deleteRules` provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/#delete-alert-rules), then update bookmarks that use the old alert UIDs.
+Dashboard links keep their existing UIDs.
+
 ### Deliver Grafana notifications
 
 The default Grafana bundle leaves notification policies and contact points unchanged.

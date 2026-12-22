@@ -41,7 +41,7 @@ groups:
         noDataState: OK
         panelId: 3
         title: HttpClientErrorRatioHigh
-        uid: obs-3e5527780d9a574cd9d1b86291d64225
+        uid: HttpClientErrorRatioHigh-4xx
       - annotations:
           description: Inspect application failures and upstream availability.
           summary: Sustained HTTP 5xx responses at {{ $labels.observer }}.
@@ -78,4 +78,4 @@ groups:
         noDataState: OK
         panelId: 4
         title: HttpServerErrorRatioHigh
-        uid: obs-1d1e60fd32e74085d38e6be1c87d97e7
+        uid: HttpServerErrorRatioHigh-5xx

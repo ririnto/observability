@@ -27,7 +27,11 @@ local recordingGroups = [
 {
   'kubernetes-recording-rules.yaml': std.manifestYamlDoc({ groups: recordingGroups }) + '\n',
   'kubernetes-alert-rules.yaml': std.manifestYamlDoc({ groups: alertGroups }) + '\n',
-  'kubernetes-grafana-alerts.yaml': std.manifestYamlDoc(grafanaAlerts(alertGroups, 'Kubernetes')) + '\n',
+  'kubernetes-grafana-alerts.yaml': std.manifestYamlDoc(grafanaAlerts(alertGroups, 'Kubernetes', {
+    KubePersistentVolumeInodesFillingUp: { uidStem: 'KubePVInodesFillingUp' },
+    KubeletClientCertificateExpiration: { uidStem: 'KubeletClientCertExpiration' },
+    KubeletServerCertificateExpiration: { uidStem: 'KubeletServerCertExpiration' },
+  })) + '\n',
 } + {
   local dashboard = mixin.grafanaDashboards[file],
   local panels = [
