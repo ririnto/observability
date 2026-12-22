@@ -1,1 +1,1 @@
-pnpm check
+exec pnpm exec run-p check:markdown check:typecheck check:ultracite
