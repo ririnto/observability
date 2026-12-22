@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -74,7 +75,7 @@ func TestWorkflow(t *testing.T) {
 		}
 		return actionMetadata{}, "local action metadata is unavailable"
 	}
-	for _, name := range []string{"controls", "findings", "jobs-alias", "nested", "sequence"} {
+	for name := range slices.Values([]string{"controls", "findings", "jobs-alias", "nested", "sequence"}) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			path := name + ".yaml"
@@ -89,7 +90,7 @@ func TestWorkflow(t *testing.T) {
 
 func TestEmptyWorkflow(t *testing.T) {
 	t.Parallel()
-	for _, input := range []string{"", "# Empty workflow\n", "name: No jobs\n", "jobs: {check: {runs-on: ubuntu-latest}}\n"} {
+	for input := range slices.Values([]string{"", "# Empty workflow\n", "name: No jobs\n", "jobs: {check: {runs-on: ubuntu-latest}}\n"}) {
 		assertFindings(t, input, "empty.yaml", nil)
 	}
 }

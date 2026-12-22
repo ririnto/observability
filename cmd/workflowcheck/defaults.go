@@ -134,9 +134,9 @@ var actionDefaults = map[string]actionMetadata{
 }
 
 func printMetadata() {
-	for _, ref := range slices.Sorted(maps.Keys(actionDefaults)) {
+	for ref := range slices.Values(slices.Sorted(maps.Keys(actionDefaults))) {
 		action := actionDefaults[ref]
-		for _, name := range slices.Sorted(maps.Keys(action.inputs)) {
+		for name := range slices.Values(slices.Sorted(maps.Keys(action.inputs))) {
 			input := action.inputs[name]
 			fmt.Printf("%s %s %s ", ref, action.revision, name)
 			switch input.kind {

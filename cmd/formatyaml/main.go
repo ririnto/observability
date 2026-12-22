@@ -23,7 +23,7 @@ func main() {
 		os.Exit(2)
 	}
 	failed := false
-	for _, path := range flag.Args() {
+	for path := range slices.Values(flag.Args()) {
 		if err := format(path, *stripComments, *check); err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %v\n", path, err)
 			failed = true
@@ -114,7 +114,7 @@ func applyStyle(node *yaml.Node, lines []string, stripComments bool) error {
 			}
 		}
 	}
-	for _, child := range node.Content {
+	for child := range slices.Values(node.Content) {
 		findings = append(findings, applyStyle(child, lines, stripComments))
 	}
 	return errors.Join(findings...)
