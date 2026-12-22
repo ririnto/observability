@@ -39,7 +39,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSLatencyHigh
-        uid: CoreDNSLatencyHigh-critical
+        uid: CoreDNSLatencyHighCritical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of requests.
           summary: CoreDNS is returning SERVFAIL.
@@ -76,7 +76,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSErrorsHigh (severity=critical)
-        uid: CoreDNSErrorsHigh-critical
+        uid: CoreDNSErrorsHighCritical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of requests.
           summary: CoreDNS is returning SERVFAIL.
@@ -153,7 +153,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSForwardLatencyHigh
-        uid: CoreDNSForwardLatencyHigh-critical
+        uid: CoreDNSForwardLatencyHighCritical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of forward requests to {{ $labels.to }}.
           summary: CoreDNS is returning SERVFAIL for forward requests.
@@ -190,7 +190,7 @@ groups:
           severity: critical
         noDataState: OK
         title: CoreDNSForwardErrorsHigh (severity=critical)
-        uid: CoreDNSForwardErrorsHigh-critical
+        uid: CoreDNSForwardErrorsHighCritical
       - annotations:
           description: CoreDNS is returning SERVFAIL for {{ $values.A.Value | humanizePercentage }} of forward requests to {{ $labels.to }}.
           summary: CoreDNS is returning SERVFAIL for forward requests.

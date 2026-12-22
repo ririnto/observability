@@ -41,7 +41,7 @@ groups:
         noDataState: OK
         panelId: 3
         title: HttpClientErrorRatioHigh
-        uid: HttpClientErrorRatioHigh-4xx
+        uid: HttpClientErrorRatioHigh4xx
       - annotations:
           description: Inspect application failures and upstream availability.
           summary: Sustained HTTP 5xx responses at {{ $labels.observer }}.
@@ -78,4 +78,4 @@ groups:
         noDataState: OK
         panelId: 4
         title: HttpServerErrorRatioHigh
-        uid: HttpServerErrorRatioHigh-5xx
+        uid: HttpServerErrorRatioHigh5xx

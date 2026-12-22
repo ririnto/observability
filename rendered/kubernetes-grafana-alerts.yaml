@@ -967,7 +967,7 @@ groups:
           severity: info
         noDataState: OK
         title: KubeQuotaAlmostFull
-        uid: KubeQuotaAlmostFull-info
+        uid: KubeQuotaAlmostFullInfo
       - annotations:
           description: Namespace {{ $labels.namespace }} is using {{ $values.A.Value | humanizePercentage }} of its {{ $labels.resource }} quota.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubequotafullyused
@@ -1014,7 +1014,7 @@ groups:
           severity: info
         noDataState: OK
         title: KubeQuotaFullyUsed
-        uid: KubeQuotaFullyUsed-info
+        uid: KubeQuotaFullyUsedInfo
       - annotations:
           description: Namespace {{ $labels.namespace }} is using {{ $values.A.Value | humanizePercentage }} of its {{ $labels.resource }} quota.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubequotaexceeded
@@ -1111,7 +1111,7 @@ groups:
           severity: info
         noDataState: OK
         title: CPUThrottlingHigh
-        uid: CPUThrottlingHigh-info
+        uid: CPUThrottlingHighInfo
   - folder: Kubernetes
     interval: 1m
     name: kubernetes-storage
@@ -1162,7 +1162,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubePersistentVolumeFillingUp (severity=critical)
-        uid: KubePersistentVolumeFillingUp-critical
+        uid: KubePersistentVolumeFillingUpCritical
       - annotations:
           description: Based on recent sampling, the PersistentVolume claimed by {{ $labels.persistentvolumeclaim }} in Namespace {{ $labels.namespace }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} is expected to fill up within four days. Currently {{ $values.A.Value | humanizePercentage }} is available.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumefillingup
@@ -1256,7 +1256,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubePersistentVolumeInodesFillingUp (severity=critical)
-        uid: KubePVInodesFillingUp-critical
+        uid: KubePVInodesFillingUpCritical
       - annotations:
           description: Based on recent sampling, the PersistentVolume claimed by {{ $labels.persistentvolumeclaim }} in Namespace {{ $labels.namespace }} {{ with $labels.cluster -}} on Cluster {{ . }} {{- end }} is expected to run out of inodes within four days. Currently {{ $values.A.Value | humanizePercentage }} of its inodes are free.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepersistentvolumeinodesfillingup
@@ -1340,7 +1340,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubePersistentVolumeErrors
-        uid: KubePersistentVolumeErrors-critical
+        uid: KubePersistentVolumeErrorsCritical
   - folder: Kubernetes
     interval: 1m
     name: kubernetes-system
@@ -1465,7 +1465,7 @@ groups:
           short: 5m
         noDataState: OK
         title: KubeAPIErrorBudgetBurn (long=1h, severity=critical, short=5m)
-        uid: KubeAPIErrorBudgetBurn-1h-critical-5m
+        uid: KubeAPIErrorBudgetBurn1hCritical5m
       - annotations:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
@@ -1505,7 +1505,7 @@ groups:
           short: 30m
         noDataState: OK
         title: KubeAPIErrorBudgetBurn (long=6h, severity=critical, short=30m)
-        uid: KubeAPIErrorBudgetBurn-6h-critical-30m
+        uid: KubeAPIErrorBudgetBurn6hCritical30m
       - annotations:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
@@ -1545,7 +1545,7 @@ groups:
           short: 2h
         noDataState: OK
         title: KubeAPIErrorBudgetBurn (long=1d, severity=warning, short=2h)
-        uid: KubeAPIErrorBudgetBurn-1d-2h
+        uid: KubeAPIErrorBudgetBurn1d2h
       - annotations:
           description: The Kube API server is burning too much error budget.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapierrorbudgetburn
@@ -1585,7 +1585,7 @@ groups:
           short: 6h
         noDataState: OK
         title: KubeAPIErrorBudgetBurn (long=3d, severity=warning, short=6h)
-        uid: KubeAPIErrorBudgetBurn-3d-6h
+        uid: KubeAPIErrorBudgetBurn3d6h
   - folder: Kubernetes
     interval: 1m
     name: kubernetes-system-apiserver
@@ -1666,7 +1666,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeClientCertificateExpiration (severity=critical)
-        uid: KubeClientCertificateExpiration-critical
+        uid: KubeClientCertificateExpirationCritical
       - annotations:
           description: Kubernetes aggregated API {{ $labels.instance }}/{{ $labels.name }} has reported {{ $labels.reason }} errors.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeaggregatedapierrors
@@ -1774,7 +1774,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeAPIDown
-        uid: KubeAPIDown-critical
+        uid: KubeAPIDownCritical
       - annotations:
           description: A KubeAPI instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeapiinstanceunreachable
@@ -1927,7 +1927,7 @@ groups:
           severity: info
         noDataState: OK
         title: KubeNodePressure
-        uid: KubeNodePressure-info
+        uid: KubeNodePressureInfo
       - annotations:
           description: "{{ $labels.node }} is unreachable and some workloads may be rescheduled."
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodeunreachable
@@ -2011,7 +2011,7 @@ groups:
           severity: info
         noDataState: OK
         title: KubeletTooManyPods
-        uid: KubeletTooManyPods-info
+        uid: KubeletTooManyPodsInfo
       - annotations:
           description: The readiness status of node {{ $labels.node }} has changed {{ $values.A.Value }} times in the last 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubenodereadinessflapping
@@ -2090,7 +2090,7 @@ groups:
           severity: info
         noDataState: OK
         title: KubeNodeEviction
-        uid: KubeNodeEviction-info
+        uid: KubeNodeEvictionInfo
       - annotations:
           description: The Kubelet Pod Lifecycle Event Generator has a 99th percentile duration of {{ $values.A.Value }} seconds on node {{ $labels.node }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletplegdurationhigh
@@ -2245,7 +2245,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeletClientCertificateExpiration (severity=critical)
-        uid: KubeletClientCertExpiration-critical
+        uid: KubeletClientCertExpirationCritical
       - annotations:
           description: Server certificate for Kubelet on node {{ $labels.node }} expires in {{ $values.A.Value | humanizeDuration }}.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletservercertificateexpiration
@@ -2317,7 +2317,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeletServerCertificateExpiration (severity=critical)
-        uid: KubeletServerCertExpiration-critical
+        uid: KubeletServerCertExpirationCritical
       - annotations:
           description: Kubelet on node {{ $labels.node }} has failed to renew its client certificate ({{ $values.A.Value | humanize }} errors in the last 5 minutes).
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeletclientcertificaterenewalerrors
@@ -2463,7 +2463,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeletDown
-        uid: KubeletDown-critical
+        uid: KubeletDownCritical
   - folder: Kubernetes
     interval: 1m
     name: kubernetes-system-scheduler
@@ -2504,7 +2504,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeSchedulerDown
-        uid: KubeSchedulerDown-critical
+        uid: KubeSchedulerDownCritical
       - annotations:
           description: A KubeScheduler instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeschedulerinstanceunreachable
@@ -2581,7 +2581,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeControllerManagerDown
-        uid: KubeControllerManagerDown-critical
+        uid: KubeControllerManagerDownCritical
       - annotations:
           description: A KubeControllerManager instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubecontrollermanagerinstanceunreachable
@@ -2658,7 +2658,7 @@ groups:
           severity: critical
         noDataState: OK
         title: KubeProxyDown
-        uid: KubeProxyDown-critical
+        uid: KubeProxyDownCritical
       - annotations:
           description: A KubeProxy instance has been unreachable for more than 15 minutes.
           runbook_url: https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubeproxyinstanceunreachable

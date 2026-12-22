@@ -282,7 +282,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NginxUpstreamNoReadyPeers (protocol=http, severity=warning)
-        uid: NginxUpstreamNoReadyPeers-http
+        uid: NginxUpstreamNoReadyPeersHttp
       - annotations:
           description: Check primary and backup peers, probe thresholds and recent reloads.
           summary: No eligible peer is ready for {{ $labels.upstream }}.
@@ -317,7 +317,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NginxUpstreamNoReadyPeers (protocol=stream, severity=warning)
-        uid: NginxUpstreamNoReadyPeers-stream
+        uid: NginxUpstreamNoReadyPeersStream
   - folder: Platform health
     interval: 1m
     name: platform-runtime

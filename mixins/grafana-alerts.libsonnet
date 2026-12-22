@@ -1,3 +1,14 @@
+local titleCaseQualifier(value) =
+  local tokens = std.split(std.join('', [
+    if std.member('abcdefghijklmnopqrstuvwxyz0123456789', std.asciiLower(character)) then character else ' '
+    for character in std.stringChars(value)
+  ]), ' ');
+  std.join('', [
+    std.asciiUpper(token[0]) + std.asciiLower(token[1:])
+    for token in tokens
+    if token != ''
+  ]);
+
 function(groups, folder, overrides={})
   local names = [rule.alert for group in groups for rule in group.rules];
   {
@@ -13,7 +24,7 @@ function(groups, folder, overrides={})
           local annotations = std.get(rule, 'annotations', {});
           local override = std.get(overrides, rule.alert, {});
           local qualifiers = [
-            labels[key]
+            titleCaseQualifier(labels[key])
             for key in std.objectFields(labels)
             if key != 'owner' && (
               key != 'severity' || (
@@ -22,7 +33,7 @@ function(groups, folder, overrides={})
             )
           ];
           local settings = {
-            uid: std.join('-', [std.get(override, 'uidStem', rule.alert)] + qualifiers),
+            uid: std.get(override, 'uidStem', rule.alert) + std.join('', qualifiers),
             title: rule.alert + (
               if std.count(names, rule.alert) == 1 then ''
               else ' (%s)' % std.join(', ', [key + '=' + labels[key] for key in std.objectFields(labels) if key != 'owner'])

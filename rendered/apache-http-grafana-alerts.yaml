@@ -38,7 +38,7 @@ groups:
           severity: info
         noDataState: OK
         title: ApacheRestart
-        uid: ApacheRestart-info
+        uid: ApacheRestartInfo
       - annotations:
           description: |-
             Apache workers in busy state approach the max workers count 80% workers busy on {{ $labels.instance }}.
