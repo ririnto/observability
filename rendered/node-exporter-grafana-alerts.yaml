@@ -45,7 +45,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeFilesystemSpaceFillingUp (severity=warning)
-        uid: obs-85355ddf0b7130b43acf368c837e7655
+        uid: NodeFilesystemSpaceFillingUp
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available space left and is filling up fast.
           summary: Filesystem is predicted to run out of space within the next 4 hours.
@@ -86,7 +86,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemSpaceFillingUp (severity=critical)
-        uid: obs-c43b9996f90452fdd10df88e14496850
+        uid: NodeFilesystemSpaceFillingUp-critical
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available space left.
           summary: Filesystem has less than 5% space left.
@@ -125,7 +125,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeFilesystemAlmostOutOfSpace (severity=warning)
-        uid: obs-162cc73ade9b64445a33eea1084b9a79
+        uid: NodeFilesystemAlmostOutOfSpace
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available space left.
           summary: Filesystem has less than 3% space left.
@@ -164,7 +164,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemAlmostOutOfSpace (severity=critical)
-        uid: obs-6e5ac8a2f00b3e808afc0b8caddbdbfd
+        uid: NodeFilesystemAlmostOutOfSpace-critical
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available inodes left and is filling up.
           summary: Filesystem is predicted to run out of inodes within the next 24 hours.
@@ -205,7 +205,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeFilesystemFilesFillingUp (severity=warning)
-        uid: obs-f93f1291545e0f39401f79b6998ef7e8
+        uid: NodeFilesystemFilesFillingUp
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available inodes left and is filling up fast.
           summary: Filesystem is predicted to run out of inodes within the next 4 hours.
@@ -246,7 +246,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemFilesFillingUp (severity=critical)
-        uid: obs-e55212fbc386008dfbaa3acf330dbbb9
+        uid: NodeFilesystemFilesFillingUp-critical
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available inodes left.
           summary: Filesystem has less than 5% inodes left.
@@ -285,7 +285,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeFilesystemAlmostOutOfFiles (severity=warning)
-        uid: obs-fae1092372a4933372df50a0c5184482
+        uid: NodeFilesystemAlmostOutOfFiles
       - annotations:
           description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $values.A.Value }}% available inodes left.
           summary: Filesystem has less than 3% inodes left.
@@ -324,7 +324,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFilesystemAlmostOutOfFiles (severity=critical)
-        uid: obs-308e26de5a95de882155652f1308c324
+        uid: NodeFilesystemAlmostOutOfFiles-critical
       - annotations:
           description: "{{ $labels.instance }} interface {{ $labels.device }} had a receive error ratio of {{ $values.A.Value | humanizePercentage }} over the last two minutes."
           summary: Network interface is reporting many receive errors.
@@ -359,7 +359,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeNetworkReceiveErrs
-        uid: obs-4652565a60e6487b8a5531c5d3467fcf
+        uid: NodeNetworkReceiveErrs
       - annotations:
           description: "{{ $labels.instance }} interface {{ $labels.device }} had a transmit error ratio of {{ $values.A.Value | humanizePercentage }} over the last two minutes."
           summary: Network interface is reporting many transmit errors.
@@ -394,7 +394,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeNetworkTransmitErrs
-        uid: obs-e5e6877deeb52e4c49e3601e71f0507f
+        uid: NodeNetworkTransmitErrs
       - annotations:
           description: "{{ $labels.instance }} {{ $values.A.Value | humanizePercentage }} of conntrack entries are used."
           summary: Number of conntrack are getting close to the limit.
@@ -429,7 +429,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeHighNumberConntrackEntriesUsed
-        uid: obs-1c229b691428503d70151aab337b6ce8
+        uid: NodeHighNumberConntrackEntriesUsed
       - annotations:
           description: Clock at {{ $labels.instance }} is out of sync by more than 0.05s. Ensure NTP is configured correctly on this host.
           summary: Clock skew detected.
@@ -474,7 +474,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeClockSkewDetected
-        uid: obs-e01b05429b329adc2f4ff5fa1248b931
+        uid: NodeClockSkewDetected
       - annotations:
           description: Clock at {{ $labels.instance }} is not synchronising. Ensure NTP is configured on this host.
           summary: Clock not synchronising.
@@ -511,7 +511,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeClockNotSynchronising
-        uid: obs-b01ff5081178663672da23d93afdcdb9
+        uid: NodeClockNotSynchronising
       - annotations:
           description: RAID array '{{ $labels.device }}' at {{ $labels.instance }} is in degraded state due to one or more disks failures. Number of spare drives is insufficient to fix issue automatically.
           summary: RAID Array is degraded.
@@ -546,7 +546,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeRAIDDegraded
-        uid: obs-94d107ded2bccd471057cd2cb52c55b7
+        uid: NodeRAIDDegraded-critical
       - annotations:
           description: At least one device in RAID array at {{ $labels.instance }} failed. Array '{{ $labels.device }}' needs attention and possibly a disk swap.
           summary: Failed device in RAID array.
@@ -581,7 +581,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeRAIDDiskFailure
-        uid: obs-6d5ea4b0d780474cbd80b0e4f4d11046
+        uid: NodeRAIDDiskFailure
       - annotations:
           description: File descriptors limit at {{ $labels.instance }} is currently at {{ printf "%.2f" $values.A.Value }}%.
           summary: Kernel is predicted to exhaust file descriptors limit soon.
@@ -618,7 +618,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeFileDescriptorLimit (severity=warning)
-        uid: obs-04b93a4a6c94a3d84ee015a113ebdd58
+        uid: NodeFileDescriptorLimit
       - annotations:
           description: File descriptors limit at {{ $labels.instance }} is currently at {{ printf "%.2f" $values.A.Value }}%.
           summary: Kernel is predicted to exhaust file descriptors limit soon.
@@ -655,7 +655,7 @@ groups:
           severity: critical
         noDataState: OK
         title: NodeFileDescriptorLimit (severity=critical)
-        uid: obs-7b8c48bce9e193d584db70fbda6ba73e
+        uid: NodeFileDescriptorLimit-critical
       - annotations:
           description: |-
             CPU usage at {{ $labels.instance }} has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}%.
@@ -691,7 +691,7 @@ groups:
           severity: info
         noDataState: OK
         title: NodeCPUHighUsage
-        uid: obs-48ec9d1d6b45263e2f125680010b72ed
+        uid: NodeCPUHighUsage-info
       - annotations:
           description: |-
             System load per core at {{ $labels.instance }} has been above 2 for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.
@@ -729,7 +729,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeSystemSaturation
-        uid: obs-f37c750d8f62b0006fbefea654dda64e
+        uid: NodeSystemSaturation
       - annotations:
           description: |-
             Memory major pages are occurring at very high rate at {{ $labels.instance }}, 500 major page faults per second for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.
@@ -766,7 +766,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeMemoryMajorPagesFaults
-        uid: obs-917c53e94502abacffddc5466a370d12
+        uid: NodeMemoryMajorPagesFaults
       - annotations:
           description: |-
             Memory is filling up at {{ $labels.instance }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $values.A.Value }}%.
@@ -802,7 +802,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeMemoryHighUtilization
-        uid: obs-d80e582cd33ef61e58d6a5884826e413
+        uid: NodeMemoryHighUtilization
       - annotations:
           description: |-
             Disk IO queue (aqu-sq) is high on {{ $labels.device }} at {{ $labels.instance }}, has been above 10 for the last 30 minutes, is currently at {{ printf "%.2f" $values.A.Value }}.
@@ -839,7 +839,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeDiskIOSaturation
-        uid: obs-a118b5e26f72fe521529fb78bcd38def
+        uid: NodeDiskIOSaturation
       - annotations:
           description: Systemd service {{ $labels.name }} has entered failed state at {{ $labels.instance }}
           summary: Systemd service has entered failed state.
@@ -874,7 +874,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeSystemdServiceFailed
-        uid: obs-2b900a8b861f50f29061dc241c2fcc30
+        uid: NodeSystemdServiceFailed
       - annotations:
           description: Systemd service {{ $labels.name }} has being restarted too many times at {{ $labels.instance }} for the last 15 minutes. Please check if service is crash looping.
           summary: Systemd service keeps restaring, possibly crash looping.
@@ -909,7 +909,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeSystemdServiceCrashlooping
-        uid: obs-a705e7318c8462b069a47804216ae4a8
+        uid: NodeSystemdServiceCrashlooping
       - annotations:
           description: Bonding interface {{ $labels.master }} on {{ $labels.instance }} is in degraded state due to one or more slave failures.
           summary: Bonding interface is degraded.
@@ -944,4 +944,4 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeBondingDegraded
-        uid: obs-4a974da7f1ea54c95c2c19e56fa4e38a
+        uid: NodeBondingDegraded

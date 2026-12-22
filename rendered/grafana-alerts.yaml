@@ -38,7 +38,7 @@ groups:
           severity: warning
         noDataState: OK
         title: StaticTargetScrapeFailed
-        uid: obs-088f6c8cacab63d35da08d6ff03f79c9
+        uid: StaticTargetScrapeFailed
       - annotations:
           description: Check the configured scrape URI, mod_status access rules, and the Apache service.
           summary: The Apache exporter cannot read Apache status at {{ $labels.instance }}.
@@ -72,7 +72,7 @@ groups:
           severity: warning
         noDataState: OK
         title: ApacheStatusScrapeFailed
-        uid: obs-71bafa410778245f7474aec835576971
+        uid: ApacheStatusScrapeFailed
       - annotations:
           description: Check server health and connectivity in the affected backend.
           summary: HAProxy backend {{ $labels.proxy }} is down at {{ $labels.instance }}.
@@ -106,7 +106,7 @@ groups:
           severity: warning
         noDataState: OK
         title: HAProxyBackendDown
-        uid: obs-63ee29383946d11bcd71983b75963823
+        uid: HAProxyBackendDown
       - annotations:
           description: Check the configured textfile directories, permissions, and Prometheus format of the metric files.
           summary: Node Exporter could not read textfile metrics at {{ $labels.instance }}.
@@ -140,7 +140,7 @@ groups:
           severity: warning
         noDataState: OK
         title: NodeTextFileCollectorScrapeError
-        uid: obs-56c2bc652a3f646de4d98c9b9ce5908d
+        uid: NodeTextFileCollectorScrapeError
   - folder: Static targets
     interval: 1m
     name: Vector pipeline
@@ -213,4 +213,4 @@ groups:
           severity: warning
         noDataState: OK
         title: VectorUnintentionalEventLoss
-        uid: obs-3c7d8c90587f19402e2f3f5b8a5370f1
+        uid: VectorUnintentionalEventLoss

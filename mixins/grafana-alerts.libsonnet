@@ -11,15 +11,25 @@ function(groups, folder, overrides={})
         rules: [
           local labels = std.get(rule, 'labels', {});
           local annotations = std.get(rule, 'annotations', {});
+          local override = std.get(overrides, rule.alert, {});
+          local qualifiers = [
+            labels[key]
+            for key in std.objectFields(labels)
+            if key != 'owner' && (
+              key != 'severity' || (
+                labels[key] != 'warning' && !std.endsWith(std.asciiLower(rule.alert), std.asciiLower(labels[key]))
+              )
+            )
+          ];
           local settings = {
-            uid: 'obs-' + std.md5(std.manifestJsonEx([folder, group.name, rule.alert, labels], '')),
+            uid: std.join('-', [std.get(override, 'uidStem', rule.alert)] + qualifiers),
             title: rule.alert + (
               if std.count(names, rule.alert) == 1 then ''
               else ' (%s)' % std.join(', ', [key + '=' + labels[key] for key in std.objectFields(labels) if key != 'owner'])
             ),
             query: rule.expr,
             math: 'is_null($A) == 0',
-          } + std.get(overrides, rule.alert, {});
+          } + override;
           {
             uid: settings.uid,
             [if 'panel' in settings then 'dashboardUid']: settings.panel.dashboard,
