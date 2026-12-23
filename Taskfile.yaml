@@ -62,7 +62,7 @@ tasks:
       - task: generate:inputs
 
   prepare:tools:
-    internal: true
+    desc: Builds the executables used by the checks and generators.
     dir: "{{.ROOT_DIR}}"
     run: once
     sources:
@@ -122,7 +122,7 @@ tasks:
           mkdir -p -- "$DESTINATION/grafana/provisioning/alerting"
           cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
         fi
-        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
+        PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
 
   check:deployment:
     desc: Checks the generated deployment bundles with the native Prometheus checker.
@@ -145,11 +145,12 @@ tasks:
           OUTPUT_DIR: "{{.BUNDLES}}/webhook"
           GRAFANA_NOTIFICATIONS: webhook
       - |-
+        export PATH={{.TOOLS_DIR | shellQuote}}:"$PATH"
         root={{.BUNDLES | shellQuote}}
         test ! -e "$root/grafana/grafana/provisioning/alerting/contact-points.yaml"
         directory="$root/webhook/grafana/provisioning/alerting"
         diff -qr -x contact-points.yaml "$root/grafana/grafana/provisioning/alerting" "$directory"
-        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
+        jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
           local rules = std.parseYaml(std.extVar("rules")).groups[0].rules;
           local contact = std.parseYaml(std.extVar("contact")).contactPoints[0];
           local dashboard = std.extVar("dashboard");
@@ -168,7 +169,7 @@ tasks:
         test ! -e "$root/grafana/prometheus/alertmanagers.json"
         for engine in prometheus grafana; do
           test -s "$root/$engine/grafana/provisioning/dashboards/classic.yaml"
-          {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-str-file source="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
+          jsonnet --ext-str-file source="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
             --ext-str-file alerts="$root/grafana/grafana/provisioning/alerting/grafana-alerts.yaml" -e '
             local source = std.parseYaml(std.extVar("source")).datasources[0];
             local query = std.parseYaml(std.extVar("alerts")).groups[0].rules[0].data[0];
@@ -179,15 +180,15 @@ tasks:
         echo '[{"targets":["exporter.invalid:8080"],"labels":{"cluster":"test"}}]' > "$directory/targets/nginx.json"
         echo '[{"targets":["alertmanager.invalid:9093"]}]' > "$directory/alertmanagers.json"
         echo '[{"targets":["dns.invalid:53"],"labels":{"prober":"blackbox.invalid:9115","cluster":"test"}}]' > "$directory/targets/dnsmasq.json"
-        {{.TOOLS_DIR | shellQuote}}/promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
-        {{.TOOLS_DIR | shellQuote}}/promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
-        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
+        promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
+        promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
+        jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
           local target = std.extVar("discovered")[0].labels;
           assert target.__scrape_interval__ == std.parseYaml(std.extVar("source")).datasources[0].jsonData.timeInterval;
           assert target.job == "nginx" && target.cluster == "test" && target.__metrics_path__ == "/status/format/prometheus";
           true'
-        {{.TOOLS_DIR | shellQuote}}/promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"
-        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-code-file probe="$root/probe.json" --ext-str-file config="$root/prometheus/blackbox/blackbox.yml" -e '
+        promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"
+        jsonnet --ext-code-file probe="$root/probe.json" --ext-str-file config="$root/prometheus/blackbox/blackbox.yml" -e '
           local target = std.extVar("probe")[0].labels;
           local module = std.parseYaml(std.extVar("config")).modules[target.__param_module];
           assert module.prober == "dns" && target.__param_target == "dns.invalid:53" && target.instance == target.__param_target;
@@ -346,22 +347,23 @@ tasks:
     cmds:
       - mkdir -p "$BUNDLE_DIR"
       - >-
-        GOGC="${GOGC:-200}" {{.TOOLS_DIR | shellQuote}}/jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
+        PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" GOGC="${GOGC:-200}" jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
 
   check:rules:
     desc: Validates and lints the Prometheus rule files and runs the promtool unit tests.
     deps: *prepared_tools
     cmds:
-      - "{{.TOOLS_DIR | shellQuote}}/promtool check rules --lint-fatal rendered/*-rules.yaml"
-      - "{{.TOOLS_DIR | shellQuote}}/pint --offline lint --min-severity=info rendered/*-rules.yaml"
       - |-
         set -e
+        export PATH={{.TOOLS_DIR | shellQuote}}:"$PATH"
+        promtool check rules --lint-fatal rendered/*-rules.yaml
+        pint --offline lint --min-severity=info rendered/*-rules.yaml
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT
         mkdir -p "$directory/tests/prometheus"
         ln -s "$PWD/rendered" "$directory/rendered"
-        {{.TOOLS_DIR | shellQuote}}/jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
-        {{.TOOLS_DIR | shellQuote}}/promtool test rules "$directory/tests/prometheus/"*.json
+        jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
+        promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
     desc: Compares Prometheus and Grafana alert evaluation, routing labels, and provisioning defaults.
     deps: *prepared_tools
@@ -372,21 +374,24 @@ tasks:
     desc: Validates the Alertmanager configuration and its routing test.
     deps: *prepared_tools
     cmds:
-      - "{{.TOOLS_DIR | shellQuote}}/amtool check-config rendered/alertmanager.yaml"
-      - "{{.TOOLS_DIR | shellQuote}}/amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns"
+      - |-
+        export PATH={{.TOOLS_DIR | shellQuote}}:"$PATH"
+        amtool check-config rendered/alertmanager.yaml
+        amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns
   check:dashboard:
     desc: Checks dashboards against the embedded Grafana 10 schema and rejects the invalid fixture.
     deps: *prepared_tools
     cmds:
       - |-
         set -e
+        export PATH={{.TOOLS_DIR | shellQuote}}:"$PATH"
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT
         checker={{.TOOLS_DIR | shellQuote}}/dashboardcheck
         "$checker" rendered/*-dashboards/*.json
         invalid=tests/fixtures/invalid-dashboard.json
         fixture="$directory/dashboard.json"
-        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-code-file dashboard="$invalid" -e '
+        jsonnet --ext-code-file dashboard="$invalid" -e '
           local dashboard = std.extVar("dashboard");
           dashboard { title: "Dashboard fixture" }
         ' > "$fixture"
@@ -422,20 +427,20 @@ tasks:
     desc: Reports shell formatting differences in tests and Git hooks.
     deps: *prepared_tools
     cmds:
-      - "{{.TOOLS_DIR | shellQuote}}/shfmt -d scripts tests .husky/pre-commit .husky/pre-push"
+      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" shfmt -d scripts tests .husky/pre-commit .husky/pre-push
   fix:shfmt:
     desc: Rewrites shell formatting in tests and Git hooks.
     deps: *prepared_tools
     cmds:
-      - "{{.TOOLS_DIR | shellQuote}}/shfmt -w scripts tests .husky/pre-commit .husky/pre-push"
+      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" shfmt -w scripts tests .husky/pre-commit .husky/pre-push
   check:jsonnet:
     desc: Reports Jsonnet formatting differences.
     deps: *prepared_tools
     cmds:
-      - "{{.TOOLS_DIR | shellQuote}}/jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
+      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
 
   fix:jsonnet:
     desc: Rewrites Jsonnet formatting.
     deps: *prepared_tools
     cmds:
-      - "{{.TOOLS_DIR | shellQuote}}/jsonnetfmt -i mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
+      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnetfmt -i mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet
