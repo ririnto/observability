@@ -25,11 +25,15 @@ try {
         "build",
         "-o",
         `${toolDirectory}/`,
-        "github.com/google/go-jsonnet/cmd/jsonnet",
-        "github.com/prometheus/prometheus/cmd/promtool"
+        "github.com/google/go-jsonnet/cmd/jsonnet"
       ],
       { cwd: root, stdio: "inherit" }
     );
+    execFileSync("go", ["-C", "tools/promtool", "install", "tool"], {
+      cwd: root,
+      env: { ...process.env, GOBIN: toolDirectory, GOWORK: "off" },
+      stdio: "inherit"
+    });
   }
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
@@ -135,7 +139,13 @@ try {
     JSON.stringify({
       evaluation_interval: evaluationInterval,
       rule_files: [ruleFile],
-      tests: [{ input_series: inputSeries, promql_expr_test: assertions }]
+      tests: [
+        {
+          interval: evaluationInterval,
+          input_series: inputSeries,
+          promql_expr_test: assertions
+        }
+      ]
     })
   );
   execFileSync(

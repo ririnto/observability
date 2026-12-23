@@ -54,7 +54,7 @@ Explicitly remove the unused contact point after reprovisioning.
 
 ### Verify an installation
 
-In Prometheus, open **Status** and choose [**Target health**](https://github.com/prometheus/prometheus/blob/v0.317.0/web/ui/mantine-ui/src/App.tsx).
+In Prometheus, open **Status** and choose [**Targets**](https://github.com/prometheus/prometheus/blob/v2.43.0/web/ui/react-app/src/Navbar.tsx).
 Check for an expected job, address, path, and cluster label, then query `up` for that job and instance.
 In Grafana, open [Scrape health](#diagnose-scrape-health) and confirm the same job and instance appear over a time range containing samples.
 In Prometheus mode, query Prometheus at `/api/v1/alertmanagers` and check the active targets for the intended endpoint.
@@ -72,7 +72,7 @@ Move the end time to investigate a past incident.
 | State | Evidence | Next step |
 | --- | --- | --- |
 | Healthy | The latest scrape succeeded and at least two attempts were recorded in the last five minutes. | Check the history for earlier failures and, for probes, inspect `probe_success` in **Platform health** as well. |
-| Down | The latest scrape failed, even if it was the only attempt. | Read the last error on the **Target health** page under **Status** in Prometheus and compare the endpoint with the [target reference](targets.md). |
+| Down | The latest scrape failed, even if it was the only attempt. | Read the last error on the **Targets** page under **Status** in Prometheus and compare the endpoint with the [target reference](targets.md). |
 | Sparse | The latest scrape succeeded but fewer than two samples arrived in five minutes. | Check the start time and scrape interval before assuming a collection gap. |
 | Missing | The series appeared in the selected range but has no current value at its end. | Compare service discovery and the target inventory for relabeling or planned removals. |
 

@@ -33,6 +33,7 @@ local edge = labels(path { source: 'east/shop/web', target: 'east/orders/api', i
 local failed = { response_code: '503' };
 local ok = { response_code: '200' };
 local case = fixture.buildRuleCase([]);
+local rankedRate(client) = std.pow(2, client);
 
 case('only source reports contribute and missing codes stay outside the error denominator', [
   traffic(failed, 60),
@@ -94,7 +95,7 @@ case('missing status and zero denominators do not imply a healthy error ratio or
   check(paths, 5, [[edge, 1]], mode='requests'),
 ]) +
 case('rank by failed rate and count paths outside the displayed set', [
-  traffic({ request_protocol: 'http2', source_canonical_service: 'client%d' % i, response_code: '404' }, 60 * i)
+  traffic({ request_protocol: 'http2', source_canonical_service: 'client%d' % i, response_code: '404' }, 60 * rankedRate(i))
   for i in std.range(1, 13)
 ], [], [
   check(paths, 3, [['{}', 13]]),
@@ -104,7 +105,7 @@ case('rank by failed rate and count paths outside the displayed set', [
       source: 'east/shop/client%d' % i,
       target: 'east/orders/api',
       id: 'east/shop/client%d>east/orders/api' % i,
-    }), i]
+    }), rankedRate(i)]
     for i in std.range(2, 13)
   ]),
 ]) +
