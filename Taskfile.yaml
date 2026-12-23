@@ -382,16 +382,31 @@ tasks:
   check:dashboard:
     desc: Validates the dashboards against the embedded Grafana schemas and rejects the invalid fixture.
     cmds:
-      - "{{.GO_RUN}}dashboardcheck rendered/*.json"
-      - "{{.GO_RUN}}dashboardcheck -classic rendered/*-dashboards/*.json"
       - |-
-        if result="$({{.GO_RUN}}dashboardcheck tests/fixtures/invalid-dashboard.json 2>&1)"; then
-          echo 'Invalid Grafana fixture passed.' >&2
-          exit 1
+        set -e
+        directory="$(mktemp -d)"
+        trap 'rm -rf -- "$directory"' EXIT
+        checker="${OBSERVABILITY_TOOL_DIR:-$directory}/dashboardcheck"
+        if [ -z "${OBSERVABILITY_TOOL_DIR:-}" ]; then
+          go build -o "$checker" ./cmd/dashboardcheck
         fi
-        case "$result" in
-          *'title: conflicting values'*) echo 'Grafana schema rejected the numeric title in the negative fixture.' ;;
-          *) printf '%s\n' "$result" >&2; exit 1 ;;
+        "$checker" rendered/*.json
+        "$checker" -classic rendered/*-dashboards/*.json
+        invalid=tests/fixtures/invalid-dashboard.json
+        fixture="$directory/dashboard.json"
+        {{.GO_TOOL}}jsonnet --ext-code-file dashboard="$invalid" -e '
+          local dashboard = std.extVar("dashboard");
+          assert std.type(dashboard.spec.title) == "number";
+          dashboard { spec+: { title: "Dashboard fixture" } }
+        ' > "$fixture"
+        "$checker" "$fixture"
+        cp -- "$invalid" "$fixture"
+        status=0
+        "$checker" "$fixture" 2> "$directory/diagnostic" || status=$?
+        case "$status" in
+          0) echo 'Invalid Grafana fixture passed.' >&2; exit 1 ;;
+          1) echo 'Grafana schema rejected the numeric title in the negative fixture.' ;;
+          *) cat "$directory/diagnostic" >&2; exit "$status" ;;
         esac
 
   check:rule-style:
