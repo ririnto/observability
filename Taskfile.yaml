@@ -20,9 +20,13 @@ tasks:
           TREE: vendor
           LINKS:
             map:
-              github.com/grafana/grafonnet/gen/grafonnet-v10.0.0: github.com/grafana/grafonnet
-              github.com/jsonnet-libs/docsonnet: github.com/jsonnet-libs/docsonnet
-              github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd
+              github.com/grafana/grafonnet/gen/grafonnet-v10.0.0:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-v10.0.0
+              github.com/jsonnet-libs/docsonnet:
+                MODULE: github.com/jsonnet-libs/docsonnet
+              github.com/jsonnet-libs/xtd:
+                MODULE: github.com/jsonnet-libs/xtd
 
   check:
     desc: Runs the Go-managed checks in parallel.
@@ -173,48 +177,76 @@ tasks:
           TREE: upstream
           LINKS:
             map:
-              coredns-mixin: github.com/povilasv/coredns-mixin
-              dnation-kubernetes-monitoring: github.com/dNationCloud/kubernetes-monitoring
-              grafana-jsonnet-libs: github.com/grafana/jsonnet-libs
-              kubernetes-mixin: github.com/kubernetes-sigs/kubernetes-mixin
-              node-exporter: github.com/prometheus/node_exporter
+              coredns-mixin:
+                MODULE: github.com/povilasv/coredns-mixin
+              dnation-kubernetes-monitoring:
+                MODULE: github.com/dNationCloud/kubernetes-monitoring
+              grafana-jsonnet-libs:
+                MODULE: github.com/grafana/jsonnet-libs
+              kubernetes-mixin:
+                MODULE: github.com/kubernetes-sigs/kubernetes-mixin
+              node-exporter:
+                MODULE: github.com/prometheus/node_exporter
       - task: generate:links
         vars:
           MODFILE: mixins/inputs/kubernetes-mixin.mod
           TREE: vendor/kubernetes-mixin
           LINKS:
             map:
-              github.com/grafana/grafonnet/gen/grafonnet-latest: github.com/grafana/grafonnet
-              github.com/grafana/grafonnet/gen/grafonnet-v11.1.0: github.com/grafana/grafonnet
-              github.com/jsonnet-libs/docsonnet/doc-util: github.com/jsonnet-libs/docsonnet
-              github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd
+              github.com/grafana/grafonnet/gen/grafonnet-latest:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-latest
+              github.com/grafana/grafonnet/gen/grafonnet-v11.1.0:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-v11.1.0
+              github.com/jsonnet-libs/docsonnet/doc-util:
+                MODULE: github.com/jsonnet-libs/docsonnet
+                SUBDIR: doc-util
+              github.com/jsonnet-libs/xtd:
+                MODULE: github.com/jsonnet-libs/xtd
       - task: generate:links
         vars:
           MODFILE: mixins/inputs/istio.mod
           TREE: vendor/istio
           LINKS:
             map:
-              github.com/grafana/grafonnet/gen/grafonnet-v11.0.0: github.com/grafana/grafonnet
-              github.com/grafana/grafonnet/gen/grafonnet-v11.4.0: github.com/grafana/grafonnet
-              github.com/jsonnet-libs/docsonnet/doc-util: github.com/jsonnet-libs/docsonnet
-              github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd
+              github.com/grafana/grafonnet/gen/grafonnet-v11.0.0:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-v11.0.0
+              github.com/grafana/grafonnet/gen/grafonnet-v11.4.0:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-v11.4.0
+              github.com/jsonnet-libs/docsonnet/doc-util:
+                MODULE: github.com/jsonnet-libs/docsonnet
+                SUBDIR: doc-util
+              github.com/jsonnet-libs/xtd:
+                MODULE: github.com/jsonnet-libs/xtd
       - task: generate:links
         vars:
           MODFILE: mixins/inputs/nginx-vts.mod
           TREE: vendor/nginx-vts
           LINKS:
             map:
-              github.com/grafana/grafonnet/gen/grafonnet-latest: github.com/grafana/grafonnet
-              github.com/grafana/grafonnet/gen/grafonnet-v13.0.0: github.com/grafana/grafonnet
-              github.com/jsonnet-libs/docsonnet/doc-util: github.com/jsonnet-libs/docsonnet
-              github.com/jsonnet-libs/xtd: github.com/jsonnet-libs/xtd
+              github.com/grafana/grafonnet/gen/grafonnet-latest:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-latest
+              github.com/grafana/grafonnet/gen/grafonnet-v13.0.0:
+                MODULE: github.com/grafana/grafonnet
+                SUBDIR: gen/grafonnet-v13.0.0
+              github.com/jsonnet-libs/docsonnet/doc-util:
+                MODULE: github.com/jsonnet-libs/docsonnet
+                SUBDIR: doc-util
+              github.com/jsonnet-libs/xtd:
+                MODULE: github.com/jsonnet-libs/xtd
       - task: generate:links
         vars:
           MODFILE: mixins/inputs/upstream.mod
           TREE: vendor/apache-http-coredns
           LINKS:
             map:
-              github.com/grafana/grafonnet-lib/grafonnet: github.com/grafana/grafonnet-lib
+              github.com/grafana/grafonnet-lib/grafonnet:
+                MODULE: github.com/grafana/grafonnet-lib
+                SUBDIR: grafonnet
       - |-
         if ! cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json"; then
         echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2
@@ -223,29 +255,24 @@ tasks:
 
   generate:links:
     internal: true
+    dir: "{{.ROOT_DIR}}"
     env:
       GOFLAGS: ""
       GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}https://proxy.golang.org,direct{{end}}"
     cmds:
-      - |-
-        link() {
-        if ! json="$(go mod download -modfile={{.MODFILE}} -json "$2")"; then
-        echo "$json" >&2
-        echo "Go did not provide $2." >&2
-        return 1
-        fi
-        directory=${json#*\"Dir\": \"}
-        directory=${directory%%\"*}
-        subpath="${1#"$2"}"
-        if [ "$subpath" = "$1" ]; then
-        subpath=""
-        fi
-        mkdir -p "{{.INPUTS_DIR}}/{{.TREE}}/$(dirname "$1")"
-        ln -sfn "$directory$subpath" "{{.INPUTS_DIR}}/{{.TREE}}/$1"
-        }
-        {{range $path, $module := .LINKS}}
-        link "{{$path}}" "{{$module}}"
-        {{end}}
+      - go mod download -modfile={{.MODFILE | shellQuote}}
+      - for:
+          var: LINKS
+        cmd: |-
+          set -e
+          module={{.ITEM.MODULE | shellQuote}}
+          directory="$(go list -mod=readonly -modfile={{.MODFILE | shellQuote}} -m -f '{{"{{.Dir}}"}}' "$module")"
+          test -n "$directory"
+          source="$directory"{{if .ITEM.SUBDIR}}/{{.ITEM.SUBDIR | shellQuote}}{{end}}
+          destination={{printf "%s/%s/%s" .INPUTS_DIR .TREE .KEY | shellQuote}}
+          test -d "$source"
+          mkdir -p "$(dirname "$destination")"
+          ln -sfn "$source" "$destination"
 
   generate:
     desc: Rebuilds rendered/ from the mixins, or writes the artifacts to OUTPUT_DIR without removing other files there.
