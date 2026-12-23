@@ -1,9 +1,9 @@
 version: 3
 
 vars:
-  GO_TOOL: "{{if .OBSERVABILITY_TOOL_DIR}}{{.OBSERVABILITY_TOOL_DIR | shellQuote}}/{{else}}go tool {{end}}"
-  GO_RUN: "{{if .OBSERVABILITY_TOOL_DIR}}{{.OBSERVABILITY_TOOL_DIR | shellQuote}}/{{else}}go run ./cmd/{{end}}"
-  INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/inputs{{end}}"
+  CACHE_DIR: "{{.ROOT_DIR}}/node_modules/.cache/observability"
+  TOOLS_DIR: '{{.OBSERVABILITY_TOOL_DIR | default (printf "%s/tools" .CACHE_DIR)}}'
+  INPUTS_DIR: "{{.CACHE_DIR}}/inputs"
 
   JSONNET_LIBS:
     map:
@@ -57,18 +57,43 @@ tasks:
 
   prepare:ci:
     desc: Builds the executables and links the Jsonnet inputs for CI.
-    requires:
-      vars: [OBSERVABILITY_TOOL_DIR]
     cmds:
-      - mkdir -p "$OBSERVABILITY_TOOL_DIR"
-      - GOBIN="$OBSERVABILITY_TOOL_DIR" go install tool
-      - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml ./cmd/workflowcheck
-      - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./.golangci/cmd/golangci-lint
-      - go test -c -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/workflowcheck
+      - task: prepare:tools
       - task: generate:inputs
+
+  prepare:tools:
+    internal: true
+    dir: "{{.ROOT_DIR}}"
+    run: once
+    sources:
+      - Taskfile.yaml
+      - go.mod
+      - go.sum
+      - cmd/**/*
+      - .golangci/cmd/**/*.go
+    generates:
+      - "{{.TOOLS_DIR}}/alertparity"
+      - "{{.TOOLS_DIR}}/alertparity.test"
+      - "{{.TOOLS_DIR}}/amtool"
+      - "{{.TOOLS_DIR}}/dashboardcheck"
+      - "{{.TOOLS_DIR}}/formatyaml"
+      - "{{.TOOLS_DIR}}/golangci-lint"
+      - "{{.TOOLS_DIR}}/jsonnet"
+      - "{{.TOOLS_DIR}}/jsonnetfmt"
+      - "{{.TOOLS_DIR}}/pint"
+      - "{{.TOOLS_DIR}}/promtool"
+      - "{{.TOOLS_DIR}}/shfmt"
+      - "{{.TOOLS_DIR}}/workflowcheck"
+      - "{{.TOOLS_DIR}}/workflowcheck.test"
+    cmds:
+      - mkdir -p {{.TOOLS_DIR | shellQuote}}
+      - GOBIN={{.TOOLS_DIR | shellQuote}} go install tool
+      - CGO_ENABLED=0 go build -o {{.TOOLS_DIR | shellQuote}}/ ./cmd/... ./.golangci/cmd/golangci-lint
+      - go test -c -o {{.TOOLS_DIR | shellQuote}}/ ./cmd/alertparity ./cmd/workflowcheck
 
   package:deployment:
     desc: Copies the rendered artifacts into a deployment bundle for one alert engine.
+    deps: &prepared_tools [prepare:tools]
     requires:
       vars:
         - name: ENGINE
@@ -97,7 +122,7 @@ tasks:
           mkdir -p -- "$DESTINATION/grafana/provisioning/alerting"
           cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
         fi
-        {{.GO_TOOL}}jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
+        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
 
   check:deployment:
     desc: Checks the generated deployment bundles with the native Prometheus checker.
@@ -124,7 +149,7 @@ tasks:
         test ! -e "$root/grafana/grafana/provisioning/alerting/contact-points.yaml"
         directory="$root/webhook/grafana/provisioning/alerting"
         diff -qr -x contact-points.yaml "$root/grafana/grafana/provisioning/alerting" "$directory"
-        {{.GO_TOOL}}jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
+        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
           local rules = std.parseYaml(std.extVar("rules")).groups[0].rules;
           local contact = std.parseYaml(std.extVar("contact")).contactPoints[0];
           local dashboard = std.extVar("dashboard");
@@ -143,7 +168,7 @@ tasks:
         test ! -e "$root/grafana/prometheus/alertmanagers.json"
         for engine in prometheus grafana; do
           test -s "$root/$engine/grafana/provisioning/dashboards/classic.yaml"
-          {{.GO_TOOL}}jsonnet --ext-str-file source="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
+          {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-str-file source="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
             --ext-str-file alerts="$root/grafana/grafana/provisioning/alerting/grafana-alerts.yaml" -e '
             local source = std.parseYaml(std.extVar("source")).datasources[0];
             local query = std.parseYaml(std.extVar("alerts")).groups[0].rules[0].data[0];
@@ -154,15 +179,15 @@ tasks:
         echo '[{"targets":["exporter.invalid:8080"],"labels":{"cluster":"test"}}]' > "$directory/targets/nginx.json"
         echo '[{"targets":["alertmanager.invalid:9093"]}]' > "$directory/alertmanagers.json"
         echo '[{"targets":["dns.invalid:53"],"labels":{"prober":"blackbox.invalid:9115","cluster":"test"}}]' > "$directory/targets/dnsmasq.json"
-        {{.GO_TOOL}}promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
-        {{.GO_TOOL}}promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
-        {{.GO_TOOL}}jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
+        {{.TOOLS_DIR | shellQuote}}/promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
+        {{.TOOLS_DIR | shellQuote}}/promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
+        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
           local target = std.extVar("discovered")[0].labels;
           assert target.__scrape_interval__ == std.parseYaml(std.extVar("source")).datasources[0].jsonData.timeInterval;
           assert target.job == "nginx" && target.cluster == "test" && target.__metrics_path__ == "/status/format/prometheus";
           true'
-        {{.GO_TOOL}}promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"
-        {{.GO_TOOL}}jsonnet --ext-code-file probe="$root/probe.json" --ext-str-file config="$root/prometheus/blackbox/blackbox.yml" -e '
+        {{.TOOLS_DIR | shellQuote}}/promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"
+        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-code-file probe="$root/probe.json" --ext-str-file config="$root/prometheus/blackbox/blackbox.yml" -e '
           local target = std.extVar("probe")[0].labels;
           local module = std.parseYaml(std.extVar("config")).modules[target.__param_module];
           assert module.prober == "dns" && target.__param_target == "dns.invalid:53" && target.instance == target.__param_target;
@@ -243,6 +268,7 @@ tasks:
           echo "No Jsonnet inputs at {{.INPUTS_DIR}}. Run go tool task generate once to populate them." >&2
           exit 1
         fi
+      - task: prepare:tools
       - task: generate:output
         vars:
           DESTINATION: "{{.OUTPUT_DIR}}"
@@ -310,7 +336,7 @@ tasks:
           fi
           mv "$artifact" "$destination"
         done
-      - CGO_ENABLED=0 {{.GO_RUN}}formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml
+      - '{{.TOOLS_DIR | shellQuote}}/formatyaml -strip-promql-comments "$OUTPUT_DIR"/*.yaml'
       - find "$OUTPUT_DIR" -type f \( -name '*.yaml' -o -name '*.json' \) -exec pnpm exec ultracite fix {} +
 
   generate:bundle:
@@ -320,51 +346,47 @@ tasks:
     cmds:
       - mkdir -p "$BUNDLE_DIR"
       - >-
-        GOGC="${GOGC:-200}" {{.GO_TOOL}}jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
+        GOGC="${GOGC:-200}" {{.TOOLS_DIR | shellQuote}}/jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
 
   check:rules:
     desc: Validates and lints the Prometheus rule files and runs the promtool unit tests.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_TOOL}}promtool check rules --lint-fatal rendered/*-rules.yaml"
-      - "{{.GO_TOOL}}pint --offline lint --min-severity=info rendered/*-rules.yaml"
+      - "{{.TOOLS_DIR | shellQuote}}/promtool check rules --lint-fatal rendered/*-rules.yaml"
+      - "{{.TOOLS_DIR | shellQuote}}/pint --offline lint --min-severity=info rendered/*-rules.yaml"
       - |-
         set -e
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT
         mkdir -p "$directory/tests/prometheus"
         ln -s "$PWD/rendered" "$directory/rendered"
-        {{.GO_TOOL}}jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
-        {{.GO_TOOL}}promtool test rules "$directory/tests/prometheus/"*.json
+        {{.TOOLS_DIR | shellQuote}}/jsonnet -m "$directory/tests/prometheus" tests/prometheus/fixtures.jsonnet
+        {{.TOOLS_DIR | shellQuote}}/promtool test rules "$directory/tests/prometheus/"*.json
   check:alert-parity:
     desc: Compares Prometheus and Grafana alert evaluation, routing labels, and provisioning defaults.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_RUN}}alertparity rendered"
-      - |-
-        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ]; then
-          "$OBSERVABILITY_TOOL_DIR/alertparity.test" -test.v
-        else
-          go test -count=1 -v ./cmd/alertparity
-        fi
+      - "{{.TOOLS_DIR | shellQuote}}/alertparity rendered"
+      - "{{.TOOLS_DIR | shellQuote}}/alertparity.test -test.v"
   check:alertmanager:
     desc: Validates the Alertmanager configuration and its routing test.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_TOOL}}amtool check-config rendered/alertmanager.yaml"
-      - "{{.GO_TOOL}}amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns"
+      - "{{.TOOLS_DIR | shellQuote}}/amtool check-config rendered/alertmanager.yaml"
+      - "{{.TOOLS_DIR | shellQuote}}/amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns"
   check:dashboard:
     desc: Checks dashboards against the embedded Grafana 10 schema and rejects the invalid fixture.
+    deps: *prepared_tools
     cmds:
       - |-
         set -e
         directory="$(mktemp -d)"
         trap 'rm -rf -- "$directory"' EXIT
-        checker="${OBSERVABILITY_TOOL_DIR:-$directory}/dashboardcheck"
-        if [ -z "${OBSERVABILITY_TOOL_DIR:-}" ]; then
-          go build -o "$checker" ./cmd/dashboardcheck
-        fi
+        checker={{.TOOLS_DIR | shellQuote}}/dashboardcheck
         "$checker" rendered/*-dashboards/*.json
         invalid=tests/fixtures/invalid-dashboard.json
         fixture="$directory/dashboard.json"
-        {{.GO_TOOL}}jsonnet --ext-code-file dashboard="$invalid" -e '
+        {{.TOOLS_DIR | shellQuote}}/jsonnet --ext-code-file dashboard="$invalid" -e '
           local dashboard = std.extVar("dashboard");
           dashboard { title: "Dashboard fixture" }
         ' > "$fixture"
@@ -380,42 +402,40 @@ tasks:
 
   check:rule-style:
     desc: Checks YAML rule style.
+    deps: *prepared_tools
     cmds:
-      - CGO_ENABLED=0 {{.GO_RUN}}formatyaml -check rendered/*.yaml
+      - "{{.TOOLS_DIR | shellQuote}}/formatyaml -check rendered/*.yaml"
 
   check:workflows:
     desc: Checks workflow release refs and inputs, and runs the Go checker tests.
+    deps: *prepared_tools
     cmds:
-      - |-
-        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ]; then
-          (cd cmd/workflowcheck && "$OBSERVABILITY_TOOL_DIR/workflowcheck.test" -test.v)
-        else
-          go test -count=1 -v ./cmd/workflowcheck
-        fi
-      - "{{.GO_RUN}}workflowcheck .github/workflows"
+      - "(cd cmd/workflowcheck && {{.TOOLS_DIR | shellQuote}}/workflowcheck.test -test.v)"
+      - "{{.TOOLS_DIR | shellQuote}}/workflowcheck .github/workflows"
 
   check:go:
     desc: Runs golangci-lint over the Go sources.
+    deps: *prepared_tools
     cmds:
-      - |-
-        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ]; then
-          exec "$OBSERVABILITY_TOOL_DIR/golangci-lint" run ./...
-        fi
-        exec go run ./.golangci/cmd/golangci-lint run ./...
+      - "{{.TOOLS_DIR | shellQuote}}/golangci-lint run ./..."
   check:shfmt:
     desc: Reports shell formatting differences in tests and Git hooks.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_TOOL}}shfmt -d scripts tests .husky/pre-commit .husky/pre-push"
+      - "{{.TOOLS_DIR | shellQuote}}/shfmt -d scripts tests .husky/pre-commit .husky/pre-push"
   fix:shfmt:
     desc: Rewrites shell formatting in tests and Git hooks.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_TOOL}}shfmt -w scripts tests .husky/pre-commit .husky/pre-push"
+      - "{{.TOOLS_DIR | shellQuote}}/shfmt -w scripts tests .husky/pre-commit .husky/pre-push"
   check:jsonnet:
     desc: Reports Jsonnet formatting differences.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_TOOL}}jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
+      - "{{.TOOLS_DIR | shellQuote}}/jsonnetfmt --test mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
 
   fix:jsonnet:
     desc: Rewrites Jsonnet formatting.
+    deps: *prepared_tools
     cmds:
-      - "{{.GO_TOOL}}jsonnetfmt -i mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
+      - "{{.TOOLS_DIR | shellQuote}}/jsonnetfmt -i mixins/*.jsonnet mixins/*.libsonnet tests/prometheus/*.jsonnet tests/prometheus/*.libsonnet"
