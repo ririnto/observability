@@ -3,7 +3,14 @@ linters:
   default: standard
   enable:
     - gocritic
+    - nilaway
   settings:
+    custom:
+      nilaway:
+        type: module
+        description: Detects potential nil dereferences.
+        settings:
+          include-pkgs: github.com/ririnto/observability
     gocritic:
       disable-all: true
       enabled-checks:

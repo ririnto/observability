@@ -58,10 +58,6 @@ jobs:
           CHECK_BUDGET_SECONDS: "22.5"
           GOLANGCI_LINT_CACHE: ${{ runner.temp }}/observability-golangci-lint
           GOPROXY: off
-      - name: Check Go nil safety
-        run: go tool task check:nilaway
-        env:
-          GOPROXY: off
 
   lean-proof:
     runs-on: ubuntu-22.04

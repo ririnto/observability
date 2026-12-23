@@ -5,18 +5,17 @@ go 1.26.12
 tool (
 	github.com/cloudflare/pint/cmd/pint
 	github.com/go-task/task/v3/cmd/task
-	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	github.com/google/go-jsonnet/cmd/jsonnet
 	github.com/google/go-jsonnet/cmd/jsonnetfmt
 	github.com/prometheus/alertmanager/cmd/amtool
 	github.com/prometheus/prometheus/cmd/promtool
-	go.uber.org/nilaway/cmd/nilaway
 	mvdan.cc/sh/v3/cmd/shfmt
 )
 
 require (
 	cuelang.org/go v0.18.0
 	github.com/dNationCloud/kubernetes-monitoring v3.0.0+incompatible
+	github.com/golangci/golangci-lint/v2 v2.16.0
 	github.com/grafana/grafonnet v0.0.0-20261023115942-8de2f3c83a38
 	github.com/grafana/grafonnet-lib v0.1.0
 	github.com/grafana/jsonnet-libs v0.0.0-20261123142606-59b6c850610f
@@ -26,6 +25,7 @@ require (
 	github.com/povilasv/coredns-mixin v0.0.0-20230425155310-eb356cfbdcb9
 	github.com/prometheus/node_exporter v1.13.1
 	github.com/prometheus/prometheus v0.43.0
+	go.uber.org/nilaway v0.0.0-20261112030514-ccd005690d1e
 	go.yaml.in/yaml/v3 v3.0.6
 )
 
@@ -228,7 +228,6 @@ require (
 	github.com/golangci/dupl v0.0.0-20260401084720-c99c5cf5c202 // indirect
 	github.com/golangci/go-printf-func-name v0.1.1 // indirect
 	github.com/golangci/gofmt v0.0.0-20260820135601-e84e05053792 // indirect
-	github.com/golangci/golangci-lint/v2 v2.16.0 // indirect
 	github.com/golangci/golines v0.16.1 // indirect
 	github.com/golangci/misspell v0.8.0 // indirect
 	github.com/golangci/plugin-module-register v0.1.2 // indirect
@@ -450,7 +449,6 @@ require (
 	go.uber.org/automaxprocs v1.5.2 // indirect
 	go.uber.org/goleak v1.3.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	go.uber.org/nilaway v0.0.0-20261112030514-ccd005690d1e // indirect
 	go.uber.org/ratelimit v0.2.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
