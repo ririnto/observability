@@ -41,6 +41,7 @@ function(groups, folder, overrides={})
             query: rule.expr,
             math: 'is_null($A) == 0',
           } + override;
+          assert !std.objectHas(rule, 'keep_firing_for') : rule.alert + ' uses keep_firing_for, which Grafana 10.0.2 cannot provision';
           {
             uid: settings.uid,
             [if 'panel' in settings then 'dashboardUid']: settings.panel.dashboard,
@@ -50,7 +51,6 @@ function(groups, folder, overrides={})
             noDataState: 'OK',
             execErrState: 'Error',
             'for': std.get(rule, 'for', '0s'),
-            [if 'keep_firing_for' in rule then 'keepFiringFor']: rule.keep_firing_for,
             isPaused: true,
             labels: labels { owner: 'grafana', prometheus_alertname: rule.alert },
             annotations: {

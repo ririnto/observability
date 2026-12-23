@@ -29,7 +29,7 @@ For Classic dashboards, mount `grafana/dashboards/` at `/var/lib/grafana/dashboa
 The file provider uses the integration subdirectories as folders and leaves existing dashboards in place when a file disappears.
 Review existing dashboard UIDs before enabling the provider.
 A matching UID updates an existing dashboard.
-Remove obsolete dashboards explicitly, and import the V2 resource from `grafana/v2/` separately.
+Remove obsolete dashboards explicitly.
 In Grafana mode, provision `grafana/provisioning/alerting/` and enable the selected rules after checking their routing.
 
 ### Upgrade Grafana alert UIDs
@@ -44,13 +44,13 @@ Dashboard links keep their existing UIDs.
 
 The default Grafana bundle leaves notification policies and contact points unchanged.
 For a dedicated webhook, package with `ENGINE=grafana GRAFANA_NOTIFICATIONS=webhook` and set `OBSERVABILITY_WEBHOOK_URL` in the Grafana server environment before provisioning.
-This mode creates the `observability-webhook` contact point and routes the bundled Grafana rules directly to it, without replacing the organization's policy tree.
+This mode creates the `observability-webhook` contact point.
 The [bundle definition](../mixins/deployment.jsonnet) sets the contact point name and UID.
 Reserve both for the bundle.
-Verify the destination with Grafana's test notification before unpausing any rule.
-Package again without `GRAFANA_NOTIFICATIONS=webhook` to return to policy routing.
-The repackaged rule files have no direct receiver.
-Explicitly remove the unused contact point after reprovisioning.
+In Grafana, add a child policy to the existing tree that matches `owner = grafana` and selects `observability-webhook`.
+Place it ahead of any broader sibling that would otherwise catch the bundled rules.
+Verify the destination and policy with a matching test alert before unpausing the bundled rules.
+Remove that child policy and the contact point when you no longer use the webhook.
 
 ### Verify an installation
 
@@ -71,7 +71,7 @@ Move the end time to investigate a past incident.
 
 | State | Evidence | Next step |
 | --- | --- | --- |
-| Healthy | The latest scrape succeeded and at least two attempts were recorded in the last five minutes. | Check the history for earlier failures and, for probes, inspect `probe_success` in **Platform health** as well. |
+| Healthy | The latest scrape succeeded and at least two attempts were recorded in the last five minutes. | Check the history for earlier failures and, for probes, inspect `probe_success` in **Platform health overview** as well. |
 | Down | The latest scrape failed, even if it was the only attempt. | Read the last error on the **Targets** page under **Status** in Prometheus and compare the endpoint with the [target reference](targets.md). |
 | Sparse | The latest scrape succeeded but fewer than two samples arrived in five minutes. | Check the start time and scrape interval before assuming a collection gap. |
 | Missing | The series appeared in the selected range but has no current value at its end. | Compare service discovery and the target inventory for relabeling or planned removals. |
@@ -92,14 +92,13 @@ An empty inventory and a target that never reported cannot be distinguished from
 4. Create a Grafana Prometheus data source with UID `prometheus`.
    Grafana alert queries and the static-target dashboard use that UID.
    Select the data source in the Classic dashboards that expose a data-source variable.
-5. Import the dashboards from the table.
-   Import `rendered/static-targets.json` as a V2 Dashboard resource and the mixin dashboards as Classic dashboards.
+5. Import the Classic dashboards from the table.
 6. Provision the Grafana alert files from the table into their folders.
    The rules start paused, so unpause only the alerts selected for Grafana.
 
 | Component | Prometheus rules | Recording rules | Dashboards | Grafana alert rules |
 | --- | --- | --- | --- | --- |
-| Static targets and Vector | [`prometheus-rules.yaml`](../rendered/prometheus-rules.yaml) and [`vector-rules.yaml`](../rendered/vector-rules.yaml) | None | [`static-targets.json`](../rendered/static-targets.json) | [`grafana-alerts.yaml`](../rendered/grafana-alerts.yaml) in `Static targets` |
+| Static targets and Vector | [`prometheus-rules.yaml`](../rendered/prometheus-rules.yaml) and [`vector-rules.yaml`](../rendered/vector-rules.yaml) | None | [`static-targets.json`](../rendered/static-dashboards/static-targets.json) | [`grafana-alerts.yaml`](../rendered/grafana-alerts.yaml) in `Static targets` |
 | HTTP responses | [`http-status-alert-rules.yaml`](../rendered/http-status-alert-rules.yaml) | [`http-status-recording-rules.yaml`](../rendered/http-status-recording-rules.yaml) | [`http-responses.json`](../rendered/platform-dashboards/http-responses.json) | [`http-status-grafana-alerts.yaml`](../rendered/http-status-grafana-alerts.yaml) in `HTTP responses` |
 | Scrape health | None | None | [`scrape-health.json`](../rendered/platform-dashboards/scrape-health.json) | None |
 | Platform health | [`platform-alert-rules.yaml`](../rendered/platform-alert-rules.yaml) | None | [`platform-health.json`](../rendered/platform-dashboards/platform-health.json) | [`platform-grafana-alerts.yaml`](../rendered/platform-grafana-alerts.yaml) in `Platform health` |

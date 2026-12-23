@@ -2,16 +2,14 @@
 
 ## Upstream inputs
 
-[Go module files](../mixins/inputs/) record the versions and checksums of the Jsonnet sources.
-[Taskfile.yaml](../Taskfile.yaml) links the downloaded modules under each bundle's import paths.
-The separate import paths isolate incompatible Grafonnet versions.
-The Apache HTTP and CoreDNS dashboards use an import path available only in archived Grafonnet.
-The Kubernetes and Node Exporter mixins can share libraries only as long as their dependency manifests agree.
+[Taskfile.yaml](../Taskfile.yaml) pins the Jsonnet modules and links their contents into the common `JSONNET_PATH`.
+The root [go.sum](../go.sum) records the checksums.
+Apache HTTP and CoreDNS use the archived Grafonnet library.
+The other mixins use the shared Grafonnet 10.0.0 library.
 
 Use the upstream tag when one exists.
-For example, `go get -modfile=mixins/inputs/upstream.mod github.com/kubernetes-sigs/kubernetes-mixin@version-1.5.6` selects the Kubernetes mixin release.
-Use the corresponding `.mod` file for the Istio, Kubernetes, and NGINX VTS libraries.
-Go resolves untagged revisions to [pseudo-versions](https://go.dev/ref/mod#pseudo-versions).
+Use `go mod download -json module@version` to get the resolved version and checksums.
+Update the Taskfile pin and the corresponding root checksum entries together.
 Run `go tool task generate` and review the matching `.sum` file and rendered changes.
 
 | Input | Retained licenses |
@@ -96,5 +94,5 @@ Notification grouping uses the cluster rather than the Kubernetes namespace as t
 ## Configuration contracts
 
 - [Prometheus rule fixtures](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [Alertmanager configuration](https://github.com/prometheus/alertmanager/blob/main/docs/configuration.md) define the native checks.
-- [Grafana dashboard validation](../cmd/dashboardcheck/main.go) uses the embedded V2 and Classic schemas.
-- [Grafana's alert provisioning implementation](https://github.com/grafana/grafana/blob/main/pkg/services/provisioning/alerting/rules_types.go) defines rule groups, queries, and no-data fields.
+- [Grafana dashboard validation](../cmd/dashboardcheck/main.go) uses the [Grafana 10.0.2 Classic schema](https://github.com/grafana/grafana/blob/v10.0.2/kinds/dashboard/dashboard_kind.cue).
+- [Grafana 10.0.2 alert provisioning](https://github.com/grafana/grafana/blob/v10.0.2/pkg/services/provisioning/alerting/rules_types.go) defines rule groups, queries, and no-data fields.

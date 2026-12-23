@@ -749,7 +749,7 @@
     }
   ],
   "refresh": "10s",
-  "schemaVersion": 41,
+  "schemaVersion": 38,
   "tags": ["coredns-mixin"],
   "templating": {
     "list": [
@@ -795,6 +795,6 @@
     "from": "now-1h",
     "to": "now"
   },
-  "title": "CoreDNS",
+  "title": "CoreDNS overview",
   "uid": "thael1rie7ohG6OY3eMeisahtee2iGoo1gooGhuu"
 }

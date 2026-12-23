@@ -1,7 +1,7 @@
 function(uid, title, panels) {
   uid: uid,
   title: title,
-  schemaVersion: 41,
+  schemaVersion: 38,
   tags: ['observability'],
   time: { from: 'now-6h', to: 'now' },
   refresh: '1m',

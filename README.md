@@ -20,15 +20,15 @@ The root Go module also pins [Pint 0.43.1](https://github.com/cloudflare/pint/re
 For the separate Lean proof, follow the [Node Exporter textfile check](.claude/skills/formal-verification/references/node-textfile/README.md#run-the-check).
 
 Run `go tool task dependencies` when you need a local `vendor/` tree for Go and Jsonnet.
-The root Jsonnet links use the pins in [the NGINX VTS input manifest](mixins/inputs/nginx-vts.mod).
-For Grafana 10.0.x, including 10.0.2, the pinned Grafonnet module provides the `grafonnet-v10.0.0` library.
-Rendering still resolves each mixin from its own pinned inputs.
+The [Taskfile](Taskfile.yaml) pins the Jsonnet inputs and the shared Grafonnet 10.0.0 library for Grafana 10.0.2.
+Keep their checksums in the root `go.sum` when tidying the Go dependencies.
+`go mod tidy` prunes checksums for modules used only by Jsonnet.
 
 ## Investigate an Istio request path
 
 Open **Istio request paths** from **Istio overview** after [configuring Istio](docs/deployment.md#monitor-istio).
 Filter by cluster, destination namespace, and protocol.
-The **Rank by** [custom variable](https://grafana.com/docs/grafana/latest/visualizations/dashboards/variables/advanced-variables/#multi-property-custom-variables) defaults to **Errors/s** for paths with classified failures.
+**Rank by** defaults to **Errors/s** for paths with classified failures.
 Choose **Requests/s** to find busy paths even when no requests failed or status codes are missing.
 The choice stays in the current tab.
 The [table and graph](rendered/istio-dashboards/istio-request-paths.json) show up to 12 paths with the highest positive rates in the five minutes ending at the selected time.
@@ -38,10 +38,7 @@ Each node sums the selected incoming rate on displayed paths only.
 An empty map can mean that no paths qualify or that samples are missing.
 
 Open a destination link in the sortable table or choose **Inspect path** on an arrow.
-In Grafana 13.4, tap the triangle at the top left of a source or destination cell to [preview a clipped name](https://grafana.com/docs/grafana/v13.4/visualizations/panels-visualizations/visualizations/table/#tooltip-from-field).
-The destination preview contains the same link.
-With a keyboard, tab to the table and use the arrow keys to select a destination.
-Press **Enter** to pin the preview, **Tab** to focus the link and **Enter** to open it.
+Use **Inspect value** on a source or destination cell to read a clipped name.
 The [detail view](rendered/istio-dashboards/istio-request-detail.json) opens separately, keeping the original view in place.
 It uses the selected time range, data source and protocols, scoped to the reporting cluster and both namespace and service pairs.
 

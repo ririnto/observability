@@ -128,7 +128,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", container!~\"POD|\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
@@ -272,7 +272,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(container_memory_working_set_bytes{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", id!=\"\", container!~\"POD|\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
@@ -371,7 +371,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(container_network_transmit_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
@@ -466,7 +466,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
@@ -518,7 +518,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", status=~\"active|writing|reading|waiting\"}) by (status)",
@@ -555,7 +555,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_server_cache_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\"}[5m])) by (status)",
@@ -591,7 +591,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_server_requests_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\", code!=\"total\"}[5m])) by (code)",
@@ -629,7 +629,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\"}[5m])) by (direction)",
@@ -678,7 +678,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_upstream_requests_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\", code!=\"total\"}[5m])) by (code)",
@@ -716,7 +716,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_upstream_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}[5m])) by (direction)",
@@ -752,7 +752,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(nginx_vts_upstream_response_seconds{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}) by (backend)",
@@ -764,7 +764,7 @@
     }
   ],
   "refresh": "10s",
-  "schemaVersion": 39,
+  "schemaVersion": 36,
   "tags": ["k8s", "app", "L1"],
   "templating": {
     "list": [

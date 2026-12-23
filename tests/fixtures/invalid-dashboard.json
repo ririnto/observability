@@ -1,12 +1,13 @@
 {
-  "apiVersion": "dashboard.grafana.app/v2",
-  "kind": "Dashboard",
-  "metadata": { "name": "invalid-dashboard" },
-  "spec": {
-    "cursorSync": "Off",
-    "elements": {},
-    "layout": { "kind": "GridLayout", "spec": { "items": [] } },
-    "timeSettings": { "from": "now-1h", "to": "now" },
-    "title": 7
-  }
+  "uid": "invalid-dashboard",
+  "schemaVersion": 38,
+  "title": 7,
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Fixture",
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 0 }
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 local dashboard = import 'classic-timeseries.libsonnet';
 {
   'platform-dashboards/scrape-health.json': std.manifestJsonEx(import 'scrape-health.libsonnet', '  ') + '\n',
-  'platform-dashboards/platform-health.json': std.manifestJsonEx(dashboard('obs-platform-health', 'Platform health', [
+  'platform-dashboards/platform-health.json': std.manifestJsonEx(dashboard('obs-platform-health', 'Platform health overview', [
     { title: 'Prometheus and Alertmanager config reload success', unit: 'short', expr: 'prometheus_config_last_reload_successful{job="prometheus"} or alertmanager_config_last_reload_successful{job="alertmanager"}' },
     { title: 'Prometheus rule evaluation failures per second', unit: 'ops', expr: 'rate(prometheus_rule_evaluation_failures_total{job="prometheus"}[$__rate_interval])' },
     { title: 'Prometheus alert delivery errors per second', unit: 'ops', expr: 'rate(prometheus_notifications_errors_total{job="prometheus"}[$__rate_interval])' },
