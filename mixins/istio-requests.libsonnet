@@ -20,8 +20,12 @@ local failureCodes = {
 local known(filters) = statuses(filters, failureCodes.knownHttp, failureCodes.knownGrpc);
 local failures(filters) = statuses(filters, failureCodes.http, failureCodes.grpc);
 local mapped = scope + ',' + identity;
-local qualifyingPairs = 'sum by (' + std.join(',', dimensions) + ') (' + statuses(mapped, '${rank.http}', '${rank.grpc}') + ') > 0';
-local pairCount = '(count(' + qualifyingPairs + ') or 0 * sum(' + statuses(mapped, '${rank.knownHttp}', '${rank.knownGrpc}') + '))';
+local rankLabel(value) = 'label_replace(vector(1), "rank", "%s", "", "")' % value;
+local rankQuery(mode, query) =
+  '((' + query + ') and on() (' + rankLabel(mode) + ' and on(rank) ' + rankLabel('${rank}') + '))';
+local bothModes(errors, traffic) = '(' + rankQuery('errors', errors) + ' or ' + rankQuery('requests', traffic) + ')';
+local qualifyingPairs = 'sum by (' + std.join(',', dimensions) + ') (' + bothModes(failures(mapped), statuses(mapped, '.*', '.*')) + ') > 0';
+local pairCount = '(count(' + qualifyingPairs + ') or 0 * sum(' + bothModes(known(mapped), statuses(mapped, '.*', '.*')) + '))';
 local limit = 12;
 local edges = |||
   label_join(
@@ -35,7 +39,7 @@ local edges = |||
 local shared = { type: 'dashboard', uid: '-- Dashboard --' };
 local sharedTarget(panelId) = { refId: 'A', datasource: shared, panelId: panelId, withTransforms: false };
 local base = {
-  schemaVersion: 41,
+  schemaVersion: 38,
   tags: ['observability', 'istio'],
   time: { from: 'now-1h', to: 'now' },
   refresh: '',
@@ -43,10 +47,15 @@ local base = {
 };
 local datasource = { name: 'datasource', label: 'Data source', type: 'datasource', query: 'prometheus' };
 local protocol = {
+  local protocols = ['http', 'http2', 'grpc'],
   name: 'protocol',
   label: 'Protocol',
   type: 'custom',
-  query: 'http,http2,grpc',
+  query: std.join(',', protocols),
+  options: [{ text: 'All', value: '$__all', selected: true }] + [
+    { text: name, value: name, selected: false }
+    for name in protocols
+  ],
   multi: true,
   includeAll: true,
   allValue: 'http|http2|grpc',
@@ -72,26 +81,18 @@ local namespace = cluster {
   allValue: '.*',
 };
 local rank = {
-  local errors = { text: 'Errors/s', value: 'errors' },
+  local modes = [
+    { text: 'Errors/s', value: 'errors', selected: true },
+    { text: 'Requests/s', value: 'requests', selected: false },
+  ],
   name: 'rank',
   label: 'Rank by',
   type: 'custom',
   allowCustomValue: false,
   skipUrlSync: true,
-  valuesFormat: 'json',
-  query: std.manifestJsonMinified([
-    errors + failureCodes { paths: 'Failing paths' },
-    {
-      text: 'Requests/s',
-      value: 'requests',
-      paths: 'Active paths',
-      http: '.*',
-      grpc: '.*',
-      knownHttp: '.*',
-      knownGrpc: '.*',
-    },
-  ]),
-  current: errors,
+  query: std.join(', ', [mode.text + ' : ' + mode.value for mode in modes]),
+  options: modes,
+  current: modes[0],
 };
 local pos(x, y, w, h) = { x: x, y: y, w: w, h: h };
 local instant(expr) = { datasource: ds, refId: 'A', expr: expr, instant: true, range: false };
@@ -105,23 +106,8 @@ local stat(id, title, target, unit, color) = {
   fieldConfig: { defaults: { unit: unit, color: { mode: 'fixed', fixedColor: color } }, overrides: [] },
   options: { colorMode: 'value', graphMode: 'none', textMode: 'value', justifyMode: 'center' },
 };
-local pathCount = stat(3, '${rank.paths} · 5m', instant(pairCount) { format: 'table' }, 'short', 'purple');
-local outside = stat(4, 'Outside top %d' % limit, sharedTarget(pathCount.id), 'short', 'text') {
-  transformations: [{
-    id: 'calculateField',
-    options: {
-      mode: 'binary',
-      binary: { left: { matcher: { id: 'byName', options: 'Value' } }, operator: '-', right: { fixed: std.toString(limit) } },
-      replaceFields: true,
-      alias: 'Outside',
-    },
-  }],
-  fieldConfig+: {
-    defaults+: {
-      mappings: [{ type: 'range', options: { from: -limit, to: 0, result: { text: '0' } } }],
-    },
-  },
-};
+local pathCount = stat(3, 'Paths ranked by ${rank:text} · 5m', instant(pairCount) { format: 'table' }, 'short', 'purple');
+local outside = stat(4, 'Outside top %d' % limit, instant('clamp_min(%s - %d, 0)' % [pairCount, limit]), 'short', 'text');
 local link = '/d/istio-request-detail?from=${__from}&to=${__to}&timezone=${__timezone}&${datasource:queryparam}&${protocol:queryparam}&' +
              std.join('&', ['var-' + d + '=${__data.fields["' + d + '"]}' for d in dimensions]);
 local inspect = { title: 'Inspect path', url: link, targetBlank: true };
@@ -132,7 +118,7 @@ local field(name, properties) = {
 local ranking = {
   local rateColumn = 'Per second',
   id: 5,
-  title: '${rank.paths} · top %d by ${rank.value}/s' % limit,
+  title: 'Top %d paths by ${rank:text}' % limit,
   type: 'table',
   datasource: ds,
   gridPos: pos(0, 4, 13, 12),
@@ -149,24 +135,22 @@ local ranking = {
     overrides: [field(d, { 'custom.hidden': true }) for d in dimensions] + [
       field('source', {
         displayName: 'Source',
-        'custom.tooltip.field': 'source',
-        'custom.tooltip.placement': 'left',
+        'custom.inspect': true,
       }),
       field('target', {
         displayName: 'Destination → details',
         links: [inspect],
-        'custom.tooltip.field': 'target',
-        'custom.tooltip.placement': 'right',
+        'custom.inspect': true,
       }),
       field('Value', { displayName: rateColumn, decimals: 3, 'custom.width': 132, 'custom.align': 'right' }),
     ],
   },
-  options: { sortBy: [{ displayName: rateColumn, desc: true }], cellHeight: 'md', hoverOverflow: false },
+  options: { sortBy: [{ displayName: rateColumn, desc: true }], cellHeight: 'md' },
 };
 local graph = {
   id: 6,
   type: 'nodeGraph',
-  title: 'Incoming ${rank.value}/s · select an arrow for details',
+  title: 'Incoming ${rank:text} · select an arrow for details',
   description: 'Arrows point to destinations. Node totals sum the selected incoming rate on displayed paths only.',
   gridPos: pos(13, 4, 11, 12),
   datasource: shared,
@@ -178,9 +162,8 @@ local graph = {
   // Node graph reads the field name, not its display name.
   transformations: [
     { id: 'calculateField', options: { mode: 'reduceRow', reduce: { reducer: 'sum', include: ['Value'] }, alias: 'mainstat' } },
-    { id: 'organize', options: { renameByName: { mainstat: 'Incoming ${rank.value}/s' } } },
   ],
-  options: { layoutAlgorithm: 'layered', zoomMode: 'cooperative', edges: { mainStatUnit: '/s' }, nodes: { mainStatUnit: '/s' } },
+  options: { edges: { mainStatUnit: '/s' }, nodes: { mainStatUnit: '/s' } },
 };
 
 local byProtocol(expr) = 'sum by (request_protocol) (' + expr + ')';

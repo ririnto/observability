@@ -37,10 +37,10 @@ base {
       tags: [],
     }
     for link in [
-      { title: 'Platform health', uid: 'obs-platform-health' },
+      { title: 'Platform health overview', uid: 'obs-platform-health' },
       { title: 'Node Exporter', uid: '7d57716318ee0dddbac5a7f451fb7753' },
       { title: 'Apache HTTP', uid: 'apache-http' },
-      { title: 'CoreDNS', uid: 'thael1rie7ohG6OY3eMeisahtee2iGoo1gooGhuu' },
+      { title: 'CoreDNS overview', uid: 'thael1rie7ohG6OY3eMeisahtee2iGoo1gooGhuu' },
       { title: 'NGINX VTS', uid: 'nginxvts' },
       { title: 'Istio', uid: 'istio-overview' },
       { title: 'Kubernetes API server', uid: '09ec8aa1e996d6ffcd6817bbaff4db1b' },

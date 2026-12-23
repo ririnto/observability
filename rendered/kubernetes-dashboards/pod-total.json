@@ -49,7 +49,7 @@
       },
       "id": 1,
       "interval": "1m",
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -100,7 +100,7 @@
       },
       "id": 2,
       "interval": "1m",
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -146,7 +146,7 @@
           "mode": "single"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -192,7 +192,7 @@
           "mode": "single"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -238,7 +238,7 @@
           "mode": "single"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -284,7 +284,7 @@
           "mode": "single"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -330,7 +330,7 @@
           "mode": "single"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -376,7 +376,7 @@
           "mode": "single"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -392,7 +392,7 @@
     }
   ],
   "refresh": "10s",
-  "schemaVersion": 39,
+  "schemaVersion": 36,
   "tags": ["kubernetes-mixin"],
   "templating": {
     "list": [

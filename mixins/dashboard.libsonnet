@@ -1,84 +1,44 @@
-local id = 'static-targets';
-local prometheus = 'prometheus';
+local prometheus = { type: 'prometheus', uid: 'prometheus' };
 local fieldColor(hex) = { mode: 'fixed', fixedColor: hex };
-local dataQuery(query, index, instant) = {
-  kind: 'PanelQuery',
-  spec: {
-    hidden: false,
+local panel(id, title, viz, queries, unit, options, gridPos, custom={}) = {
+  id: id,
+  title: title,
+  type: viz,
+  gridPos: gridPos,
+  datasource: prometheus,
+  links: [],
+  targets: std.mapWithIndex(function(index, query) {
+    datasource: prometheus,
     refId: ['A', 'B'][index],
-    query: {
-      kind: 'DataQuery',
-      group: 'prometheus',
-      version: 'v0',
-      datasource: { name: prometheus },
-      spec: {
-        expr: query.expr,
-        legendFormat: query.name,
-        instant: instant,
-        range: !instant,
-        format: if instant then 'table' else 'time_series',
-      },
-    },
-  },
-};
-local panel(id, title, viz, queries, unit, options, custom={}) = {
-  kind: 'Panel',
-  spec: {
-    id: id,
-    title: title,
-    links: [],
-    data: {
-      kind: 'QueryGroup',
-      spec: {
-        queries: std.mapWithIndex(
-          function(index, query) dataQuery(query, index, viz != 'timeseries'),
-          queries
-        ),
-        transformations:
-          if viz == 'table' then [{
-            kind: 'Transformation',
-            group: 'organize',
-            spec: { options: { excludeByName: { Time: true, __name__: true } } },
-          }]
-          else [],
-        queryOptions: {},
-      },
-    },
-    vizConfig: {
-      kind: 'VizConfig',
-      group: viz,
-      version: '',
-      spec: {
-        options: options,
-        fieldConfig: {
-          defaults: { unit: unit, custom: custom, color: fieldColor('#0072B2') },
-          overrides: [
-            {
-              matcher: { id: 'byName', options: query.name },
-              properties: [{ id: 'color', value: fieldColor(query.color) }],
-            }
-            for query in queries
-            if viz == 'timeseries' && std.objectHas(query, 'color')
-          ],
-        },
-      },
-    },
-  },
-};
-local item(name, x, y, width, height) = {
-  kind: 'GridLayoutItem',
-  spec: {
-    x: x,
-    y: y,
-    width: width,
-    height: height,
-    element: { kind: 'ElementReference', name: name },
+    expr: query.expr,
+    legendFormat: query.name,
+    instant: viz != 'timeseries',
+    range: viz == 'timeseries',
+    format: if viz == 'timeseries' then 'time_series' else 'table',
+  }, queries),
+  transformations:
+    if viz == 'table' then [{
+      id: 'organize',
+      options: { excludeByName: { Time: true, __name__: true } },
+    }]
+    else [],
+  options: options,
+  fieldConfig: {
+    defaults: { unit: unit, custom: custom, color: fieldColor('#0072B2') },
+    overrides: [
+      {
+        matcher: { id: 'byName', options: query.name },
+        properties: [{ id: 'color', value: fieldColor(query.color) }],
+      }
+      for query in queries
+      if viz == 'timeseries' && std.objectHas(query, 'color')
+    ],
   },
 };
 local queries(metric) =
   if std.objectHas(metric, 'queries') then metric.queries
   else [{ name: metric.name, expr: metric.expr }];
-local trend(index, metric) = panel(
+local trend(index, metric, y) = panel(
   10 + 2 * index,
   metric.title,
   'timeseries',
@@ -88,6 +48,7 @@ local trend(index, metric) = panel(
     tooltip: { mode: if std.length(queries(metric)) > 1 then 'multi' else 'single', sort: 'none' },
     legend: { showLegend: std.length(queries(metric)) > 1, displayMode: 'list', placement: 'bottom', calcs: [] },
   },
+  { x: 0, y: y, w: 16, h: 7 },
   { lineWidth: 1, fillOpacity: 0, drawStyle: 'line', showPoints: 'never' }
 );
 local tableQueries(metric) =
@@ -100,79 +61,59 @@ local tableQueries(metric) =
       for query in inputs
     ]),
   }];
-local table(index, metric) = panel(
+local table(index, metric, y) = panel(
   11 + 2 * index,
   metric.title + ' now',
   'table',
   tableQueries(metric),
   metric.unit,
-  { showHeader: true }
+  { showHeader: true },
+  { x: 16, y: y, w: 8, h: 7 }
 );
 
 function(targets) {
-  apiVersion: 'dashboard.grafana.app/v2',
-  kind: 'Dashboard',
-  metadata: { name: id },
-  spec: {
-    title: 'Static scrape targets',
-    description: 'Scrape health, traffic, and upstream peer readiness.',
-    annotations: [],
-    cursorSync: 'Off',
-    links: [],
-    preload: false,
-    tags: [],
-    variables: [],
-    timeSettings: {
-      from: 'now-1h',
-      to: 'now',
-      autoRefresh: '1m',
-      autoRefreshIntervals: ['30s', '1m', '5m', '15m', '1h'],
-      hideTimepicker: false,
-      fiscalYearStartMonth: 0,
-      timezone: 'utc',
-    },
-    elements: {
-      unavailable: panel(
-        1,
-        'Unreachable scrape targets',
-        'stat',
-        [{
-          name: 'Unreachable scrape targets',
-          expr: 'sum(up{job=~"%s"} == bool 0)' % std.join('|', targets.jobs),
-        }],
-        'short',
-        { colorMode: 'none', graphMode: 'none', reduceOptions: { calcs: ['lastNotNull'], values: false } }
-      ),
-      scrapes: panel(
-        2,
-        'Scrape status by instance',
-        'table',
-        [{
-          name: 'Scrape status',
-          expr: 'up{job=~"%s"}' % std.join('|', targets.jobs),
-        }],
-        'none',
-        { showHeader: true }
-      ),
-    } + {
-      ['trend-%d' % index]: trend(index, targets.panels[index])
-      for index in std.range(0, std.length(targets.panels) - 1)
-    } + {
-      ['table-%d' % index]: table(index, targets.panels[index])
-      for index in std.range(0, std.length(targets.panels) - 1)
-    },
-    layout: {
-      kind: 'GridLayout',
-      spec: {
-        items: [
-          item('unavailable', 0, 0, 6, 5),
-          item('scrapes', 6, 0, 18, 5),
-        ] + std.flattenArrays([
-          [item('trend-%d' % index, 0, y, 16, 7), item('table-%d' % index, 16, y, 8, 7)]
-          for index in std.range(0, std.length(targets.panels) - 1)
-          for y in [5 + 7 * index]
-        ]),
-      },
-    },
-  },
+  uid: 'static-targets',
+  title: 'Static scrape targets',
+  description: 'Scrape health, traffic, and upstream peer readiness.',
+  schemaVersion: 38,
+  graphTooltip: 0,
+  timezone: 'utc',
+  time: { from: 'now-1h', to: 'now' },
+  timepicker: { refresh_intervals: ['30s', '1m', '5m', '15m', '1h'] },
+  fiscalYearStartMonth: 0,
+  refresh: '1m',
+  annotations: { list: [] },
+  templating: { list: [] },
+  links: [],
+  tags: [],
+  panels: [
+    panel(
+      1,
+      'Unreachable scrape targets',
+      'stat',
+      [{
+        name: 'Unreachable scrape targets',
+        expr: 'sum(up{job=~"%s"} == bool 0)' % std.join('|', targets.jobs),
+      }],
+      'short',
+      { colorMode: 'none', graphMode: 'none', reduceOptions: { calcs: ['lastNotNull'], values: false } },
+      { x: 0, y: 0, w: 6, h: 5 }
+    ),
+    panel(
+      2,
+      'Scrape status by instance',
+      'table',
+      [{
+        name: 'Scrape status',
+        expr: 'up{job=~"%s"}' % std.join('|', targets.jobs),
+      }],
+      'none',
+      { showHeader: true },
+      { x: 6, y: 0, w: 18, h: 5 }
+    ),
+  ] + std.flattenArrays([
+    [trend(index, targets.panels[index], y), table(index, targets.panels[index], y)]
+    for index in std.range(0, std.length(targets.panels) - 1)
+    for y in [5 + 7 * index]
+  ]),
 }

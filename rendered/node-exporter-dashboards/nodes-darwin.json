@@ -45,7 +45,7 @@
           "mode": "multi"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -87,7 +87,7 @@
           "mode": "multi"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -167,7 +167,7 @@
           "mode": "multi"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -247,7 +247,7 @@
         "y": 9
       },
       "id": 6,
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -325,7 +325,7 @@
           "mode": "multi"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -466,7 +466,7 @@
         "y": 19
       },
       "id": 9,
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -612,7 +612,7 @@
           "mode": "multi"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -654,7 +654,7 @@
           "mode": "multi"
         }
       },
-      "pluginVersion": "v11.1.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -671,7 +671,7 @@
     }
   ],
   "refresh": "30s",
-  "schemaVersion": 39,
+  "schemaVersion": 36,
   "tags": ["node-exporter-mixin"],
   "templating": {
     "list": [

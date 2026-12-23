@@ -651,7 +651,7 @@
     }
   ],
   "refresh": "",
-  "schemaVersion": 41,
+  "schemaVersion": 38,
   "tags": ["observability", "istio"],
   "templating": {
     "list": [
@@ -671,6 +671,28 @@
         "label": "Protocol",
         "multi": true,
         "name": "protocol",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "http",
+            "value": "http"
+          },
+          {
+            "selected": false,
+            "text": "http2",
+            "value": "http2"
+          },
+          {
+            "selected": false,
+            "text": "grpc",
+            "value": "grpc"
+          }
+        ],
         "query": "http,http2,grpc",
         "type": "custom"
       },

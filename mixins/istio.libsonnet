@@ -54,7 +54,7 @@ local alertGroups = [
         targetBlank: true,
       }],
       panels: [
-        if panel.type == 'row' && panel.gridPos.w == 0 then panel { gridPos+: { w: 24 } }
+        if panel.type == 'row' then panel { gridPos+: { w: 24, x: 0 } }
         else if file == 'istio-overview.json' && std.objectHas(overviewRows, panel.title) then
           panel { gridPos+: { y: [peer.gridPos.y for peer in dashboard.panels if peer.title == overviewRows[panel.title]][0] } }
         else panel

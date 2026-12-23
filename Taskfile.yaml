@@ -5,6 +5,24 @@ vars:
   GO_RUN: "{{if .OBSERVABILITY_TOOL_DIR}}{{.OBSERVABILITY_TOOL_DIR | shellQuote}}/{{else}}go run ./cmd/{{end}}"
   INPUTS_DIR: "{{if .OBSERVABILITY_INPUTS_DIR}}{{.OBSERVABILITY_INPUTS_DIR}}{{else if .RUNNER_TEMP}}{{.RUNNER_TEMP}}/observability-inputs{{else}}{{.ROOT_DIR}}/node_modules/.cache/observability/inputs{{end}}"
 
+  JSONNET_LIBS:
+    map:
+      github.com/grafana/grafonnet/gen/grafonnet-v10.0.0: &grafonnet10
+        MODULE: github.com/grafana/grafonnet@v0.0.0-20261023115942-8de2f3c83a38
+        SUBDIR: gen/grafonnet-v10.0.0
+      # Kubernetes, Node Exporter, and NGINX import this path.
+      github.com/grafana/grafonnet/gen/grafonnet-latest: *grafonnet10
+      github.com/grafana/grafonnet-lib/grafonnet:
+        MODULE: github.com/grafana/grafonnet-lib@v0.1.1-0.20230619132943-a1d61cce1da5
+        SUBDIR: grafonnet
+      github.com/jsonnet-libs/docsonnet:
+        MODULE: github.com/jsonnet-libs/docsonnet@v0.0.7-0.20260326145441-bf6f08ae02a5
+      github.com/jsonnet-libs/xtd:
+        MODULE: github.com/jsonnet-libs/xtd@v0.0.2-0.20251112225914-4d7f8cb24d61
+
+env:
+  JSONNET_PATH: "{{.INPUTS_DIR}}/overrides:{{.INPUTS_DIR}}/overrides/grafana-jsonnet-libs:{{.INPUTS_DIR}}/vendor:{{.INPUTS_DIR}}/upstream:{{.INPUTS_DIR}}/upstream/grafana-jsonnet-libs"
+
 tasks:
   dependencies:
     desc: Prepares the Go and Jsonnet dependencies in the repository root.
@@ -15,17 +33,8 @@ tasks:
       - task: generate:links
         vars:
           INPUTS_DIR: "{{.ROOT_DIR}}"
-          MODFILE: mixins/inputs/nginx-vts.mod
           TREE: vendor
-          LINKS:
-            map:
-              github.com/grafana/grafonnet/gen/grafonnet-v10.0.0:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-v10.0.0
-              github.com/jsonnet-libs/docsonnet:
-                MODULE: github.com/jsonnet-libs/docsonnet
-              github.com/jsonnet-libs/xtd:
-                MODULE: github.com/jsonnet-libs/xtd
+          LINKS: { ref: .JSONNET_LIBS }
 
   check:
     desc: Runs the Go-managed checks in parallel.
@@ -76,29 +85,22 @@ tasks:
           *) echo 'GRAFANA_NOTIFICATIONS=webhook requires ENGINE=grafana, otherwise use policy.' >&2; exit 1 ;;
         esac
         mkdir -- "$DESTINATION"
-        mkdir -p -- "$DESTINATION/alertmanager" "$DESTINATION/prometheus/rules" "$DESTINATION/grafana/dashboards" "$DESTINATION/grafana/v2"
+        mkdir -p -- "$DESTINATION/alertmanager" "$DESTINATION/prometheus/rules" "$DESTINATION/grafana/dashboards"
         mkdir -p -- "$DESTINATION/examples/vector"
         cp -- examples/vector/apache-http-status.yaml "$DESTINATION/examples/vector/"
         cp -- rendered/alertmanager.yaml "$DESTINATION/alertmanager/"
         cp -R -- rendered/*-dashboards "$DESTINATION/grafana/dashboards/"
-        cp -- rendered/static-targets.json "$DESTINATION/grafana/v2/"
         if [ "$ENGINE" = prometheus ]; then
           cp -- rendered/*-rules.yaml "$DESTINATION/prometheus/rules/"
         else
           cp -- rendered/*-recording-rules.yaml "$DESTINATION/prometheus/rules/"
           mkdir -p -- "$DESTINATION/grafana/provisioning/alerting"
-          if [ "$NOTIFICATIONS" = webhook ]; then
-            for alerts in rendered/*grafana-alerts.yaml; do
-              {{.GO_TOOL}}jsonnet -S --ext-str-file alerts="$alerts" mixins/webhook-alerts.jsonnet > "$DESTINATION/grafana/provisioning/alerting/${alerts##*/}"
-            done
-          else
-            cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
-          fi
+          cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
         fi
         {{.GO_TOOL}}jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
 
   check:deployment:
-    desc: Verifies both generated deployment bundles with the native Prometheus checker.
+    desc: Checks the generated deployment bundles with the native Prometheus checker.
     vars:
       BUNDLES:
         sh: mktemp -d "${TMPDIR:-/tmp}/observability-bundles.XXXXXX"
@@ -121,12 +123,13 @@ tasks:
         root={{.BUNDLES | shellQuote}}
         test ! -e "$root/grafana/grafana/provisioning/alerting/contact-points.yaml"
         directory="$root/webhook/grafana/provisioning/alerting"
+        diff -qr -x contact-points.yaml "$root/grafana/grafana/provisioning/alerting" "$directory"
         {{.GO_TOOL}}jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
           local rules = std.parseYaml(std.extVar("rules")).groups[0].rules;
           local contact = std.parseYaml(std.extVar("contact")).contactPoints[0];
           local dashboard = std.extVar("dashboard");
           assert contact.receivers[0].settings.url == "$OBSERVABILITY_WEBHOOK_URL";
-          assert std.all([r.notification_settings.receiver == contact.name && r.isPaused && r.dashboardUid == dashboard.uid && std.member([p.id for p in dashboard.panels], r.panelId) for r in rules]);
+          assert std.all([r.labels.owner == "grafana" && r.isPaused && r.dashboardUid == dashboard.uid && std.member([p.id for p in dashboard.panels], r.panelId) for r in rules]);
           true'
         test -f "$root/prometheus/prometheus/rules/vector-rules.yaml"
         test ! -e "$root/prometheus/grafana/provisioning/alerting"
@@ -167,89 +170,43 @@ tasks:
           true'
 
   generate:inputs:
-    desc: Links the upstream sources and Jsonnet libraries from the Go module cache.
+    desc: Links the pinned mixins and shared Jsonnet libraries from the Go module cache.
     cmds:
       - task: generate:links
         vars:
-          MODFILE: mixins/inputs/upstream.mod
           TREE: upstream
           LINKS:
             map:
               coredns-mixin:
-                MODULE: github.com/povilasv/coredns-mixin
+                MODULE: github.com/povilasv/coredns-mixin@v0.0.0-20230425155310-eb356cfbdcb9
               dnation-kubernetes-monitoring:
-                MODULE: github.com/dNationCloud/kubernetes-monitoring
+                MODULE: github.com/dNationCloud/kubernetes-monitoring@v3.0.0+incompatible
               grafana-jsonnet-libs:
-                MODULE: github.com/grafana/jsonnet-libs
+                MODULE: github.com/grafana/jsonnet-libs@v0.0.0-20261123142606-59b6c850610f
               kubernetes-mixin:
-                MODULE: github.com/kubernetes-sigs/kubernetes-mixin
+                MODULE: github.com/kubernetes-sigs/kubernetes-mixin@v0.1.1-0.20260708121016-464d0ae592cb
               node-exporter:
-                MODULE: github.com/prometheus/node_exporter
+                MODULE: github.com/prometheus/node_exporter@v1.13.1
       - task: generate:links
         vars:
-          MODFILE: mixins/inputs/kubernetes-mixin.mod
-          TREE: vendor/kubernetes-mixin
-          LINKS:
-            map:
-              github.com/grafana/grafonnet/gen/grafonnet-latest:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-latest
-              github.com/grafana/grafonnet/gen/grafonnet-v11.1.0:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-v11.1.0
-              github.com/jsonnet-libs/docsonnet/doc-util:
-                MODULE: github.com/jsonnet-libs/docsonnet
-                SUBDIR: doc-util
-              github.com/jsonnet-libs/xtd:
-                MODULE: github.com/jsonnet-libs/xtd
-      - task: generate:links
-        vars:
-          MODFILE: mixins/inputs/istio.mod
-          TREE: vendor/istio
-          LINKS:
-            map:
-              github.com/grafana/grafonnet/gen/grafonnet-v11.0.0:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-v11.0.0
-              github.com/grafana/grafonnet/gen/grafonnet-v11.4.0:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-v11.4.0
-              github.com/jsonnet-libs/docsonnet/doc-util:
-                MODULE: github.com/jsonnet-libs/docsonnet
-                SUBDIR: doc-util
-              github.com/jsonnet-libs/xtd:
-                MODULE: github.com/jsonnet-libs/xtd
-      - task: generate:links
-        vars:
-          MODFILE: mixins/inputs/nginx-vts.mod
-          TREE: vendor/nginx-vts
-          LINKS:
-            map:
-              github.com/grafana/grafonnet/gen/grafonnet-latest:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-latest
-              github.com/grafana/grafonnet/gen/grafonnet-v13.0.0:
-                MODULE: github.com/grafana/grafonnet
-                SUBDIR: gen/grafonnet-v13.0.0
-              github.com/jsonnet-libs/docsonnet/doc-util:
-                MODULE: github.com/jsonnet-libs/docsonnet
-                SUBDIR: doc-util
-              github.com/jsonnet-libs/xtd:
-                MODULE: github.com/jsonnet-libs/xtd
-      - task: generate:links
-        vars:
-          MODFILE: mixins/inputs/upstream.mod
-          TREE: vendor/apache-http-coredns
-          LINKS:
-            map:
-              github.com/grafana/grafonnet-lib/grafonnet:
-                MODULE: github.com/grafana/grafonnet-lib
-                SUBDIR: grafonnet
+          TREE: vendor
+          LINKS: { ref: .JSONNET_LIBS }
       - |-
-        if ! cmp "{{.INPUTS_DIR}}/upstream/kubernetes-mixin/jsonnetfile.json" "{{.INPUTS_DIR}}/upstream/node-exporter/docs/node-mixin/jsonnetfile.json"; then
-        echo "Node Exporter mixin dependencies differ from the Kubernetes mixin manifest." >&2
-        exit 1
-        fi
+        set -e
+        input_dir={{.INPUTS_DIR | shellQuote}}
+        for mixin in common-lib/common istio-2-mixin logs-lib/logs; do
+          upstream="$input_dir/upstream/grafana-jsonnet-libs/$mixin"
+          override="$input_dir/overrides/grafana-jsonnet-libs/$mixin"
+          mkdir -p "$override"
+          for source in "$upstream"/*; do
+            name=${source##*/}
+            if [ "$name" != g.libsonnet ]; then
+              ln -sfn "$source" "$override/$name"
+            fi
+          done
+          ln -sfn {{.ROOT_DIR | shellQuote}}/mixins/istio-grafonnet.libsonnet "$override/g.libsonnet"
+        done
+        ln -sfn "$input_dir/upstream/grafana-jsonnet-libs/logs-lib/utils.libsonnet" "$input_dir/overrides/grafana-jsonnet-libs/logs-lib/utils.libsonnet"
 
   generate:links:
     internal: true
@@ -258,13 +215,13 @@ tasks:
       GOFLAGS: ""
       GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}https://proxy.golang.org,direct{{end}}"
     cmds:
-      - go mod download -modfile={{.MODFILE | shellQuote}}
       - for:
           var: LINKS
         cmd: |-
           set -e
           module={{.ITEM.MODULE | shellQuote}}
-          directory="$(go list -mod=readonly -modfile={{.MODFILE | shellQuote}} -m -f '{{"{{.Dir}}"}}' "$module")"
+          go mod download "$module"
+          directory="$(go list -mod=readonly -m -f '{{"{{.Dir}}"}}' "$module")"
           test -n "$directory"
           source="$directory"{{if .ITEM.SUBDIR}}/{{.ITEM.SUBDIR | shellQuote}}{{end}}
           destination={{printf "%s/%s/%s" .INPUTS_DIR .TREE .KEY | shellQuote}}
@@ -331,25 +288,21 @@ tasks:
           WORK_DIR: "{{.WORK_DIR}}"
           BUNDLE: exporters
           SOURCE: exporters.jsonnet
-          VENDOR: apache-http-coredns
       - task: generate:bundle
         vars:
           WORK_DIR: "{{.WORK_DIR}}"
           BUNDLE: kubernetes
           SOURCE: kubernetes-stack.jsonnet
-          VENDOR: kubernetes-mixin
       - task: generate:bundle
         vars:
           WORK_DIR: "{{.WORK_DIR}}"
           BUNDLE: istio
           SOURCE: istio.libsonnet
-          VENDOR: istio
       - task: generate:bundle
         vars:
           WORK_DIR: "{{.WORK_DIR}}"
           BUNDLE: nginx-vts
           SOURCE: nginx-vts.libsonnet
-          VENDOR: nginx-vts
     env:
       OUTPUT_DIR: "{{.OUTPUT_DIR}}"
       WORK_DIR: "{{.WORK_DIR}}"
@@ -370,14 +323,12 @@ tasks:
   generate:bundle:
     internal: true
     env:
-      INPUTS_DIR: "{{.INPUTS_DIR}}"
       BUNDLE_DIR: "{{.WORK_DIR}}/{{.BUNDLE}}"
       SOURCE: "mixins/{{.SOURCE}}"
-      VENDOR: "{{.VENDOR}}"
     cmds:
       - mkdir -p "$BUNDLE_DIR"
       - >-
-        GOGC="${GOGC:-200}" {{.GO_TOOL}}jsonnet -J "$INPUTS_DIR/upstream" -J "$INPUTS_DIR/upstream/grafana-jsonnet-libs" -J "$INPUTS_DIR/vendor/$VENDOR" -S -c -m "$BUNDLE_DIR" "$SOURCE"
+        GOGC="${GOGC:-200}" {{.GO_TOOL}}jsonnet -S -c -m "$BUNDLE_DIR" "$SOURCE"
 
   check:rules:
     desc: Validates and lints the Prometheus rule files and runs the promtool unit tests.
@@ -408,7 +359,7 @@ tasks:
       - "{{.GO_TOOL}}amtool check-config rendered/alertmanager.yaml"
       - "{{.GO_TOOL}}amtool config routes test --config.file=rendered/alertmanager.yaml --verify.receivers=discard severity=warning job=coredns"
   check:dashboard:
-    desc: Validates the dashboards against the embedded Grafana schemas and rejects the invalid fixture.
+    desc: Checks dashboards against the embedded Grafana 10 schema and rejects the invalid fixture.
     cmds:
       - |-
         set -e
@@ -418,14 +369,12 @@ tasks:
         if [ -z "${OBSERVABILITY_TOOL_DIR:-}" ]; then
           go build -o "$checker" ./cmd/dashboardcheck
         fi
-        "$checker" rendered/*.json
-        "$checker" -classic rendered/*-dashboards/*.json
+        "$checker" rendered/*-dashboards/*.json
         invalid=tests/fixtures/invalid-dashboard.json
         fixture="$directory/dashboard.json"
         {{.GO_TOOL}}jsonnet --ext-code-file dashboard="$invalid" -e '
           local dashboard = std.extVar("dashboard");
-          assert std.type(dashboard.spec.title) == "number";
-          dashboard { spec+: { title: "Dashboard fixture" } }
+          dashboard { title: "Dashboard fixture" }
         ' > "$fixture"
         "$checker" "$fixture"
         cp -- "$invalid" "$fixture"

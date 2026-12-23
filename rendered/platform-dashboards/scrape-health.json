@@ -4,8 +4,8 @@
       "icon": "dashboard",
       "keepTime": true,
       "tags": [],
-      "title": "Platform health",
-      "tooltip": "Platform health",
+      "title": "Platform health overview",
+      "tooltip": "Platform health overview",
       "type": "link",
       "url": "/d/obs-platform-health"
     },
@@ -31,8 +31,8 @@
       "icon": "dashboard",
       "keepTime": true,
       "tags": [],
-      "title": "CoreDNS",
-      "tooltip": "CoreDNS",
+      "title": "CoreDNS overview",
+      "tooltip": "CoreDNS overview",
       "type": "link",
       "url": "/d/thael1rie7ohG6OY3eMeisahtee2iGoo1gooGhuu"
     },
@@ -221,7 +221,7 @@
     }
   ],
   "refresh": "1m",
-  "schemaVersion": 41,
+  "schemaVersion": 38,
   "tags": ["observability"],
   "templating": {
     "list": [

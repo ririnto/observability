@@ -17,12 +17,9 @@ local sample(metric, extra, step) = [
 local traffic(extra, step) = sample('requests_total', extra, step);
 local duration(suffix, step, extra={}) = sample('request_duration_milliseconds_' + suffix, extra, step);
 local rank = [v for v in paths.templating.list if v.name == 'rank'][0];
-local modes = std.parseJson(rank.query);
 local check(dashboard, id, expected, filters={}, mode=rank.current.value, count=false) =
-  local option = [m for m in modes if m.value == mode][0];
   local variables = path { namespace: 'orders', protocol: 'http|http2|grpc' } + filters + {
-    ['{rank.' + key + '}']: option[key]
-    for key in std.objectFields(option)
+    '{rank}': mode,
   };
   local expr = [p.targets[0].expr for p in dashboard.panels if p.id == id][0];
   local expanded = std.foldl(function(q, key) std.strReplace(q, '$' + key, variables[key]), std.objectFields(variables), expr);
@@ -59,6 +56,7 @@ case('only source reports contribute and missing codes stay outside the error de
   check(paths, 2, [['{}', 4]]),
   check(paths, 3, [['{}', 1]]),
   check(paths, 3, [['{}', 2]], mode='requests'),
+  check(paths, 4, [['{}', 0]]),
   check(paths, 5, [
     [edge, 11],
     [labels(path {
@@ -99,6 +97,7 @@ case('rank by failed rate and count paths outside the displayed set', [
   for i in std.range(1, 13)
 ], [], [
   check(paths, 3, [['{}', 13]]),
+  check(paths, 4, [['{}', 1]]),
   check(paths, 5, [
     [labels(path {
       source_canonical_service: 'client%d' % i,

@@ -47,11 +47,11 @@ local cacheRequests = 'sum(rate(coredns_cache_requests_total{%s}[5m]))' % instan
 local cacheHits = '(sum(rate(coredns_cache_hits_total{%s}[5m])) or vector(0))' % instanceSelector;
 local dashboard = {
   uid: upstream.uid,
-  title: upstream.title,
+  title: upstream.title + ' overview',
   tags: upstream.tags,
   time: upstream.time,
   refresh: upstream.refresh,
-  schemaVersion: 41,
+  schemaVersion: 38,
   templating: {
     list: [
       std.objectRemoveKey(upstream.templating.list[0], 'current'),

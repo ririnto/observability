@@ -28,7 +28,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", status=~\"active|writing|reading|waiting\"}) by (status)",
@@ -64,7 +64,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_server_requests_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\", code!=\"total\"}[5m])) by (code)",
@@ -102,7 +102,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v13.0.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "expr": "sum(irate(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\"}[5m])) by (direction)",
@@ -114,7 +114,7 @@
     }
   ],
   "refresh": "10s",
-  "schemaVersion": 39,
+  "schemaVersion": 36,
   "tags": ["k8s", "app", "L1"],
   "templating": {
     "list": [

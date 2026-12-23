@@ -98,7 +98,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -174,7 +174,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -253,7 +253,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -332,7 +332,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -374,7 +374,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -450,7 +450,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -541,7 +541,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -633,7 +633,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -712,7 +712,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -791,7 +791,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -883,7 +883,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -959,7 +959,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1038,7 +1038,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1117,7 +1117,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1159,7 +1159,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1235,7 +1235,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1326,7 +1326,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1418,7 +1418,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1497,7 +1497,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1576,7 +1576,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1821,7 +1821,7 @@
           "reducer": ["sum"]
         }
       },
-      "pluginVersion": "v11.4.0",
+      "pluginVersion": "v10.0.0",
       "targets": [
         {
           "datasource": {
@@ -1965,7 +1965,7 @@
     }
   ],
   "refresh": "1m",
-  "schemaVersion": 39,
+  "schemaVersion": 36,
   "tags": ["istio"],
   "templating": {
     "list": [

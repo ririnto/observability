@@ -162,7 +162,7 @@
     }
   ],
   "refresh": "1m",
-  "schemaVersion": 41,
+  "schemaVersion": 38,
   "tags": ["observability"],
   "time": {
     "from": "now-6h",
