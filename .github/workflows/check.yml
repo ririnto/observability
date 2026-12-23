@@ -35,6 +35,8 @@ jobs:
             go.sum
             mixins/inputs/*.mod
             mixins/inputs/*.sum
+            tools/promtool/go.mod
+            tools/promtool/go.sum
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:

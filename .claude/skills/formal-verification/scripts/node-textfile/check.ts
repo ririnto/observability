@@ -29,6 +29,11 @@ try {
       ],
       { cwd: root, stdio: "inherit" }
     );
+    execFileSync("go", ["-C", "tools/promtool", "install", "tool"], {
+      cwd: root,
+      env: { ...process.env, GOBIN: toolDirectory, GOWORK: "off" },
+      stdio: "inherit"
+    });
   }
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
@@ -143,10 +148,14 @@ try {
       ]
     })
   );
-  execFileSync("sh", ["scripts/promtool.sh", "test", "rules", fixture], {
-    cwd: root,
-    stdio: "inherit"
-  });
+  execFileSync(
+    path.join(toolDirectory, "promtool"),
+    ["test", "rules", fixture],
+    {
+      cwd: root,
+      stdio: "inherit"
+    }
+  );
 } finally {
   rmSync(scratch, { force: true, recursive: true });
 }
