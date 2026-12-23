@@ -62,7 +62,7 @@ tasks:
     cmds:
       - mkdir -p "$OBSERVABILITY_TOOL_DIR"
       - GOBIN="$OBSERVABILITY_TOOL_DIR" go install tool
-      - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml
+      - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml ./cmd/workflowcheck
       - go test -c -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/workflowcheck
       - task: generate:inputs
 
@@ -196,10 +196,9 @@ tasks:
         set -e
         input_dir={{.INPUTS_DIR | shellQuote}}
         for mixin in common-lib/common istio-2-mixin logs-lib/logs; do
-          upstream="$input_dir/upstream/grafana-jsonnet-libs/$mixin"
           override="$input_dir/overrides/grafana-jsonnet-libs/$mixin"
           mkdir -p "$override"
-          for source in "$upstream"/*; do
+          for source in "$input_dir/upstream/grafana-jsonnet-libs/$mixin"/*; do
             name=${source##*/}
             if [ "$name" != g.libsonnet ]; then
               ln -sfn "$source" "$override/$name"
@@ -217,9 +216,7 @@ tasks:
           var: LINKS
         cmd: |-
           set -e
-          directory="$(go list -mod=readonly -m -f '{{"{{.Dir}}"}}' {{.ITEM.MODULE | shellQuote}})"
-          test -n "$directory"
-          source="$directory"{{if .ITEM.SUBDIR}}/{{.ITEM.SUBDIR | shellQuote}}{{end}}
+          source="$(go list -mod=readonly -m -f '{{"{{.Dir}}"}}' {{.ITEM.MODULE | shellQuote}})"{{if .ITEM.SUBDIR}}/{{.ITEM.SUBDIR | shellQuote}}{{end}}
           destination={{printf "%s/%s/%s" .INPUTS_DIR .TREE .KEY | shellQuote}}
           test -d "$source"
           mkdir -p "$(dirname "$destination")"
@@ -258,7 +255,6 @@ tasks:
     env:
       DESTINATION: "{{.DESTINATION}}"
       REPLACE: "{{.REPLACE}}"
-      ARTIFACTS: "{{.WORK_DIR}}/artifacts"
     cmds:
       - defer: rm -rf -- {{.WORK_DIR | shellQuote}}
       - task: generate:format
@@ -274,7 +270,7 @@ tasks:
         if [ "$REPLACE" = true ]; then
           find "$DESTINATION" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
         fi
-        cp -R "$ARTIFACTS/." "$DESTINATION/"
+        cp -R {{.WORK_DIR | shellQuote}}/artifacts/. "$DESTINATION/"
 
   generate:format:
     internal: true
@@ -320,11 +316,10 @@ tasks:
     internal: true
     env:
       BUNDLE_DIR: "{{.WORK_DIR}}/{{.BUNDLE}}"
-      SOURCE: "mixins/{{.SOURCE}}"
     cmds:
       - mkdir -p "$BUNDLE_DIR"
       - >-
-        GOGC="${GOGC:-200}" {{.GO_TOOL}}jsonnet -S -c -m "$BUNDLE_DIR" "$SOURCE"
+        GOGC="${GOGC:-200}" {{.GO_TOOL}}jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
 
   check:rules:
     desc: Validates and lints the Prometheus rule files and runs the promtool unit tests.
@@ -396,7 +391,7 @@ tasks:
         else
           go test -count=1 -v ./cmd/workflowcheck
         fi
-      - "{{.GO_TOOL}}workflowcheck .github/workflows"
+      - "{{.GO_RUN}}workflowcheck .github/workflows"
 
   check:go:
     desc: Runs golangci-lint over the Go sources.
