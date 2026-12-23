@@ -10,15 +10,14 @@ vars:
       github.com/grafana/grafonnet/gen/grafonnet-v10.0.0: &grafonnet10
         MODULE: github.com/grafana/grafonnet@v0.0.0-20261023115942-8de2f3c83a38
         SUBDIR: gen/grafonnet-v10.0.0
-      # Kubernetes, Node Exporter, and NGINX import this path.
       github.com/grafana/grafonnet/gen/grafonnet-latest: *grafonnet10
       github.com/grafana/grafonnet-lib/grafonnet:
-        MODULE: github.com/grafana/grafonnet-lib@v0.1.1-0.20230619132943-a1d61cce1da5
+        MODULE: github.com/grafana/grafonnet-lib@v0.1.0
         SUBDIR: grafonnet
       github.com/jsonnet-libs/docsonnet:
-        MODULE: github.com/jsonnet-libs/docsonnet@v0.0.7-0.20260326145441-bf6f08ae02a5
+        MODULE: github.com/jsonnet-libs/docsonnet@v0.0.6
       github.com/jsonnet-libs/xtd:
-        MODULE: github.com/jsonnet-libs/xtd@v0.0.2-0.20251112225914-4d7f8cb24d61
+        MODULE: github.com/jsonnet-libs/xtd@v0.0.1
 
 env:
   JSONNET_PATH: "{{.INPUTS_DIR}}/overrides:{{.INPUTS_DIR}}/overrides/grafana-jsonnet-libs:{{.INPUTS_DIR}}/vendor:{{.INPUTS_DIR}}/upstream:{{.INPUTS_DIR}}/upstream/grafana-jsonnet-libs"
@@ -184,7 +183,7 @@ tasks:
               grafana-jsonnet-libs:
                 MODULE: github.com/grafana/jsonnet-libs@v0.0.0-20261123142606-59b6c850610f
               kubernetes-mixin:
-                MODULE: github.com/kubernetes-sigs/kubernetes-mixin@v0.1.1-0.20260708121016-464d0ae592cb
+                MODULE: github.com/kubernetes-sigs/kubernetes-mixin@version-1.5.6
               node-exporter:
                 MODULE: github.com/prometheus/node_exporter@v1.13.1
       - task: generate:links
@@ -221,8 +220,18 @@ tasks:
           set -e
           module={{.ITEM.MODULE | shellQuote}}
           go mod download "$module"
-          directory="$(go list -mod=readonly -m -f '{{"{{.Dir}}"}}' "$module")"
+          resolved="$(go list -mod=readonly -m -f '{{"{{.Version}} {{.Dir}}"}}' "$module")"
+          version=${resolved%% *}
+          directory=${resolved#* }
           test -n "$directory"
+          awk -v module="${module%@*}" -v version="$version" '
+            $1 == module && $2 == version { archive = 1 }
+            $1 == module && $2 == version "/go.mod" { manifest = 1 }
+            END { exit !(archive && manifest) }
+          ' go.sum || {
+            echo "Missing root checksums for ${module%@*}@$version." >&2
+            exit 1
+          }
           source="$directory"{{if .ITEM.SUBDIR}}/{{.ITEM.SUBDIR | shellQuote}}{{end}}
           destination={{printf "%s/%s/%s" .INPUTS_DIR .TREE .KEY | shellQuote}}
           test -d "$source"
