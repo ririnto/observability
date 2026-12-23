@@ -87,7 +87,7 @@ tasks:
       - "{{.TOOLS_DIR}}/workflowcheck.test"
     cmds:
       - mkdir -p {{.TOOLS_DIR | shellQuote}}
-      - GOBIN={{.TOOLS_DIR | shellQuote}} go install tool
+      - go build -o {{.TOOLS_DIR | shellQuote}}/ tool
       - CGO_ENABLED=0 go build -o {{.TOOLS_DIR | shellQuote}}/ ./cmd/... ./.golangci/cmd/golangci-lint
       - go test -c -o {{.TOOLS_DIR | shellQuote}}/ ./cmd/alertparity ./cmd/workflowcheck
 
@@ -344,10 +344,11 @@ tasks:
     internal: true
     env:
       BUNDLE_DIR: "{{.WORK_DIR}}/{{.BUNDLE}}"
+      GOGC: "200"
     cmds:
       - mkdir -p "$BUNDLE_DIR"
       - >-
-        PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" GOGC="${GOGC:-200}" jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
+        PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
 
   check:rules:
     desc: Validates and lints the Prometheus rule files and runs the promtool unit tests.
