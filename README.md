@@ -20,9 +20,7 @@ The root Go module also pins [Pint 0.43.1](https://github.com/cloudflare/pint/re
 For the separate Lean proof, follow the [Node Exporter textfile check](.claude/skills/formal-verification/references/node-textfile/README.md#run-the-check).
 
 Run `go tool task dependencies` when you need a local `vendor/` tree for Go and Jsonnet.
-The [Taskfile](Taskfile.yaml) pins the Jsonnet inputs and the shared Grafonnet 10.0.0 library for Grafana 10.0.2.
-Keep their checksums in the root `go.sum` when tidying the Go dependencies.
-`go mod tidy` prunes checksums for modules used only by Jsonnet.
+The root [go.mod](go.mod) pins the Jsonnet inputs and the shared Grafonnet library for Grafana 10.0.2.
 
 ## Investigate an Istio request path
 

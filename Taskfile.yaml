@@ -8,16 +8,16 @@ vars:
   JSONNET_LIBS:
     map:
       github.com/grafana/grafonnet/gen/grafonnet-v10.0.0: &grafonnet10
-        MODULE: github.com/grafana/grafonnet@v0.0.0-20261023115942-8de2f3c83a38
+        MODULE: github.com/grafana/grafonnet
         SUBDIR: gen/grafonnet-v10.0.0
       github.com/grafana/grafonnet/gen/grafonnet-latest: *grafonnet10
       github.com/grafana/grafonnet-lib/grafonnet:
-        MODULE: github.com/grafana/grafonnet-lib@v0.1.0
+        MODULE: github.com/grafana/grafonnet-lib
         SUBDIR: grafonnet
       github.com/jsonnet-libs/docsonnet:
-        MODULE: github.com/jsonnet-libs/docsonnet@v0.0.6
+        MODULE: github.com/jsonnet-libs/docsonnet
       github.com/jsonnet-libs/xtd:
-        MODULE: github.com/jsonnet-libs/xtd@v0.0.1
+        MODULE: github.com/jsonnet-libs/xtd
 
 env:
   JSONNET_PATH: "{{.INPUTS_DIR}}/overrides:{{.INPUTS_DIR}}/overrides/grafana-jsonnet-libs:{{.INPUTS_DIR}}/vendor:{{.INPUTS_DIR}}/upstream:{{.INPUTS_DIR}}/upstream/grafana-jsonnet-libs"
@@ -170,22 +170,24 @@ tasks:
 
   generate:inputs:
     desc: Links the pinned mixins and shared Jsonnet libraries from the Go module cache.
+    dir: "{{.ROOT_DIR}}"
     cmds:
+      - go mod download
       - task: generate:links
         vars:
           TREE: upstream
           LINKS:
             map:
               coredns-mixin:
-                MODULE: github.com/povilasv/coredns-mixin@v0.0.0-20230425155310-eb356cfbdcb9
+                MODULE: github.com/povilasv/coredns-mixin
               dnation-kubernetes-monitoring:
-                MODULE: github.com/dNationCloud/kubernetes-monitoring@v3.0.0+incompatible
+                MODULE: github.com/dNationCloud/kubernetes-monitoring
               grafana-jsonnet-libs:
-                MODULE: github.com/grafana/jsonnet-libs@v0.0.0-20261123142606-59b6c850610f
+                MODULE: github.com/grafana/jsonnet-libs
               kubernetes-mixin:
-                MODULE: github.com/kubernetes-sigs/kubernetes-mixin@version-1.5.6
+                MODULE: github.com/kubernetes-sigs/kubernetes-mixin
               node-exporter:
-                MODULE: github.com/prometheus/node_exporter@v1.13.1
+                MODULE: github.com/prometheus/node_exporter
       - task: generate:links
         vars:
           TREE: vendor
@@ -210,17 +212,12 @@ tasks:
   generate:links:
     internal: true
     dir: "{{.ROOT_DIR}}"
-    env:
-      GOFLAGS: ""
-      GOPROXY: "{{if .GOPROXY}}{{.GOPROXY}}{{else}}https://proxy.golang.org,direct{{end}}"
     cmds:
       - for:
           var: LINKS
         cmd: |-
           set -e
-          module={{.ITEM.MODULE | shellQuote}}
-          go mod download "$module"
-          directory="$(go list -mod=readonly -m -f '{{"{{.Dir}}"}}' "$module")"
+          directory="$(go list -mod=readonly -m -f '{{"{{.Dir}}"}}' {{.ITEM.MODULE | shellQuote}})"
           test -n "$directory"
           source="$directory"{{if .ITEM.SUBDIR}}/{{.ITEM.SUBDIR | shellQuote}}{{end}}
           destination={{printf "%s/%s/%s" .INPUTS_DIR .TREE .KEY | shellQuote}}

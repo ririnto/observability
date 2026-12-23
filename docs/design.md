@@ -2,15 +2,15 @@
 
 ## Upstream inputs
 
-[Taskfile.yaml](../Taskfile.yaml) pins the Jsonnet modules and links their contents into the common `JSONNET_PATH`.
-The root [go.sum](../go.sum) records the checksums.
+The root [go.mod](../go.mod) pins the Jsonnet modules, and [go.sum](../go.sum) records their checksums.
+[Taskfile.yaml](../Taskfile.yaml) links the module directories selected by Go into the common `JSONNET_PATH`.
 Apache HTTP and CoreDNS use the archived Grafonnet library.
 The other mixins use the shared Grafonnet 10.0.0 library.
 
 Use the upstream tag when one exists.
-Use `go mod download -json module@version` to get the resolved version and checksums.
-Update the Taskfile pin and the corresponding root checksum entries together.
-Run `go tool task generate` and review the matching `.sum` file and rendered changes.
+Use `go mod download -json module@version` to resolve the canonical Go version, then update the root requirement with `go mod edit -require=module@version`.
+Run `go tool task generate` and review the root module files and rendered changes.
+Keep the resource-only requirements in `go.mod` when updating Go dependencies.
 
 | Input | Retained licenses |
 | --- | --- |

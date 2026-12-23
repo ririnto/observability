@@ -16,6 +16,15 @@ tool (
 
 require (
 	cuelang.org/go v0.18.0
+	github.com/dNationCloud/kubernetes-monitoring v3.0.0+incompatible
+	github.com/grafana/grafonnet v0.0.0-20261023115942-8de2f3c83a38
+	github.com/grafana/grafonnet-lib v0.1.0
+	github.com/grafana/jsonnet-libs v0.0.0-20261123142606-59b6c850610f
+	github.com/jsonnet-libs/docsonnet v0.0.6
+	github.com/jsonnet-libs/xtd v0.0.1
+	github.com/kubernetes-sigs/kubernetes-mixin v0.1.1-0.20260708121016-464d0ae592cb
+	github.com/povilasv/coredns-mixin v0.0.0-20230425155310-eb356cfbdcb9
+	github.com/prometheus/node_exporter v1.13.1
 	github.com/prometheus/prometheus v0.43.0
 	go.yaml.in/yaml/v3 v3.0.6
 )
@@ -350,7 +359,7 @@ require (
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/common/sigv4 v0.1.0 // indirect
 	github.com/prometheus/exporter-toolkit v0.21.0 // indirect
-	github.com/prometheus/procfs v0.22.0 // indirect
+	github.com/prometheus/procfs v0.23.0 // indirect
 	github.com/prometheus/sigv4 v0.5.0 // indirect
 	github.com/protocolbuffers/txtpbfmt v0.0.0-20261013103202-7c8a61a7a736 // indirect
 	github.com/prymitive/current v0.1.0 // indirect
