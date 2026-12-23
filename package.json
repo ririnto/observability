@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "prepare": "husky",
-    "check": "run-p check:*",
+    "check": "go tool task prepare:tools && run-p check:*",
     "check:go": "go tool task check",
     "check:formal": "pnpm -r --no-include-workspace-root run check",
     "check:markdownlint-cli2": "markdownlint-cli2",
