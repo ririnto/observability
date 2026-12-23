@@ -98,8 +98,11 @@ ruleCase('an unsynchronised clock with high maximum error fires with a zero-valu
   ['node_timex_maxerror_seconds{job="node-exporter",instance="low-error"}', '15+0x16'],
 ], [
   fixture.alert('NodeClockNotSynchronising', '9m'),
-  fixture.alert('NodeClockNotSynchronising', '10m', [fixture.firing({ job: 'node-exporter', instance: 'fixture', severity: 'warning' }, 'Clock not synchronising.', 'Clock at fixture is not synchronising. Ensure NTP is configured on this host.')]),
-  fixture.alert('NodeClockNotSynchronising', '15m'),
+] + [
+  fixture.alert('NodeClockNotSynchronising', time, [fixture.firing({ job: 'node-exporter', instance: 'fixture', severity: 'warning' }, 'Clock not synchronising.', 'Clock at fixture is not synchronising. Ensure NTP is configured on this host.')])
+  for time in ['10m', '15m']
+] + [
+  fixture.alert('NodeClockNotSynchronising', '16m'),
 ]) +
 
 ruleCase('RAID alerts distinguish failed disks from sustained degradation of the array', [

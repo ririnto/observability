@@ -15,6 +15,8 @@ pnpm check
 Edit [the Jsonnet sources](mixins/) and commit the regenerated artifacts with the source changes.
 CI compares the checked-in artifacts with a fresh render.
 Run `go tool task check` for Go-managed checks only.
+Deployment, rule, and replay checks use the official [Prometheus 2.43.0 release](https://github.com/prometheus/prometheus/releases/tag/v2.43.0) to match the deployed server.
+The first run downloads and verifies the `promtool` archive for the host.
 For the separate Lean proof, follow the [Node Exporter textfile check](.claude/skills/formal-verification/references/node-textfile/README.md#run-the-check).
 
 Run `go tool task dependencies` when you need a local `vendor/` tree for Go and Jsonnet.

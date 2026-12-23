@@ -25,8 +25,7 @@ try {
         "build",
         "-o",
         `${toolDirectory}/`,
-        "github.com/google/go-jsonnet/cmd/jsonnet",
-        "github.com/prometheus/prometheus/cmd/promtool"
+        "github.com/google/go-jsonnet/cmd/jsonnet"
       ],
       { cwd: root, stdio: "inherit" }
     );
@@ -135,17 +134,19 @@ try {
     JSON.stringify({
       evaluation_interval: evaluationInterval,
       rule_files: [ruleFile],
-      tests: [{ input_series: inputSeries, promql_expr_test: assertions }]
+      tests: [
+        {
+          interval: evaluationInterval,
+          input_series: inputSeries,
+          promql_expr_test: assertions
+        }
+      ]
     })
   );
-  execFileSync(
-    path.join(toolDirectory, "promtool"),
-    ["test", "rules", fixture],
-    {
-      cwd: root,
-      stdio: "inherit"
-    }
-  );
+  execFileSync("sh", ["scripts/promtool.sh", "test", "rules", fixture], {
+    cwd: root,
+    stdio: "inherit"
+  });
 } finally {
   rmSync(scratch, { force: true, recursive: true });
 }

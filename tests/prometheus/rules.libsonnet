@@ -62,11 +62,14 @@ ruleCase('Vector alerts for affected components with or without a cluster and cl
   ['vector_component_errors_total{job="vector",instance="vector-a",component_id="ingest",cluster="east"}', '0+1x11 11+0x5'],
 ], [
   fixture.alert('VectorComponentErrors', '10m'),
-  fixture.alert('VectorComponentErrors', '11m', [
+] + [
+  fixture.alert('VectorComponentErrors', time, [
     fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.'),
     fixture.firing({ job: 'vector', instance: 'vector-a', component_id: 'ingest', cluster: 'east', severity: 'warning' }, 'Vector records sustained component errors.', 'Inspect the error type, component logs, and pipeline inputs before enabling notifications.'),
-  ]),
-  fixture.alert('VectorComponentErrors', '15m'),
+  ])
+  for time in ['11m', '15m']
+] + [
+  fixture.alert('VectorComponentErrors', '16m'),
 ]) +
 
 ruleCase('Vector stays quiet when short error bursts alternate across instances, components, or clusters', [
@@ -84,8 +87,11 @@ ruleCase('Kubernetes reports a crash looping container after fifteen minutes and
   ['kube_pod_container_status_waiting_reason{job="kube-state-metrics",reason="CrashLoopBackOff",namespace="demo",pod="web",container="server"}', '1+0x15 0+0x5'],
 ], [
   fixture.alert('KubePodCrashLooping', '14m'),
-  fixture.alert('KubePodCrashLooping', '15m', [fixture.firing({ container: 'server', job: 'kube-state-metrics', namespace: 'demo', pod: 'web', reason: 'CrashLoopBackOff', severity: 'warning' }, 'Pod is crash looping.', 'Pod demo/web (server) is in waiting state (reason: "CrashLoopBackOff").', { runbook_url: 'https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepodcrashlooping' })]),
-  fixture.alert('KubePodCrashLooping', '20m'),
+] + [
+  fixture.alert('KubePodCrashLooping', time, [fixture.firing({ container: 'server', job: 'kube-state-metrics', namespace: 'demo', pod: 'web', reason: 'CrashLoopBackOff', severity: 'warning' }, 'Pod is crash looping.', 'Pod demo/web (server) is in waiting state (reason: "CrashLoopBackOff").', { runbook_url: 'https://github.com/kubernetes-monitoring/kubernetes-mixin/tree/master/runbook.md#alert-name-kubepodcrashlooping' })])
+  for time in ['15m', '20m']
+] + [
+  fixture.alert('KubePodCrashLooping', '21m'),
 ]) +
 
 ruleCase('API server hourly request counts retain each upstream status class and verb', [

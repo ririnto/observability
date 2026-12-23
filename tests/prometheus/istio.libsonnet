@@ -33,7 +33,7 @@ ruleCase('healthy high-volume traffic in another source namespace does not mask 
   fixture.alert('IstioHighRequestLatencyWarning', '6m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', source_canonical_service: 'client', destination_canonical_service: 'backend', source_workload_namespace: 'clients', destination_workload_namespace: 'backends', severity: 'warning' }, 'High request latency between pods can indicate that there are performance issues within the k8s environment.', 'Requests from Istio service client in namespace clients to service backend in namespace backends on cluster test has an average latency of 5000ms, which is above the threshold of 4000.')]),
   fixture.alert('IstioHighHTTPRequestErrorsCritical', '6m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', source_canonical_service: 'client', destination_canonical_service: 'backend', source_workload_namespace: 'clients', destination_workload_namespace: 'backends', severity: 'critical' }, 'There are a high number of HTTP request errors in the Istio system.', 'HTTP requests from Istio service client in namespace clients to service backend in namespace backends on cluster test have an error rate above 100%, which is above the threshold of 5%.')]),
   fixture.alert('IstioHighGRPCRequestErrorsCritical', '6m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', source_canonical_service: 'client', destination_canonical_service: 'backend', source_workload_namespace: 'clients', destination_workload_namespace: 'backends', severity: 'critical' }, 'There are a high number of GRPC request errors in the Istio system.', 'GRPC requests from Istio service client in namespace clients to service backend in namespace backends on cluster test have an error rate above 100%, which is above the threshold of 5%.')]),
-], interval=null) +
+]) +
 
 ruleCase('healthy high-volume traffic in another destination namespace does not mask traffic alerts', [
   ['istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="clients",destination_workload_namespace="backends"}', '0+50000x6'],
@@ -48,7 +48,7 @@ ruleCase('healthy high-volume traffic in another destination namespace does not 
   fixture.alert('IstioHighRequestLatencyWarning', '6m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', source_canonical_service: 'client', destination_canonical_service: 'backend', source_workload_namespace: 'clients', destination_workload_namespace: 'backends', severity: 'warning' }, 'High request latency between pods can indicate that there are performance issues within the k8s environment.', 'Requests from Istio service client in namespace clients to service backend in namespace backends on cluster test has an average latency of 5000ms, which is above the threshold of 4000.')]),
   fixture.alert('IstioHighHTTPRequestErrorsCritical', '6m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', source_canonical_service: 'client', destination_canonical_service: 'backend', source_workload_namespace: 'clients', destination_workload_namespace: 'backends', severity: 'critical' }, 'There are a high number of HTTP request errors in the Istio system.', 'HTTP requests from Istio service client in namespace clients to service backend in namespace backends on cluster test have an error rate above 100%, which is above the threshold of 5%.')]),
   fixture.alert('IstioHighGRPCRequestErrorsCritical', '6m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', source_canonical_service: 'client', destination_canonical_service: 'backend', source_workload_namespace: 'clients', destination_workload_namespace: 'backends', severity: 'critical' }, 'There are a high number of GRPC request errors in the Istio system.', 'GRPC requests from Istio service client in namespace clients to service backend in namespace backends on cluster test have an error rate above 100%, which is above the threshold of 5%.')]),
-], interval=null) +
+]) +
 
 ruleCase('a single healthy service pair leaves traffic alerts inactive', [
   ['istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="client",destination_canonical_service="backend",source_workload_namespace="other",destination_workload_namespace="backends"}', '0+1000000x6'],
@@ -59,7 +59,7 @@ ruleCase('a single healthy service pair leaves traffic alerts inactive', [
   fixture.alert('IstioHighRequestLatencyWarning', '6m'),
   fixture.alert('IstioHighHTTPRequestErrorsCritical', '6m'),
   fixture.alert('IstioHighGRPCRequestErrorsCritical', '6m'),
-], interval=null) +
+]) +
 
 ruleCase('Istiod validation failures and xDS rejections fire on counter growth and clear', [
   ['galley_validation_failed{job="integrations/istio",cluster="test",pod="istiod-1"}', '0+2x4 8x4'],
