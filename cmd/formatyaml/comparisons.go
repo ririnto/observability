@@ -48,7 +48,7 @@ func literalFirst(expr string, math bool) (string, error) {
 			return true
 		})
 	} else {
-		tree, err := parser.NewParser(parser.Options{}).ParseExpr(expr)
+		tree, err := parser.ParseExpr(expr)
 		if err != nil {
 			return "", err
 		}
@@ -63,8 +63,7 @@ func literalFirst(expr string, math bool) (string, error) {
 				leftBinary, binaryLeft := binary.LHS.(*parser.BinaryExpr)
 				swap(int(left.Start), int(left.End), int(left.End+operator.Pos),
 					int(right.Start), int(right.End), binary.Op.String(),
-					binaryLeft && (leftBinary.Op.IsComparisonOperator() ||
-						leftBinary.Op == parser.TRIM_UPPER || leftBinary.Op == parser.TRIM_LOWER))
+					binaryLeft && leftBinary.Op.IsComparisonOperator())
 			}
 			return nil
 		})

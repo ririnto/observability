@@ -25,15 +25,11 @@ try {
         "build",
         "-o",
         `${toolDirectory}/`,
-        "github.com/google/go-jsonnet/cmd/jsonnet"
+        "github.com/google/go-jsonnet/cmd/jsonnet",
+        "github.com/prometheus/prometheus/cmd/promtool"
       ],
       { cwd: root, stdio: "inherit" }
     );
-    execFileSync("go", ["-C", "tools/promtool", "install", "tool"], {
-      cwd: root,
-      env: { ...process.env, GOBIN: toolDirectory, GOWORK: "off" },
-      stdio: "inherit"
-    });
   }
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
