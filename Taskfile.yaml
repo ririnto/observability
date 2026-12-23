@@ -63,6 +63,7 @@ tasks:
       - mkdir -p "$OBSERVABILITY_TOOL_DIR"
       - GOBIN="$OBSERVABILITY_TOOL_DIR" go install tool
       - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/dashboardcheck ./cmd/formatyaml ./cmd/workflowcheck
+      - CGO_ENABLED=0 go build -o "$OBSERVABILITY_TOOL_DIR/" ./.golangci/cmd/golangci-lint
       - go test -c -o "$OBSERVABILITY_TOOL_DIR/" ./cmd/alertparity ./cmd/workflowcheck
       - task: generate:inputs
 
@@ -396,7 +397,11 @@ tasks:
   check:go:
     desc: Runs golangci-lint over the Go sources.
     cmds:
-      - "{{.GO_TOOL}}golangci-lint run ./..."
+      - |-
+        if [ -n "${OBSERVABILITY_TOOL_DIR:-}" ]; then
+          exec "$OBSERVABILITY_TOOL_DIR/golangci-lint" run ./...
+        fi
+        exec go run ./.golangci/cmd/golangci-lint run ./...
   check:shfmt:
     desc: Reports shell formatting differences in tests and Git hooks.
     cmds:
