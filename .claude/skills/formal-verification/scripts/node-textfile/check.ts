@@ -15,9 +15,8 @@ const firing = `count by (job, instance) (ALERTS{alertname="${alert}",alertstate
 
 const scratch = mkdtempSync(path.join(tmpdir(), "node-textfile-"));
 try {
-  const toolDirectory =
-    process.env.OBSERVABILITY_TOOL_DIR ?? path.join(scratch, "tools");
-  if (process.env.OBSERVABILITY_TOOL_DIR === undefined) {
+  const toolDirectory = process.env.TOOLS_DIR ?? path.join(scratch, "tools");
+  if (process.env.TOOLS_DIR === undefined) {
     mkdirSync(toolDirectory);
     execFileSync(
       "go",

@@ -6,10 +6,10 @@ import { env, execPath } from "node:process";
 import { execa } from "execa";
 
 await using scratch =
-  env.OBSERVABILITY_TOOL_DIR === undefined
+  env.TOOLS_DIR === undefined
     ? await mkdtempDisposable(path.join(tmpdir(), "observability-cli-"))
     : null;
-const directory = env.OBSERVABILITY_TOOL_DIR ?? scratch?.path;
+const directory = env.TOOLS_DIR ?? scratch?.path;
 if (directory === undefined) {
   throw new Error("The Go checker directory is unavailable.");
 }
