@@ -122,7 +122,7 @@ tasks:
           mkdir -p -- "$DESTINATION/grafana/provisioning/alerting"
           cp -- rendered/*grafana-alerts.yaml "$DESTINATION/grafana/provisioning/alerting/"
         fi
-        PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnet --ext-str engine="$ENGINE" --ext-str notifications="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
+        PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnet --ext-str ENGINE="$ENGINE" --ext-str NOTIFICATIONS="$NOTIFICATIONS" -S -c -m "$DESTINATION" mixins/deployment.jsonnet
 
   check:deployment:
     desc: Checks the generated deployment bundles with the native Prometheus checker.
@@ -150,10 +150,10 @@ tasks:
         test ! -e "$root/grafana/grafana/provisioning/alerting/contact-points.yaml"
         directory="$root/webhook/grafana/provisioning/alerting"
         diff -qr -x contact-points.yaml "$root/grafana/grafana/provisioning/alerting" "$directory"
-        jsonnet --ext-str-file rules="$directory/http-status-grafana-alerts.yaml" --ext-str-file contact="$directory/contact-points.yaml" --ext-code-file dashboard="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
-          local rules = std.parseYaml(std.extVar("rules")).groups[0].rules;
-          local contact = std.parseYaml(std.extVar("contact")).contactPoints[0];
-          local dashboard = std.extVar("dashboard");
+        jsonnet --ext-str-file RULES="$directory/http-status-grafana-alerts.yaml" --ext-str-file CONTACT="$directory/contact-points.yaml" --ext-code-file DASHBOARD="$root/webhook/grafana/dashboards/platform-dashboards/http-responses.json" -e '
+          local rules = std.parseYaml(std.extVar("RULES")).groups[0].rules;
+          local contact = std.parseYaml(std.extVar("CONTACT")).contactPoints[0];
+          local dashboard = std.extVar("DASHBOARD");
           assert contact.receivers[0].settings.url == "$OBSERVABILITY_WEBHOOK_URL";
           assert std.all([r.labels.owner == "grafana" && r.isPaused && r.dashboardUid == dashboard.uid && std.member([p.id for p in dashboard.panels], r.panelId) for r in rules]);
           true'
@@ -169,10 +169,10 @@ tasks:
         test ! -e "$root/grafana/prometheus/alertmanagers.json"
         for engine in prometheus grafana; do
           test -s "$root/$engine/grafana/provisioning/dashboards/classic.yaml"
-          jsonnet --ext-str-file source="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
-            --ext-str-file alerts="$root/grafana/grafana/provisioning/alerting/grafana-alerts.yaml" -e '
-            local source = std.parseYaml(std.extVar("source")).datasources[0];
-            local query = std.parseYaml(std.extVar("alerts")).groups[0].rules[0].data[0];
+          jsonnet --ext-str-file SOURCE="$root/$engine/grafana/provisioning/datasources/prometheus.yaml" \
+            --ext-str-file ALERTS="$root/grafana/grafana/provisioning/alerting/grafana-alerts.yaml" -e '
+            local source = std.parseYaml(std.extVar("SOURCE")).datasources[0];
+            local query = std.parseYaml(std.extVar("ALERTS")).groups[0].rules[0].data[0];
             assert source.type == "prometheus" && source.uid == query.datasourceUid && source.url == "$PROMETHEUS_URL";
             true'
         done
@@ -182,15 +182,15 @@ tasks:
         echo '[{"targets":["dns.invalid:53"],"labels":{"prober":"blackbox.invalid:9115","cluster":"test"}}]' > "$directory/targets/dnsmasq.json"
         promtool check config --lint-fatal "$root/prometheus/prometheus/prometheus.yml" "$root/grafana/prometheus/prometheus.yml"
         promtool check service-discovery --timeout=1s "$directory/prometheus.yml" nginx > "$root/discovered.json"
-        jsonnet --ext-code-file discovered="$root/discovered.json" --ext-str-file source="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
-          local target = std.extVar("discovered")[0].labels;
-          assert target.__scrape_interval__ == std.parseYaml(std.extVar("source")).datasources[0].jsonData.timeInterval;
+        jsonnet --ext-code-file DISCOVERED="$root/discovered.json" --ext-str-file SOURCE="$root/prometheus/grafana/provisioning/datasources/prometheus.yaml" -e '
+          local target = std.extVar("DISCOVERED")[0].labels;
+          assert target.__scrape_interval__ == std.parseYaml(std.extVar("SOURCE")).datasources[0].jsonData.timeInterval;
           assert target.job == "nginx" && target.cluster == "test" && target.__metrics_path__ == "/status/format/prometheus";
           true'
         promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"
-        jsonnet --ext-code-file probe="$root/probe.json" --ext-str-file config="$root/prometheus/blackbox/blackbox.yml" -e '
-          local target = std.extVar("probe")[0].labels;
-          local module = std.parseYaml(std.extVar("config")).modules[target.__param_module];
+        jsonnet --ext-code-file PROBE="$root/probe.json" --ext-str-file CONFIG="$root/prometheus/blackbox/blackbox.yml" -e '
+          local target = std.extVar("PROBE")[0].labels;
+          local module = std.parseYaml(std.extVar("CONFIG")).modules[target.__param_module];
           assert module.prober == "dns" && target.__param_target == "dns.invalid:53" && target.instance == target.__param_target;
           assert target.__address__ == "blackbox.invalid:9115" && target.__metrics_path__ == "/probe";
           true'
@@ -392,8 +392,8 @@ tasks:
         "$checker" rendered/*-dashboards/*.json
         invalid=tests/fixtures/invalid-dashboard.json
         fixture="$directory/dashboard.json"
-        jsonnet --ext-code-file dashboard="$invalid" -e '
-          local dashboard = std.extVar("dashboard");
+        jsonnet --ext-code-file DASHBOARD="$invalid" -e '
+          local dashboard = std.extVar("DASHBOARD");
           dashboard { title: "Dashboard fixture" }
         ' > "$fixture"
         "$checker" "$fixture"
