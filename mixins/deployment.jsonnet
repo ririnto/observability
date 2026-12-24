@@ -1,7 +1,7 @@
 local scrapes = (import 'targets.libsonnet').scrapes + (import 'platform-jobs.libsonnet');
 local scrapeInterval = '1m';
 local inventory(job) = 'targets/' + job + '.json';
-local useAlertmanager = std.extVar('engine') == 'prometheus';
+local useAlertmanager = std.extVar('ENGINE') == 'prometheus';
 
 {
   ['prometheus/' + inventory(job)]: '[]\n'
@@ -31,7 +31,7 @@ local useAlertmanager = std.extVar('engine') == 'prometheus';
       alertmanagers: [{ file_sd_configs: [{ files: ['alertmanagers.json'] }] }],
     },
   }) + '\n',
-  [if !useAlertmanager && std.extVar('notifications') == 'webhook' then 'grafana/provisioning/alerting/contact-points.yaml']: std.manifestYamlDoc({
+  [if !useAlertmanager && std.extVar('NOTIFICATIONS') == 'webhook' then 'grafana/provisioning/alerting/contact-points.yaml']: std.manifestYamlDoc({
     apiVersion: 1,
     contactPoints: [{
       orgId: 1,
