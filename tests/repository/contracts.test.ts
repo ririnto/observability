@@ -26,6 +26,14 @@ const tracked = async (...patterns: string[]) => {
   return stdout.split("\0").filter(Boolean);
 };
 const dashboards = await tracked("rendered/*-dashboards/*.json");
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const records = (value: unknown): Record<string, unknown>[] => {
+  if (!Array.isArray(value) || !value.every(isRecord)) {
+    throw new TypeError("Expected a list of objects");
+  }
+  return value;
+};
 const channel = (value: number): number => {
   const scaled = value / 255;
   return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
@@ -117,21 +125,66 @@ describe.concurrent("repository contracts", () => {
     }
   );
 
-  test("dashboard series colors keep 3:1 contrast on light and dark Grafana backgrounds", ({
+  test("rendered dashboard series colors keep 3:1 contrast on light and dark Grafana backgrounds", ({
     expect
   }) => {
-    const colors = [
-      ...read("mixins/targets.libsonnet").matchAll(
-        /color:\s*'(?<color>#[0-9A-Fa-f]{6})'/gu
-      )
-    ].map((match) => match.groups?.color ?? "");
-    expect(colors.length).toBeGreaterThanOrEqual(2);
-    for (const color of colors) {
-      for (const background of ["#ffffff", "#181b1f"]) {
-        expect(
-          contrast(color, background),
-          `${color} on ${background}`
-        ).toBeGreaterThanOrEqual(3);
+    const dashboard: unknown = JSON.parse(
+      read("rendered/static-dashboards/static-targets.json")
+    );
+    if (!isRecord(dashboard)) {
+      throw new TypeError("Expected the static targets dashboard");
+    }
+    const panels = records(dashboard.panels).filter(
+      (panel) =>
+        panel.type === "timeseries" && records(panel.targets).length > 1
+    );
+    expect(panels.length).toBeGreaterThan(0);
+    for (const panel of panels) {
+      if (!isRecord(panel.fieldConfig)) {
+        throw new TypeError("Expected a panel with field configuration");
+      }
+      const legends = records(panel.targets).map(
+        ({ legendFormat }) => legendFormat
+      );
+      const series = records(panel.fieldConfig.overrides).flatMap(
+        ({ matcher, properties }) => {
+          const color = records(properties).find(({ id }) => id === "color");
+          if (!color) {
+            return [];
+          }
+          if (
+            !isRecord(matcher) ||
+            matcher.id !== "byName" ||
+            !isRecord(color.value) ||
+            color.value.mode !== "fixed" ||
+            typeof color.value.fixedColor !== "string" ||
+            !/^#[0-9a-f]{6}$/iu.test(color.value.fixedColor)
+          ) {
+            throw new TypeError(
+              "Expected a named series with a fixed hex color"
+            );
+          }
+          return [
+            {
+              name: matcher.options,
+              color: color.value.fixedColor.toLowerCase()
+            }
+          ];
+        }
+      );
+      expect(new Set(legends).size).toBe(legends.length);
+      expect(series).toHaveLength(legends.length);
+      expect(new Set(series.map(({ name }) => name))).toEqual(new Set(legends));
+      expect(new Set(series.map(({ color }) => color)).size).toBe(
+        series.length
+      );
+      for (const { color } of series) {
+        for (const background of ["#ffffff", "#181b1f"]) {
+          expect(
+            contrast(color, background),
+            `${color} on ${background}`
+          ).toBeGreaterThanOrEqual(3);
+        }
       }
     }
   });
