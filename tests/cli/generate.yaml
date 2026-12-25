@@ -3,6 +3,8 @@ expr: |
   or (probe_success == 0)
 rules:
   - expr: up > bool 1 > bool 2
+  - expr: up > bool(0)
+  - expr: sum(up)<=BOOL(-1)
   - expr: up < -1.5e-2
   - expr: |-
       sum(up)
