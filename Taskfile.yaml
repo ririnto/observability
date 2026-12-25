@@ -2,7 +2,7 @@ version: 3
 
 vars:
   CACHE_DIR: "{{.ROOT_DIR}}/node_modules/.cache/observability"
-  TOOLS_DIR: '{{.TOOLS_DIR | default (printf "%s/tools" .CACHE_DIR)}}'
+  TOOLS_DIR: "{{.CACHE_DIR}}/tools"
   INPUTS_DIR: "{{.CACHE_DIR}}/inputs"
 
   JSONNET_LIBS:
