@@ -21,6 +21,9 @@ func literalFirst(expr string, math bool) (string, error) {
 	swap := func(start, leftEnd, opStart, rightStart, end int, op string, wrap bool) {
 		prefix := expr[rightStart:end] + expr[leftEnd:opStart] + mirror(op) + expr[opStart+len(op):rightStart]
 		suffix := ""
+		if !math && strings.HasSuffix(strings.ToLower(expr[opStart:rightStart]), "bool") {
+			prefix += " "
+		}
 		if wrap {
 			prefix += "("
 			suffix = ")"
