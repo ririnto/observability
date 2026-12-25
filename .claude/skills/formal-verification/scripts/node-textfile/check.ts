@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -15,21 +15,6 @@ const firing = `count by (job, instance) (ALERTS{alertname="${alert}",alertstate
 
 const scratch = mkdtempSync(path.join(tmpdir(), "node-textfile-"));
 try {
-  const toolDirectory = process.env.TOOLS_DIR ?? path.join(scratch, "tools");
-  if (process.env.TOOLS_DIR === undefined) {
-    mkdirSync(toolDirectory);
-    execFileSync(
-      "go",
-      [
-        "build",
-        "-o",
-        `${toolDirectory}/`,
-        "github.com/google/go-jsonnet/cmd/jsonnet",
-        "github.com/prometheus/prometheus/cmd/promtool"
-      ],
-      { cwd: root, stdio: "inherit" }
-    );
-  }
   const scratchModel = path.join(scratch, "model");
   cpSync(model, scratchModel, { recursive: true });
   execFileSync(
@@ -50,8 +35,10 @@ try {
   );
 
   const rules = execFileSync(
-    path.join(toolDirectory, "jsonnet"),
+    "go",
     [
+      "tool",
+      "jsonnet",
       "-S",
       "-J",
       "mixins",
@@ -143,14 +130,10 @@ try {
       ]
     })
   );
-  execFileSync(
-    path.join(toolDirectory, "promtool"),
-    ["test", "rules", fixture],
-    {
-      cwd: root,
-      stdio: "inherit"
-    }
-  );
+  execFileSync("go", ["tool", "promtool", "test", "rules", fixture], {
+    cwd: root,
+    stdio: "inherit"
+  });
 } finally {
   rmSync(scratch, { force: true, recursive: true });
 }

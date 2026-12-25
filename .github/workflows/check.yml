@@ -21,12 +21,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Set Go cache and tool paths
+      - name: Set Go cache paths
         run: |-
           directory="$RUNNER_TEMP/observability-go"
           echo "GOMODCACHE=$directory/modules" >> "$GITHUB_ENV"
           echo "GOCACHE=$directory/build" >> "$GITHUB_ENV"
-          echo "TOOLS_DIR=$RUNNER_TEMP/observability-tools" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
