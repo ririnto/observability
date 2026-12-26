@@ -29,13 +29,15 @@ pnpm --filter @observability/formal-verification check:lean
 | Clear or reset | The first eligible evaluation starts the timer at minute zero, and a single ineligible evaluation resets it. |
 
 The [model](../../assets/node-textfile/NodeTextfile.tla) checks the relationship between the streak and the eligibility window.
-The [replay](../../scripts/node-textfile/check.ts) checks the real rule with both signals and distinguishes explicit staleness from an omitted sample within the lookback window.
+The [replay](../../scripts/node-textfile/check.ts) checks how the real rule handles explicit staleness and missing samples for either signal.
+During a gap, the alert clears once the last sample ages past the [Prometheus 2.43.0 default lookback](https://github.com/prometheus/prometheus/blob/v2.43.0/promql/engine.go#L55).
+The replay also checks that returning samples start a fresh hold.
 The [Lean proof](../../assets/node-textfile/NodeTextfile.lean) proves for every finite evaluation history and every hold that the alert fires exactly when the required most recent evaluations are all eligible.
 It also proves an unreachable evaluation resets the streak even when the error signal is present.
 The first eligible evaluation is minute zero, so a five-minute hold at one-minute evaluations needs six consecutive samples.
 The model receives the reachability and error booleans after Prometheus evaluates the query, so it does not interpret PromQL or rule out a mismatched translation.
 The replay covers that boundary.
-Scrape jitter, prolonged gaps, and Alertmanager delivery are outside the check.
+Scrape jitter and Alertmanager delivery are outside the check.
 
 ## Check a counterexample
 
