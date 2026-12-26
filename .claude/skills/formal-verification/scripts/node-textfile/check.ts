@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { parseDocument } from "yaml";
+import { isMap, isSeq, parseDocument } from "yaml";
 
 const model = path.resolve(import.meta.dirname, "../../assets/node-textfile");
 const root = path.resolve(import.meta.dirname, "../../../../..");
@@ -48,11 +48,19 @@ try {
     ],
     { cwd: root, encoding: "utf-8" }
   );
-  const renderedInterval: unknown = parseDocument(rules).getIn([
-    "groups",
-    0,
-    "interval"
-  ]);
+  const groups = parseDocument(rules).get("groups");
+  const owningGroup = isSeq(groups)
+    ? groups.items.filter(isMap).find((group) => {
+        const groupRules = group.get("rules");
+        return (
+          isSeq(groupRules) &&
+          groupRules.items.some(
+            (rule) => isMap(rule) && rule.get("alert") === alert
+          )
+        );
+      })
+    : undefined;
+  const renderedInterval = owningGroup?.get("interval");
   if (renderedInterval !== evaluationInterval) {
     throw new Error(
       `Expected ${evaluationInterval} rule interval, got ${String(renderedInterval)}.`
