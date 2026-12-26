@@ -8,6 +8,7 @@ import { parseDocument } from "yaml";
 const model = path.resolve(import.meta.dirname, "../../assets/node-textfile");
 const root = path.resolve(import.meta.dirname, "../../../../..");
 const holdMinutes = 5;
+const lookbackMinutes = 5;
 const samplesPerHistory = holdMinutes + 2;
 const evaluationInterval = "1m";
 const alert = "NodeTextFileCollectorScrapeError";
@@ -97,11 +98,9 @@ try {
     }
   }
 
-  for (const [cause, up, collector, firesAtLastTick] of [
-    ["stale-scrape", `${throughHold} stale`, always, false],
-    ["stale-collector", always, `${throughHold} stale`, false],
-    ["missing-scrape-sample", `${throughHold} _`, always, true],
-    ["missing-collector-sample", always, `${throughHold} _`, true]
+  for (const [cause, up, collector] of [
+    ["stale-scrape", `${throughHold} stale`, always],
+    ["stale-collector", always, `${throughHold} stale`]
   ] as const) {
     const labels = `{instance="${cause}",job="node-exporter"}`;
     inputSeries.push(
@@ -109,11 +108,30 @@ try {
       { series: `node_textfile_scrape_error${labels}`, values: collector }
     );
     for (const [minute, assertion] of assertions.entries()) {
-      if (minute === holdMinutes || (minute > holdMinutes && firesAtLastTick)) {
+      if (minute === holdMinutes) {
         assertion.exp_samples.push({ labels, value: 1 });
       }
     }
   }
+
+  const lastLookbackMinute = holdMinutes + lookbackMinutes;
+  const missing = Array.from({ length: lookbackMinutes + 1 }, () => "_").join(
+    " "
+  );
+  const resumesAt = lastLookbackMinute + 2;
+  const firesAgainAt = resumesAt + holdMinutes;
+  const interrupted = `${throughHold} ${missing} ${throughHold}`;
+  const continuous = `1x${firesAgainAt}`;
+  const gaps = (
+    [
+      ["missing-scrape-samples", interrupted, continuous],
+      ["missing-collector-samples", continuous, interrupted]
+    ] as const
+  ).map(([instance, up, collector]) => ({
+    collector,
+    labels: `{instance="${instance}",job="node-exporter"}`,
+    up
+  }));
 
   const fixture = path.join(scratch, "node-textfile.json");
   writeFileSync(
@@ -126,6 +144,25 @@ try {
           interval: evaluationInterval,
           input_series: inputSeries,
           promql_expr_test: assertions
+        },
+        {
+          interval: evaluationInterval,
+          input_series: gaps.flatMap(({ collector, labels, up }) => [
+            { series: `up${labels}`, values: up },
+            { series: `node_textfile_scrape_error${labels}`, values: collector }
+          ]),
+          promql_expr_test: Array.from(
+            { length: firesAgainAt + 1 },
+            (_, minute) => ({
+              eval_time: `${minute}m`,
+              exp_samples:
+                (minute >= holdMinutes && minute <= lastLookbackMinute) ||
+                minute === firesAgainAt
+                  ? gaps.map(({ labels }) => ({ labels, value: 1 }))
+                  : [],
+              expr: firing
+            })
+          )
         }
       ]
     })
