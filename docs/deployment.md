@@ -49,16 +49,16 @@ The [bundle definition](../mixins/deployment.jsonnet) sets the contact point nam
 Reserve both for the bundle.
 In Grafana, add a child policy to the existing tree that matches `owner = grafana` and selects `observability-webhook`.
 Place it ahead of any broader sibling that would otherwise catch the bundled rules.
-Verify the destination and policy with a matching test alert before unpausing the bundled rules.
+Check the destination and policy with a matching test alert before unpausing the bundled rules.
 Remove that child policy and the contact point when you no longer use the webhook.
 
-### Verify an installation
+### Check an installation
 
 In Prometheus, open **Status** and choose [**Targets**](https://github.com/prometheus/prometheus/blob/v2.43.0/web/ui/react-app/src/Navbar.tsx).
 Check for an expected job, address, path, and cluster label, then query `up` for that job and instance.
 In Grafana, open [Scrape health](#diagnose-scrape-health) and confirm the same job and instance appear over a time range containing samples.
 In Prometheus mode, query Prometheus at `/api/v1/alertmanagers` and check the active targets for the intended endpoint.
-Before enabling paging, send a test notification through a non-paging receiver and verify that the intended destination receives it.
+Before enabling paging, send a test notification through a non-paging receiver and check that the intended destination receives it.
 Passing repository checks does not prove that an installed exporter is reachable or a notification can be delivered.
 
 ### Diagnose scrape health
@@ -86,7 +86,7 @@ An empty inventory and a target that never reported cannot be distinguished from
 
 1. Scrape the jobs in the [target reference](targets.md) under the job names shown there, because the generated PromQL selects data by job name.
 2. [Choose which engine delivers alerts](#choose-which-engine-delivers-alerts), then load the recording rules and the alert rules selected for Prometheus from the table into `rule_files`.
-3. Load `rendered/alertmanager.yaml` into Alertmanager to verify grouping.
+3. Load `rendered/alertmanager.yaml` into Alertmanager to check grouping.
    Alerts with different non-empty `cluster` labels form separate notification groups even when their job and alert name match.
    The example has one receiver that discards notifications, so configure a real receiver before relying on it.
 4. Create a Grafana Prometheus data source with UID `prometheus`.

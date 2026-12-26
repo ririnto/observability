@@ -351,7 +351,7 @@ tasks:
         PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" jsonnet -S -c -m "$BUNDLE_DIR" {{printf "mixins/%s" .SOURCE | shellQuote}}
 
   check:rules:
-    desc: Validates and lints the Prometheus rule files and runs the promtool unit tests.
+    desc: Checks and lints the Prometheus rule files and runs the promtool unit tests.
     deps: *prepared_tools
     cmds:
       - |-
@@ -372,7 +372,7 @@ tasks:
       - "{{.TOOLS_DIR | shellQuote}}/alertparity rendered"
       - "{{.TOOLS_DIR | shellQuote}}/alertparity.test -test.v"
   check:alertmanager:
-    desc: Validates the Alertmanager configuration and its routing test.
+    desc: Checks the Alertmanager configuration and its routing test.
     deps: *prepared_tools
     cmds:
       - |-
