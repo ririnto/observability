@@ -1,6 +1,6 @@
 # Agent guide
 
-- [Generate and verify artifacts](README.md#generate-and-verify).
+- [Generate and check artifacts](README.md#generate-and-check).
 - Keep Taskfile checks limited to Go-managed tools and resources.
 - Run the full repository checks with `pnpm check`.
 - For adapter changes, consult the [design notes](docs/design.md#adapters).

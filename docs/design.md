@@ -1,4 +1,4 @@
-# Design and validation
+# Design and checks
 
 ## Upstream inputs
 
@@ -95,5 +95,5 @@ Notification grouping uses the cluster rather than the Kubernetes namespace as t
 ## Configuration contracts
 
 - [Prometheus rule fixtures](https://github.com/prometheus/prometheus/blob/main/docs/configuration/unit_testing_rules.md) and [Alertmanager configuration](https://github.com/prometheus/alertmanager/blob/main/docs/configuration.md) define the native checks.
-- [Grafana dashboard validation](../cmd/dashboardcheck/main.go) uses the [Grafana 10.0.2 Classic schema](https://github.com/grafana/grafana/blob/v10.0.2/kinds/dashboard/dashboard_kind.cue).
+- [Grafana dashboard check](../cmd/dashboardcheck/main.go) uses the [Grafana 10.0.2 Classic schema](https://github.com/grafana/grafana/blob/v10.0.2/kinds/dashboard/dashboard_kind.cue).
 - [Grafana 10.0.2 alert provisioning](https://github.com/grafana/grafana/blob/v10.0.2/pkg/services/provisioning/alerting/rules_types.go) defines rule groups, queries, and no-data fields.

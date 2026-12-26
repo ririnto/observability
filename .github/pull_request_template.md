@@ -24,7 +24,7 @@ Explain any decision that affects the change.
 
 Name the affected users and workflows.
 
-## Verification
+## Checks
 
 Use one table row per command.
 

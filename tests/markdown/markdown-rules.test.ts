@@ -112,7 +112,7 @@ const linkFixture = {
 
 linkTest.concurrent(
   "reports relative links and anchors that do not resolve",
-  ({ scratch, expect: verify }) => {
+  ({ scratch, expect: check }) => {
     for (const [file, contents] of Object.entries(linkFixture)) {
       writeFileSync(path.join(scratch, file), contents);
     }
@@ -129,7 +129,7 @@ linkTest.concurrent(
         errorDetail
       ])
     );
-    verify(errors).toEqual([
+    check(errors).toEqual([
       ["README.md", 4, "docs/links-resolve", "docs/none.md does not exist"],
       [
         "README.md",
@@ -149,7 +149,7 @@ linkTest.concurrent(
 
 linkTest.concurrent(
   "resolves Markdown syntax and reports malformed destinations without crashing",
-  ({ scratch, expect: verify }) => {
+  ({ scratch, expect: check }) => {
     const source = path.join(scratch, "syntax.md");
     writeFileSync(
       source,
@@ -183,7 +183,7 @@ linkTest.concurrent(
       customRules: [linksResolve],
       files: [source]
     });
-    verify(
+    check(
       Object.values(findings)
         .flat()
         .map(({ lineNumber, errorDetail }) => [lineNumber, errorDetail])
