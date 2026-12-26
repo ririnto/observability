@@ -42,7 +42,7 @@ groups:
         annotations:
           description: Inspect the Alertmanager endpoint, client credentials and notification queue.
           summary: Prometheus cannot reliably deliver alerts.
-        expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) + rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
+        expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (0 < rate(prometheus_notifications_latency_seconds_count{job="prometheus"}[5m]))
         for: 15m
         labels:
           owner: prometheus

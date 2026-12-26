@@ -20,15 +20,19 @@ cases('reloads, evaluations and downstream notifications fire and clear without 
   firing('36m', []),
 ]) +
 
-cases('delivery uses failed and successful sends from the same endpoint and clears after recovery', [
+cases('delivery measures failed requests per endpoint even when requests contain multiple alerts', [
   ['prometheus_notifications_errors_total{job="prometheus",alertmanager="outage"}', '0+1x20 20x20'],
-  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="outage"}', '0x20 0+9x19'],
+  ['prometheus_notifications_latency_seconds_count{job="prometheus",alertmanager="outage"}', '0+1x40'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="outage"}', '0+64x40'],
   ['prometheus_notifications_errors_total{job="prometheus",alertmanager="partial"}', '0+2x20 40x20'],
-  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="partial"}', '0+98x40'],
+  ['prometheus_notifications_latency_seconds_count{job="prometheus",alertmanager="partial"}', '0+100x40'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="partial"}', '0+200x40'],
   ['prometheus_notifications_errors_total{job="prometheus",alertmanager="below"}', '0+2x40'],
-  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="below"}', '0+199x40'],
+  ['prometheus_notifications_latency_seconds_count{job="prometheus",alertmanager="below"}', '0+250x40'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="below"}', '0+500x40'],
   ['prometheus_notifications_errors_total{job="prometheus",alertmanager="idle"}', '0x40'],
-  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="idle"}', '0x40'],
+  ['prometheus_notifications_latency_seconds_count{job="prometheus",alertmanager="idle"}', '17x40'],
+  ['prometheus_notifications_sent_total{job="prometheus",alertmanager="idle"}', '21x40'],
 ], [], [
   firing('15m', []),
   fixture.query('count by (alertmanager) (ALERTS{alertname="PrometheusAlertDeliveryErrors",alertstate="firing"})', '16m', [['{alertmanager="outage"}', 1], ['{alertmanager="partial"}', 1]]),

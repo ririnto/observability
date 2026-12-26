@@ -38,7 +38,8 @@ The [Apache log adapter](../examples/vector/apache-http-status.yaml) deliberatel
 ### Platform health
 
 The [platform rules](../mixins/platform-alerts.libsonnet) follow the [Prometheus](https://github.com/prometheus/prometheus/tree/main/documentation/prometheus-mixin) and [Alertmanager](https://github.com/prometheus/alertmanager/tree/main/doc/alertmanager-mixin) guidance without assuming an HA topology.
-The [Prometheus notifier](https://github.com/prometheus/prometheus/blob/v3.16.0/notifier/sendloop.go) counts successful and failed sends separately.
+The [Prometheus 2.43.0 notifier](https://github.com/prometheus/prometheus/blob/v2.43.0/notifier/notifier.go#L527-L538) records an error per failed HTTP request and one latency observation per attempt.
+The delivery rule compares these rates for each Alertmanager endpoint, so batching several alerts in a request cannot dilute the failure ratio.
 Alertmanager counts all attempts.
 
 ### Kubernetes
