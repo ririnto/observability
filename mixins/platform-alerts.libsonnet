@@ -2,7 +2,6 @@ local grafana = import 'grafana-alerts.libsonnet';
 local rule = import 'rule.libsonnet';
 local group(name, rules) = { name: name, interval: '1m', rules: rules };
 local springRequests(filter) = 'sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator"%s}[5m]))' % filter;
-local deliveryErrors = 'rate(prometheus_notifications_errors_total{job="prometheus"}[5m])';
 local groups = [
   group('monitoring-stack', [
     rule('PlatformTargetScrapeFailed',
@@ -26,7 +25,7 @@ local groups = [
          'Prometheus rule evaluations are failing.',
          'Inspect the failing rule group and its last evaluation error.'),
     rule('PrometheusAlertDeliveryErrors',
-         '%s / (%s + rate(prometheus_notifications_sent_total{job="prometheus"}[5m])) > 0.01' % [deliveryErrors, deliveryErrors],
+         'rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (rate(prometheus_notifications_latency_seconds_count{job="prometheus"}[5m]) > 0) > 0.01',
          '15m',
          'Prometheus cannot reliably deliver alerts.',
          'Inspect the Alertmanager endpoint, client credentials and notification queue.'),

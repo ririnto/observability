@@ -148,7 +148,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) + rate(prometheus_notifications_sent_total{job="prometheus"}[5m]))
+              expr: 0.01 < rate(prometheus_notifications_errors_total{job="prometheus"}[5m]) / (0 < rate(prometheus_notifications_latency_seconds_count{job="prometheus"}[5m]))
               instant: true
               range: false
               refId: A
