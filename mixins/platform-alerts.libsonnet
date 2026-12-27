@@ -1,7 +1,7 @@
 local grafana = import 'grafana-alerts.libsonnet';
 local rule = import 'rule.libsonnet';
 local group(name, rules) = { name: name, interval: '1m', rules: rules };
-local springRequests(filter) = 'sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator"%s}[5m]))' % filter;
+local springRequests(status) = 'sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"%s"}[5m]))' % status;
 local groups = [
   group('monitoring-stack', [
     rule('PlatformTargetScrapeFailed',
@@ -81,7 +81,7 @@ local groups = [
          'JVM heap use is sustained near its maximum.',
          'Compare live heap after collection with the configured heap limit.'),
     rule('SpringHttpServerErrors',
-         '(%s / (%s > 0) > 0.05) and (%s >= 20)' % [springRequests(',status=~"5.."'), springRequests(''), springRequests('')],
+         '%s / (%s >= 20) > 0.05' % [springRequests('5[0-9]{2}'), springRequests('[1-5][0-9]{2}')],
          '5m',
          'Spring is returning sustained HTTP server errors.',
          'Inspect application exceptions, recent releases and upstream dependencies.'),

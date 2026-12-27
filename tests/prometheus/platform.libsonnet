@@ -76,4 +76,14 @@ cases('platform alerts respect heap bounds and minimum HTTP volume', [
 ], [], [
   firing('11m', ['KubeStateMetricsScrapeFailed', 'NodeKernelOOMKill', 'EnvoyUpstreamConnectionOverflow', 'NodejsEventLoopLagHigh', 'JvmExporterScrapeError', 'JvmHeapNearLimit', 'SpringHttpServerErrors']),
   firing('25m', []),
+]) +
+
+cases('Spring server errors use classified response volume when aborted requests have unknown status', [
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="busy",status="503"}', '0+10x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="busy",status="200"}', '0+90x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="busy",status="UNKNOWN"}', '0+1000x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="quiet",status="503"}', '0+2x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",instance="quiet",status="UNKNOWN"}', '0+10x15'],
+], [], [
+  fixture.query('count by (instance) (ALERTS{alertname="SpringHttpServerErrors",alertstate="firing"})', '11m', [['{instance="busy"}', 1]]),
 ])
