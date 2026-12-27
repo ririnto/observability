@@ -251,24 +251,19 @@ tasks:
 
   generate:
     desc: Rebuilds rendered/ from the mixins, or writes the artifacts to OUTPUT_DIR without removing other files there.
-    deps:
-      - generate:inputs
     cmds:
-      - task: generate:prepared
+      - task: generate:artifacts
         vars:
           OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
           REPLACE: "{{if .OUTPUT_DIR}}false{{else}}true{{end}}"
 
-  generate:prepared:
-    desc: Generates into OUTPUT_DIR using prepared inputs, replacing its contents only with REPLACE=true.
+  generate:artifacts:
+    desc: Generates into OUTPUT_DIR, replacing its contents only with REPLACE=true.
     requires:
       vars: [OUTPUT_DIR]
+    deps:
+      - generate:inputs
     cmds:
-      - |-
-        if [ ! -d "{{.INPUTS_DIR}}/upstream" ]; then
-          echo "No Jsonnet inputs at {{.INPUTS_DIR}}. Run go tool task generate once to populate them." >&2
-          exit 1
-        fi
       - task: prepare:tools
       - task: generate:output
         vars:
