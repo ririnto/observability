@@ -91,6 +91,21 @@ An absent counter does not imply zero errors.
 Apache Exporter also supplies the asynchronous connection gauges reported by `mod_status`.
 The platform health dashboard shows these by state, without summing the total and its constituent states.
 
+## JVM pools
+
+Open the JVM memory pools dashboard and select the application group, application name, and instance.
+The recording rules prefer Micrometer pool metrics from Spring Actuator over the equivalent JMX Exporter pool metrics for each target.
+Both sources report bytes, so no unit conversion is required.
+Match the exact instance and applicable cluster, namespace, application group, and application name labels in the scrape inventory to identify the same JVM.
+A shared host does not imply that two ports identify the same JVM.
+Pool names identify [one MXBean within a JVM](https://docs.oracle.com/en/java/javase/21/docs/api/java.management/java/lang/management/MemoryPoolMXBean.html).
+The dashboard discovers memory and buffer pool IDs from the recorded series without guessing heap or non-heap from JMX pool names.
+A present zero from Spring takes precedence, and absent metrics fall back independently.
+An undefined maximum remains undisplayed rather than substituting a different value.
+The source panel may remain without data when a pool query returns no values in Grafana 10.0.2.
+Missing instrumentation or unavailable scrapes are not evidence of healthy memory usage.
+The generic JMX heap-area alert retains its separate job and aggregate memory semantics.
+
 ## NGINX probe results
 
 | Value | Probe result |

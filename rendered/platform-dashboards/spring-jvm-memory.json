@@ -1,0 +1,229 @@
+{
+  "description": "Pools are discovered from Spring Actuator and JMX Exporter metrics, with Spring preferred for the same JVM. Pool names are shown without guessing a memory area.",
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Spring metrics take precedence for the same target and pool. Missing data does not imply health.",
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "repeat": "memory_pool",
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "target_jvm_memory_pool:used_bytes{application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\",id=~\"$memory_pool\"}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "target_jvm_memory_pool:committed_bytes{application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\",id=~\"$memory_pool\"}",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "target_jvm_memory_pool:max_bytes{application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\",id=~\"$memory_pool\"} > 0",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Memory: $memory_pool",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Spring metrics take precedence for the same target and pool. Missing data does not imply health.",
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "repeat": "buffer_pool",
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "target_jvm_buffer_pool:used_bytes{application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\",id=~\"$buffer_pool\"}",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "target_jvm_buffer_pool:capacity_bytes{application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\",id=~\"$buffer_pool\"}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Buffer memory: $buffer_pool",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 38,
+  "tags": ["observability"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "hide": 0,
+        "includeAll": true,
+        "label": "Application group",
+        "multi": true,
+        "name": "application_group",
+        "query": "label_values({__name__=~\"target_jvm_memory_pool:used_bytes|target_jvm_memory_pool:committed_bytes|target_jvm_memory_pool:max_bytes|target_jvm_buffer_pool:used_bytes|target_jvm_buffer_pool:capacity_bytes\"}, application_group)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "hide": 0,
+        "includeAll": true,
+        "label": "Application",
+        "multi": true,
+        "name": "application_name",
+        "query": "label_values({__name__=~\"target_jvm_memory_pool:used_bytes|target_jvm_memory_pool:committed_bytes|target_jvm_memory_pool:max_bytes|target_jvm_buffer_pool:used_bytes|target_jvm_buffer_pool:capacity_bytes\",application_group=~\"$application_group\"}, application_name)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "hide": 0,
+        "includeAll": true,
+        "label": "Instance",
+        "multi": true,
+        "name": "instance",
+        "query": "label_values({__name__=~\"target_jvm_memory_pool:used_bytes|target_jvm_memory_pool:committed_bytes|target_jvm_memory_pool:max_bytes|target_jvm_buffer_pool:used_bytes|target_jvm_buffer_pool:capacity_bytes\",application_group=~\"$application_group\",application_name=~\"$application_name\"}, instance)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "hide": 2,
+        "includeAll": true,
+        "label": "Memory pool",
+        "multi": true,
+        "name": "memory_pool",
+        "query": "label_values({__name__=~\"target_jvm_memory_pool:used_bytes|target_jvm_memory_pool:committed_bytes|target_jvm_memory_pool:max_bytes\",application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\"}, id)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "hide": 2,
+        "includeAll": true,
+        "label": "Buffer pool",
+        "multi": true,
+        "name": "buffer_pool",
+        "query": "label_values({__name__=~\"target_jvm_buffer_pool:used_bytes|target_jvm_buffer_pool:capacity_bytes\",application_group=~\"$application_group\",application_name=~\"$application_name\",instance=~\"$instance\"}, id)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "title": "JVM memory pools",
+  "uid": "obs-spring-jvm-memory"
+}
