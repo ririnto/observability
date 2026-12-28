@@ -1,0 +1,72 @@
+local jobs = import '../../mixins/jobs.libsonnet';
+local fixture = import 'fixture.libsonnet';
+local labels(fields) = '{' + std.join(',', [key + '=' + std.escapeStringJson(fields[key]) for key in std.objectFields(fields)]) + '}';
+local series(metric, fields, values, job=jobs.names['kube-state-metrics']) = [metric + labels(fields { job: job }), values];
+local statefulset(cluster, namespace, statefulset, instance, current='old', desired='3x24', updated='1x24') =
+  local identity = { cluster: cluster, namespace: namespace, statefulset: statefulset, instance: instance };
+  [
+    series('kube_statefulset_status_current_revision', identity { revision: current }, '1x24'),
+    series('kube_statefulset_status_update_revision', identity { revision: 'new' }, '1x24'),
+    series('kube_statefulset_replicas', identity, desired),
+    series('kube_statefulset_status_replicas_updated', identity, updated),
+  ];
+local replicas = ['ksm-a', 'ksm-b'];
+local ownerRows(kind, key, controller, owner, namespace='edge', cluster='east') = [
+  series('kube_' + kind + '_owner', { cluster: cluster, namespace: namespace, [key]: owner.object, owner_kind: owner.kind, owner_name: owner.name, [if controller != null then 'owner_is_controller']: controller, instance: instance }, '1x3')
+  for instance in replicas
+];
+local pods(kind, name, namespace='edge', cluster='east') = [
+  series('kube_pod_owner', { cluster: cluster, namespace: namespace, pod: name + '-pod', owner_kind: kind, owner_name: name, owner_is_controller: 'true', instance: instance }, '1x3')
+  for instance in replicas
+];
+local owner(kind, object, name) = { kind: kind, object: object, name: name };
+local result(namespace, cluster, pod, workload, kind) = [labels({ namespace: namespace, cluster: cluster, pod: pod + '-pod', workload: workload, workload_type: kind }), 1];
+local ruleFiles = ['../../rendered/kubernetes-alert-rules.yaml', '../../rendered/kubernetes-recording-rules.yaml'];
+fixture.buildRuleCase(ruleFiles)('StatefulSet rollout evaluation is stable across replicated exporters and omits discordance',
+                                 std.flattenArrays([
+                                   statefulset('east', 'edge', 'stuck', instance) +
+                                   statefulset('west', 'edge', 'stuck', instance, current='new', updated='3x24') +
+                                   statefulset('east', 'other', 'stuck', instance, current='new', updated='3x24') +
+                                   statefulset('east', 'edge', 'progress', instance, updated='1x16 2x7') +
+                                   statefulset('east', 'edge', 'discordant-revision', instance, current=if instance == 'ksm-a' then 'old' else 'new') +
+                                   statefulset('east', 'edge', 'discordant-count', instance, updated=if instance == 'ksm-a' then '1x24' else '2x24')
+                                   for instance in replicas
+                                 ]),
+                                 [],
+                                 [
+                                   fixture.query('count by (cluster, namespace, statefulset) (ALERTS{alertname="KubeStatefulSetUpdateNotRolledOut",alertstate="firing"})', '14m', []),
+                                   fixture.query('count by (cluster, namespace, statefulset) (ALERTS{alertname="KubeStatefulSetUpdateNotRolledOut",alertstate="firing"})', '19m', [[labels({ cluster: 'east', namespace: 'edge', statefulset: 'stuck' }), 1]]),
+                                 ])
++ fixture.buildRuleCase(ruleFiles)('generic workload ownership selects real controller or a single unambiguous fallback',
+                                   pods('Job', 'job') +
+                                   ownerRows('job', 'job_name', 'true', owner('JobSet', 'job', 'controller')) +
+                                   ownerRows('job', 'job_name', 'false', owner('Workflow', 'job', 'reference')) +
+                                   pods('Job', 'fallback') +
+                                   ownerRows('job', 'job_name', 'false', owner('Workflow', 'fallback', 'singleton')) +
+                                   pods('Job', 'legacy') +
+                                   ownerRows('job', 'job_name', null, owner('Workflow', 'legacy', 'legacy-singleton')) +
+                                   [series('kube_job_owner', { cluster: 'east', namespace: 'edge', job_name: 'legacy', owner_kind: 'JobSet', owner_name: 'decoy', owner_is_controller: 'true' }, '1x3', job='wrong-exporter')] +
+                                   pods('Job', 'fallback', namespace='other') +
+                                   ownerRows('job', 'job_name', 'false', owner('Workflow', 'fallback', 'other-singleton'), namespace='other') +
+                                   pods('Job', 'job', cluster='west') +
+                                   ownerRows('job', 'job_name', 'true', owner('JobSet', 'job', 'west-controller'), cluster='west') +
+                                   pods('Job', 'conflict') +
+                                   ownerRows('job', 'job_name', 'true', owner('JobSet', 'conflict', 'controller-a')) +
+                                   ownerRows('job', 'job_name', 'true', owner('JobSet', 'conflict', 'controller-b')) +
+                                   pods('ReplicaSet', 'rs') +
+                                   ownerRows('replicaset', 'replicaset', 'true', owner('Rollout', 'rs', 'rollout')) +
+                                   ownerRows('replicaset', 'replicaset', 'false', owner('Workflow', 'rs', 'reference')) +
+                                   pods('Job', 'ambiguous') +
+                                   ownerRows('job', 'job_name', 'false', owner('Workflow', 'ambiguous', 'one')) +
+                                   ownerRows('job', 'job_name', 'false', owner('Workflow', 'ambiguous', 'two')),
+                                   [],
+                                   [
+                                     fixture.query('sum by (cluster, namespace, pod, workload, workload_type) (namespace_workload_pod:kube_pod_owner:relabel{workload_type=~"JobSet|Workflow|Rollout"})', '2m', [
+                                       result('edge', 'east', 'job', 'controller', 'JobSet'),
+                                       result('edge', 'east', 'fallback', 'singleton', 'Workflow'),
+                                       result('edge', 'east', 'legacy', 'legacy-singleton', 'Workflow'),
+                                       result('other', 'east', 'fallback', 'other-singleton', 'Workflow'),
+                                       result('edge', 'west', 'job', 'west-controller', 'JobSet'),
+                                       result('edge', 'east', 'rs', 'rollout', 'Rollout'),
+                                     ]),
+                                   ])

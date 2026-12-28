@@ -14,11 +14,53 @@ local mixin = (import 'kubernetes-mixin/mixin.libsonnet') + {
     notKubeDnsCoreDnsSelector: jobs.selectors(['kube-dns', 'coredns'], negative=true),
   },
 };
+local ksm = jobs.selector('kube-state-metrics');
+local statefulset = 'namespace, statefulset, job, cluster';
+local stateMetric(metric, aggregation, identity=statefulset) = '%s by (%s) (%s{%s})' % [aggregation, identity, metric, ksm];
+local agreed(metric) = '(%s == %s)' % [stateMetric(metric, 'max'), stateMetric(metric, 'min')];
+local current = stateMetric('kube_statefulset_status_current_revision', 'max', statefulset + ', revision');
+local update = stateMetric('kube_statefulset_status_update_revision', 'max', statefulset + ', revision');
+local block(lines) = '(\n' + std.join('\n', ['  ' + line for line in std.split(std.join('\n', lines), '\n')]) + '\n)';
+local singleton(expr, identity) = block([expr, 'and on (%s) (count by (%s) (%s) == 1)' % [identity, identity, expr]]);
+local revisionMismatch = 'max by (%s) (%s unless %s)' % [statefulset, singleton(current, statefulset), update];
+local rolloutStuck = block([
+  revisionMismatch,
+  'and on (%s) (count by (%s) (%s) == 1)' % [statefulset, statefulset, update],
+]) + '\n* on (%s) ' % statefulset + block([
+  agreed('kube_statefulset_replicas'),
+  '!= ' + agreed('kube_statefulset_status_replicas_updated'),
+]) + '\nand on (%s) (max by (%s) (changes(kube_statefulset_status_replicas_updated{%s}[5m])) == 0)\n' % [statefulset, statefulset, ksm];
+local ownerIdentity(key) = 'cluster, namespace, ' + key;
+local groupedOwners(metric, key, filter='') = 'group by (%s, owner_kind, owner_name) (%s{%s%s})' % [ownerIdentity(key), metric, ksm, filter];
+// Deduplicate exporter replicas, prefer a unique controller, and keep singleton owner references from older exports.
+local selectedOwners(metric, key) =
+  local identity = ownerIdentity(key);
+  local all = groupedOwners(metric, key);
+  local controller = groupedOwners(metric, key, ',owner_is_controller="true"');
+  block([singleton(controller, identity), 'or ' + block([singleton(all, identity), 'unless on (%s) %s' % [identity, controller]])]);
+local eligibleOwners(metric, key, filter) = block([groupedOwners(metric, key, filter), 'and ' + selectedOwners(metric, key)]);
+local parentOwner(kind, key, filter) =
+  local pod = eligibleOwners('kube_pod_owner', 'pod', ',owner_kind="%s"' % kind);
+  local parents = eligibleOwners('kube_' + std.asciiLower(kind) + '_owner', key, filter);
+  local assigned = 'group by (cluster, namespace, pod, %s) (label_join(%s, "%s", "", "owner_name"))' % [key, pod, key];
+  local joined = block([assigned, '* on (%s) group_left(owner_kind, owner_name)' % ownerIdentity(key), parents]);
+  'label_join(label_join(%s, "workload", "", "owner_name"), "workload_type", "", "owner_kind")' % joined;
+local genericOwner =
+  local direct = eligibleOwners('kube_pod_owner', 'pod', ',owner_kind!="ReplicaSet",owner_kind!="DaemonSet",owner_kind!="StatefulSet",owner_kind!="Job",owner_kind!="Node",owner_kind!=""');
+  'group by (cluster, namespace, workload, workload_type, pod) ' + block([
+    parentOwner('Job', 'job_name', ',owner_kind!="Pod",owner_kind!=""'),
+    'or ' + parentOwner('ReplicaSet', 'replicaset', ',owner_kind!="Deployment",owner_kind!=""'),
+    'or label_join(label_join(%s, "workload", "", "owner_name"), "workload_type", "", "owner_kind")' % direct,
+  ]) + '\n';
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local alertGroups = [
   group {
     interval: std.get(group, 'interval', '1m'),
-    rules: [rule { labels+: { owner: 'prometheus' } } for rule in group.rules],
+    rules: [
+      rule { labels+: { owner: 'prometheus' } } +
+      (if rule.alert == 'KubeStatefulSetUpdateNotRolledOut' then { expr: rolloutStuck } else {})
+      for rule in group.rules
+    ],
   }
   for group in mixin.prometheusAlerts.groups
 ];
@@ -34,6 +76,12 @@ local recordingGroups = [
           },
         ],
       }
+    else if group.name == 'k8s.rules.pod_owner' then group {
+      rules: [
+        if rule.record == 'namespace_workload_pod:kube_pod_owner:relabel' && !std.objectHas(rule, 'labels') then rule { expr: genericOwner } else rule
+        for rule in group.rules
+      ],
+    }
     else group;
   adapted { interval: std.get(adapted, 'interval', '1m') }
   for group in mixin.prometheusRules.groups

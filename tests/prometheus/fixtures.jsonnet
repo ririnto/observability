@@ -5,6 +5,7 @@
   'istio-requests.json': import 'istio-requests.libsonnet',
   'istio.json': import 'istio.libsonnet',
   'job-selectors.json': import 'job-selectors.libsonnet',
+  'kubernetes-cardinality.json': import 'kubernetes-cardinality.libsonnet',
   'namespace.json': import 'namespace.libsonnet',
   'nginx-vts.json': import 'nginx-vts.libsonnet',
   'node-exporter.json': import 'node-exporter.libsonnet',
