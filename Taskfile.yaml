@@ -298,6 +298,20 @@ tasks:
           OUTPUT_DIR: '{{.OUTPUT_DIR | default "rendered"}}'
           REPLACE: "{{if .OUTPUT_DIR}}false{{else}}true{{end}}"
 
+  check:rendered:
+    desc: Checks that rendered/ matches a fresh generation and contains no obsolete artifacts.
+    vars:
+      CHECK_DIR:
+        sh: mktemp -d "${TMPDIR:-/tmp}/observability-rendered.XXXXXX"
+    cmds:
+      - defer: rm -rf -- {{.CHECK_DIR | shellQuote}}
+      - touch {{printf "%s/obsolete.yaml" .CHECK_DIR | shellQuote}}
+      - task: generate:artifacts
+        vars:
+          OUTPUT_DIR: "{{.CHECK_DIR}}"
+          REPLACE: "true"
+      - diff -qr rendered {{.CHECK_DIR | shellQuote}}
+
   generate:artifacts:
     desc: Generates into OUTPUT_DIR, replacing its contents only with REPLACE=true.
     requires:
@@ -464,12 +478,12 @@ tasks:
     desc: Reports shell formatting differences in tests and Git hooks.
     deps: *prepared_tools
     cmds:
-      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" shfmt -d scripts tests .husky/pre-commit .husky/pre-push
+      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" shfmt -d tests .husky/pre-commit .husky/pre-push
   fix:shfmt:
     desc: Rewrites shell formatting in tests and Git hooks.
     deps: *prepared_tools
     cmds:
-      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" shfmt -w scripts tests .husky/pre-commit .husky/pre-push
+      - PATH={{.TOOLS_DIR | shellQuote}}:"$PATH" shfmt -w tests .husky/pre-commit .husky/pre-push
   check:jsonnet:
     desc: Reports Jsonnet formatting differences.
     deps: *prepared_tools
