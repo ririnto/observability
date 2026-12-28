@@ -20,7 +20,29 @@ ruleCase('All pods in the enhanced dashboard includes only pods of the selected 
   ['container_network_transmit_bytes_total{cluster="west",namespace="app",pod="proxy"}', '0+600x5'],
 ], [], [
   fixture.query(allPods('CPU Usage', 2), '5m', [['{}', 2]]),
-  fixture.query(allPods('Transmit/Receive Bandwidth', 0), '5m', [['{pod="proxy"}', 1]]),
+  fixture.query(allPods('Transmit/Receive Bandwidth', 0), '5m', [['{namespace="edge",pod="proxy"}', 1]]),
+]) +
+
+ruleCase('network panels distinguish equal pod names across selected namespaces', [
+  ['nginx_vts_main_connections{cluster="west",job="nginx",namespace="edge",pod="proxy",status="active"}', '1x5'],
+  ['nginx_vts_main_connections{cluster="west",job="nginx",namespace="app",pod="proxy",status="active"}', '1x5'],
+  ['nginx_vts_main_connections{cluster="west",job="other",namespace="unselected",pod="proxy",status="active"}', '1x5'],
+  ['nginx_vts_main_connections{cluster="east",job="nginx",namespace="edge",pod="proxy",status="active"}', '1x5'],
+  ['container_network_transmit_bytes_total{cluster="west",namespace="edge",pod="proxy"}', '0+60x5'],
+  ['container_network_transmit_bytes_total{cluster="west",namespace="app",pod="proxy"}', '0+600x5'],
+  ['container_network_transmit_bytes_total{cluster="west",namespace="unselected",pod="proxy"}', '0+6000x5'],
+  ['container_network_transmit_bytes_total{cluster="east",namespace="edge",pod="proxy"}', '0+60000x5'],
+  ['container_network_receive_bytes_total{cluster="west",namespace="edge",pod="proxy"}', '0+120x5'],
+  ['container_network_receive_bytes_total{cluster="west",namespace="app",pod="proxy"}', '0+1200x5'],
+  ['container_network_transmit_packets_dropped_total{cluster="west",namespace="edge",pod="proxy"}', '0+180x5'],
+  ['container_network_transmit_packets_dropped_total{cluster="west",namespace="app",pod="proxy"}', '0+1800x5'],
+  ['container_network_receive_packets_dropped_total{cluster="west",namespace="edge",pod="proxy"}', '0+240x5'],
+  ['container_network_receive_packets_dropped_total{cluster="west",namespace="app",pod="proxy"}', '0+2400x5'],
+], [], [
+  fixture.query(allPods('Transmit/Receive Bandwidth', 0), '5m', [['{namespace="edge",pod="proxy"}', 1], ['{namespace="app",pod="proxy"}', 10]]),
+  fixture.query(allPods('Transmit/Receive Bandwidth', 1), '5m', [['{namespace="edge",pod="proxy"}', 2], ['{namespace="app",pod="proxy"}', 20]]),
+  fixture.query(allPods('Transmit/Receive Drops', 0), '5m', [['{namespace="edge",pod="proxy"}', 3], ['{namespace="app",pod="proxy"}', 30]]),
+  fixture.query(allPods('Transmit/Receive Drops', 1), '5m', [['{namespace="edge",pod="proxy"}', 4], ['{namespace="app",pod="proxy"}', 40]]),
 ]) +
 
 ruleCase('both severities distinguish jobs and clusters, wait five minutes, and recover', [
