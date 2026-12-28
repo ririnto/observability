@@ -59,3 +59,36 @@ local firing(name, time, observers) = fixture.query('count by (observer) (ALERTS
     ['{cluster="east",instance="untagged:8081",job="spring-actuator"}', 1],
   ]),
 ])
++
+
+std.foldl(function(acc, adapter)
+  local series(namespace, instance, status, count, extra=adapter.extra) = [
+    '%s{job="%s",cluster="east",namespace="%s",instance="%s",%s="%s"%s}' % [adapter.metric, adapter.job, namespace, instance, adapter.label, status, extra],
+    '0+%dx16' % count,
+  ];
+  local observer = adapter.observer;
+  acc + cases(observer + ' preserves namespace and instance identity', [
+    series('north', 'shared:8080', adapter.failure, 10),
+    series('north', 'shared:8080', adapter.success, 90),
+    series('south', 'shared:8080', adapter.success, 1000),
+    series('north', 'replica:8080', adapter.success, 1000),
+  ] + (if observer == 'nginx' then [series('north', 'shared:8080', adapter.success, 5000, ',host="*"')] else []), [], [
+    fixture.query('count by(namespace,instance) (target_status_class:http_responses:increase5m{observer="%s",status_class="2xx"})' % observer, '10m', [
+      ['{namespace="north",instance="shared:8080"}', 1],
+      ['{namespace="south",instance="shared:8080"}', 1],
+      ['{namespace="north",instance="replica:8080"}', 1],
+    ]),
+    fixture.query('count by(namespace,instance) (ALERTS{alertname="HttpServerErrorRatioHigh",alertstate="firing",observer="%s"})' % observer, '10m', [
+      ['{namespace="north",instance="shared:8080"}', 1],
+    ]),
+  ]), [
+  { observer: 'nginx', job: 'nginx', metric: 'nginx_vts_server_requests_total', label: 'code', failure: '5xx', success: '2xx', extra: ',host="site"' },
+  { observer: 'haproxy', job: 'haproxy', metric: 'haproxy_frontend_http_responses_total', label: 'code', failure: '5xx', success: '2xx', extra: ',proxy="api"' },
+  { observer: 'envoy', job: 'envoy', metric: 'envoy_http_downstream_rq_xx', label: 'envoy_response_code_class', failure: '5', success: '2', extra: ',envoy_http_conn_manager_prefix="router"' },
+  { observer: 'kubernetes', job: 'kube-apiserver', metric: 'apiserver_request_total', label: 'code', failure: '503', success: '200', extra: '' },
+  { observer: 'nodejs', job: 'nodejs', metric: 'http_requests_total', label: 'status_code', failure: '503', success: '200', extra: '' },
+  { observer: 'apache', job: 'apache-access', metric: 'apache_http_responses_total', label: 'status', failure: '503', success: '200', extra: '' },
+  { observer: 'prometheus', job: 'prometheus', metric: 'prometheus_http_requests_total', label: 'code', failure: '503', success: '200', extra: '' },
+  { observer: 'alertmanager', job: 'alertmanager', metric: 'alertmanager_http_request_duration_seconds_count', label: 'code', failure: '503', success: '200', extra: '' },
+  { observer: 'grafana', job: 'grafana', metric: 'grafana_http_request_duration_seconds_count', label: 'status_code', failure: '503', success: '200', extra: '' },
+], { tests: [] })

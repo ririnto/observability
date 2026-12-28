@@ -18,7 +18,7 @@ groups:
             The current value is {{ $value }}%.
           summary: Apache workers load is too high.
         expr: |-
-          80 < (sum by (job, instance, cluster) (apache_workers{job="apache-exporter", state="busy"}) / (0 < sum by (job, instance, cluster) (apache_scoreboard{job="apache-exporter"})) ) * 100
+          80 < (sum by (job, instance, cluster, namespace) (apache_workers{job="apache-exporter", state="busy"}) / (0 < sum by (job, instance, cluster, namespace) (apache_scoreboard{job="apache-exporter"})) ) * 100
         for: 15m
         labels:
           owner: prometheus
