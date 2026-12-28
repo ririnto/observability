@@ -10,7 +10,7 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 | Apache access logs (`apache-access`) | Scrape the listener that the [Vector configuration](../examples/vector/apache-http-status.yaml) defines. | Scrape failure and HTTP response class ratios. |
 | CoreDNS (`coredns`) | Enable the Prometheus plugin and scrape `coredns` at `/metrics`. | Scrape failure, DNS latency, SERVFAIL and forwarding failures. |
 | dnsmasq (`dnsmasq`) | Send a DNS A query to the resolver through the `dnsmasq` probe job. | Failed DNS response or missing matching answer, independently of probe exporter reachability. |
-| HAProxy (`haproxy`) | Configure a `prometheus-exporter` frontend and scrape `haproxy` at `/metrics` with `extra-counters`. | Scrape failure or a backend reporting `DOWN`. |
+| HAProxy (`haproxy`) | Configure a `prometheus-exporter` frontend and scrape `haproxy` at `/metrics`. | Scrape failure or a backend reporting `DOWN`. |
 | Monit (`monit`) | Probe the Monit HTTP XML status URL through the `monit` job. | Failed HTTP status or a response without the Monit XML root, not the state of every service managed by Monit. |
 | NGINX (`nginx`) | Scrape VTS at `/status/format/prometheus`. | Scrape failure or reduced request success. |
 | NGINX upstream health checks (`nginx-upstream-healthcheck`) | Expose HTTP or stream peer metrics at `/health-metrics` and optionally VTS as `nginx-health-traffic` at `/traffic-metrics`. | No ready primary or backup among non-administratively-down peers for one upstream and protocol. |
@@ -77,7 +77,10 @@ The alerts continue to use runtime signals alone.
 
 ## Proxy runtime metrics
 
-The HAProxy scrape enables the native `extra-counters` parameter on the existing metrics job.
+The HAProxy scrape uses `/metrics` by default.
+Set `"extra_counters": "true"` in a target's `labels` in `prometheus/targets/haproxy.json` to request the native `extra-counters` parameter.
+Each target is scraped once under the `haproxy` job label, regardless of this setting.
+The optional counters do not affect the base health and HTTP response alerts.
 The platform health dashboard combines SSL handshake failures and HTTP/2 connection and stream protocol errors on frontend and backend proxies.
 It shows zero-error series when a corresponding connection, session, frame, or error counter provides evidence of use in the selected range.
 A positive cumulative counter may represent activity before that range.

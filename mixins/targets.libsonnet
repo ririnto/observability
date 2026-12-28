@@ -9,7 +9,7 @@ local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}
     'apache-exporter': { scrape_interval: '15s' },
     'apache-httpd-proxy-info': { metrics_path: '/proxy_info' },
     coredns: {},
-    haproxy: { params: { 'extra-counters': [''] } },
+    haproxy: {},
     'haproxy-proxy-info': { metrics_path: '/proxy_info' },
     nginx: { metrics_path: '/status/format/prometheus' },
     'nginx-health-traffic': { metrics_path: '/traffic-metrics' },
