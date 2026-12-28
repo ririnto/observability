@@ -30,6 +30,7 @@ Keep scrape reachability separate from application health so operators can disti
 
 The [HTTP adapter](../mixins/http-status.libsonnet) applies `increase` before combining counters so it sees individual resets.
 Ratios compare volume from the same observer and routing scope.
+Spring's HTTP alert and response dashboard preserve the `application_group` and `application_name` common metric tags when present.
 A volume floor avoids paging on one bad request.
 [HAProxy](https://github.com/haproxy/haproxy/tree/master/addons/promex) labels response classes as `4xx`.
 [Envoy](https://github.com/envoyproxy/envoy/blob/main/source/common/config/well_known_names.cc) uses the digit.

@@ -1,3 +1,4 @@
+local dashboard = import '../../rendered/platform-dashboards/http-responses.json';
 local fixture = import 'fixture.libsonnet';
 local cases = fixture.buildRuleCase(['../../rendered/http-status-recording-rules.yaml', '../../rendered/http-status-alert-rules.yaml']);
 local client = 'HttpClientErrorRatioHigh';
@@ -38,4 +39,23 @@ local firing(name, time, observers) = fixture.query('count by (observer) (ALERTS
 ], [], [
   fixture.query('count by (cluster, instance) (ALERTS{alertname="HttpServerErrorRatioHigh",alertstate="firing"})', '10m', [['{cluster="east",instance="busy"}', 1]]),
   firing(server, '20m', []),
+]) + cases('Spring application tags reach the response dashboard and client-error alert without excluding untagged targets', [
+  ['http_server_requests_seconds_count{job="spring-actuator",cluster="east",instance="worker:8081",application_group="file-exchange",application_name="worker",status="400"}', '0+30x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",cluster="east",instance="worker:8081",application_group="file-exchange",application_name="worker",status="503"}', '0+10x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",cluster="east",instance="worker:8081",application_group="file-exchange",application_name="worker",status="200"}', '0+60x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",cluster="east",instance="untagged:8081",status="400"}', '0+25x15'],
+  ['http_server_requests_seconds_count{job="spring-actuator",cluster="east",instance="untagged:8081",status="200"}', '0+75x15'],
+], [], [
+  fixture.query([p.targets[0].expr for p in dashboard.panels if p.id == 3][0], '10m', [
+    ['{application_group="file-exchange",application_name="worker",cluster="east",instance="worker:8081",job="spring-actuator",observer="spring"}', 0.3],
+    ['{cluster="east",instance="untagged:8081",job="spring-actuator",observer="spring"}', 0.25],
+  ]),
+  fixture.query([p.targets[0].expr for p in dashboard.panels if p.id == 4][0], '10m', [
+    ['{application_group="file-exchange",application_name="worker",cluster="east",instance="worker:8081",job="spring-actuator",observer="spring"}', 0.1],
+    ['{cluster="east",instance="untagged:8081",job="spring-actuator",observer="spring"}', 0],
+  ]),
+  fixture.query('count by (application_group, application_name, cluster, instance, job) (ALERTS{alertname="HttpClientErrorRatioHigh",alertstate="firing"})', '10m', [
+    ['{application_group="file-exchange",application_name="worker",cluster="east",instance="worker:8081",job="spring-actuator"}', 1],
+    ['{cluster="east",instance="untagged:8081",job="spring-actuator"}', 1],
+  ]),
 ])
