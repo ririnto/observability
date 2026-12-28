@@ -8,7 +8,7 @@
     "check:go": "go tool task check",
     "check:formal": "pnpm -r --no-include-workspace-root run check",
     "check:markdownlint-cli2": "markdownlint-cli2",
-    "check:rendered": "sh scripts/check-rendered.sh",
+    "check:rendered": "go tool task check:rendered",
     "check:test": "run-p check:test:*",
     "check:test:cli": "node tests/cli/check.ts",
     "check:test:vitest": "vitest run tests",
