@@ -123,6 +123,12 @@ To select a specific rule, use `alertname` for Prometheus and `prometheus_alertn
 Grafana can raise `DatasourceError` alerts on its own, so route those separately when you enable them.
 See [alert evaluation](design.md#alert-evaluation) for the Grafana behaviors that differ from Prometheus.
 
+## Inspect configured proxy connections
+
+Populate the `haproxy-proxy-info` or `nginx-proxy-info` inventory when the corresponding monitoring listener exposes `/proxy_info`.
+Use the same target and applicable inventory labels as its existing metrics job without replacing the metrics path.
+Open [Configured proxy connections](../rendered/platform-dashboards/proxy-connections.json) to inspect the configured listener and backend names separately for each target.
+
 ## Monitor HTTP response classes
 
 Load the HTTP recording rules into the Prometheus data source even when Grafana evaluates the alerts.
