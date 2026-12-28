@@ -48,7 +48,7 @@ function(targets) {
       ),
       rule(
         'VectorUnintentionalEventLoss',
-        'sum by (job, instance, cluster, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m])) > 0',
+        'sum by (job, instance, cluster, namespace, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m])) > 0',
         '0s',
         'Vector discarded events unexpectedly.',
         'Inspect the affected component, sink capacity and error logs to determine which events were lost.'

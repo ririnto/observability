@@ -6,7 +6,7 @@ groups:
         annotations:
           description: Inspect the error type, component logs, and pipeline inputs before enabling notifications.
           summary: Vector records sustained component errors.
-        expr: 0 < sum by (job, instance, component_id, cluster) (rate(vector_component_errors_total{job="vector"}[5m]))
+        expr: 0 < sum by (job, instance, component_id, cluster, namespace) (rate(vector_component_errors_total{job="vector"}[5m]))
         for: 10m
         labels:
           owner: prometheus
@@ -15,7 +15,7 @@ groups:
         annotations:
           description: Inspect the affected component, sink capacity and error logs to determine which events were lost.
           summary: Vector discarded events unexpectedly.
-        expr: 0 < sum by (job, instance, cluster, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))
+        expr: 0 < sum by (job, instance, cluster, namespace, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))
         for: 0s
         labels:
           owner: prometheus

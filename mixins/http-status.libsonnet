@@ -14,7 +14,7 @@ local counts = [
   adapter('envoy', 'envoy_http_downstream_rq_xx', 'job="envoy"', 'envoy_response_code_class', '', 'job, cluster, instance, envoy_http_conn_manager_prefix'),
   adapter('istio', 'istio_requests_total', 'job="integrations/istio",reporter="source",request_protocol=~"http|http2"', 'response_code', dimensions='job, cluster, destination_workload_namespace, destination_canonical_service'),
   adapter('kubernetes', 'apiserver_request_total', 'job="kube-apiserver"', 'code'),
-  adapter('spring', 'http_server_requests_seconds_count', 'job="spring-actuator"', 'status', dimensions='job, cluster, instance, application_group, application_name'),
+  adapter('spring', 'http_server_requests_seconds_count', 'job="spring-actuator"', 'status', dimensions='job, cluster, namespace, instance, application_group, application_name'),
   adapter('nodejs', 'http_requests_total', 'job="nodejs"', 'status_code'),
   adapter('apache', 'apache_http_responses_total', 'job="apache-access"', 'status'),
   adapter('prometheus', 'prometheus_http_requests_total', 'job="prometheus"', 'code'),
