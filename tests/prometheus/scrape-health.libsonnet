@@ -2,12 +2,12 @@ local dashboard = import '../../mixins/scrape-health.libsonnet';
 local fixture = import 'fixture.libsonnet';
 local query(panelType, time, samples, job='.*', instance='.*', window='10m') =
   local expr = [p.targets[0].expr for p in dashboard.panels if p.type == panelType][0];
-  fixture.query(std.strReplace(std.strReplace(std.strReplace(expr, '$job', job), '$instance', instance), '$__range', window), time, samples);
+  fixture.query(std.strReplace(std.strReplace(std.strReplace(expr, '$instance', instance), '$__range', window), '$job', if job == '.*' then job else fixture.jobRegex(job)), time, samples);
 
-local east = '{job="node-exporter",instance="shared",cluster="east"}';
-local west = '{job="node-exporter",instance="shared",cluster="west"}';
-local dns = '{job="coredns",instance="shared"}';
-local missing = '{job="node-exporter",instance="old"}';
+local east = '{' + fixture.job('node-exporter') + ',instance="shared",cluster="east"}';
+local west = '{' + fixture.job('node-exporter') + ',instance="shared",cluster="west"}';
+local dns = '{' + fixture.job('coredns') + ',instance="shared"}';
+local missing = '{' + fixture.job('node-exporter') + ',instance="old"}';
 
 fixture.buildRuleCase([])('scrape status preserves target identity and shows only disappearances in the selected range', [
   ['up' + east, '1x7'],

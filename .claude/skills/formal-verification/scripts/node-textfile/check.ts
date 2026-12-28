@@ -66,6 +66,19 @@ try {
       `Expected ${evaluationInterval} rule interval, got ${String(renderedInterval)}.`
     );
   }
+  const job = execFileSync(
+    "go",
+    [
+      "tool",
+      "jsonnet",
+      "-S",
+      "-J",
+      "mixins",
+      "-e",
+      '(import "jobs.libsonnet").selector("node-exporter")'
+    ],
+    { cwd: root, encoding: "utf-8" }
+  ).trimEnd();
   const ruleFile = path.join(scratch, "prometheus-rules.yaml");
   writeFileSync(ruleFile, rules);
 
@@ -73,7 +86,7 @@ try {
   const throughHold = `1x${holdMinutes}`;
   const inputSeries = [
     {
-      series: 'up{job="node-exporter",instance="other"}',
+      series: `up{${job},instance="other"}`,
       values: always
     }
   ];
@@ -93,7 +106,7 @@ try {
       ["collector-error", always, series]
     ]) {
       const instance = `${cause}-${history}`;
-      const labels = `{instance="${instance}",job="node-exporter"}`;
+      const labels = `{instance="${instance}",${job}}`;
       inputSeries.push(
         { series: `up${labels}`, values: up },
         { series: `node_textfile_scrape_error${labels}`, values: collector }
@@ -110,7 +123,7 @@ try {
     ["stale-scrape", `${throughHold} stale`, always],
     ["stale-collector", always, `${throughHold} stale`]
   ] as const) {
-    const labels = `{instance="${cause}",job="node-exporter"}`;
+    const labels = `{instance="${cause}",${job}}`;
     inputSeries.push(
       { series: `up${labels}`, values: up },
       { series: `node_textfile_scrape_error${labels}`, values: collector }
@@ -137,7 +150,7 @@ try {
     ] as const
   ).map(([instance, up, collector]) => ({
     collector,
-    labels: `{instance="${instance}",job="node-exporter"}`,
+    labels: `{instance="${instance}",${job}}`,
     up
   }));
 

@@ -45,7 +45,7 @@ fixture.buildRuleCase(ruleFiles)('StatefulSet rollout evaluation is stable acros
                                    ownerRows('job', 'job_name', 'false', owner('Workflow', 'fallback', 'singleton')) +
                                    pods('Job', 'legacy') +
                                    ownerRows('job', 'job_name', null, owner('Workflow', 'legacy', 'legacy-singleton')) +
-                                   [series('kube_job_owner', { cluster: 'east', namespace: 'edge', job_name: 'legacy', owner_kind: 'JobSet', owner_name: 'decoy', owner_is_controller: 'true' }, '1x3', job='wrong-exporter')] +
+                                   [series('kube_job_owner', { cluster: 'east', namespace: 'edge', job_name: 'legacy', owner_kind: 'JobSet', owner_name: 'decoy', owner_is_controller: 'true' }, '1x3', job=fixture.jobName('wrong-exporter'))] +
                                    pods('Job', 'fallback', namespace='other') +
                                    ownerRows('job', 'job_name', 'false', owner('Workflow', 'fallback', 'other-singleton'), namespace='other') +
                                    pods('Job', 'job', cluster='west') +
