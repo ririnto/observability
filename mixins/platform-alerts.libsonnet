@@ -1,7 +1,7 @@
 local grafana = import 'grafana-alerts.libsonnet';
 local rule = import 'rule.libsonnet';
 local group(name, rules) = { name: name, interval: '1m', rules: rules };
-local springRequests(status) = 'sum by (job, instance, cluster) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"%s"}[5m]))' % status;
+local springRequests(status) = 'sum by (job, instance, cluster, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"%s"}[5m]))' % status;
 local groups = [
   group('monitoring-stack', [
     rule('PlatformTargetScrapeFailed',
