@@ -10,6 +10,18 @@ ruleCase('down scrape pages after five minutes and clears on recovery', [
   fixture.alert('StaticTargetScrapeFailed', '7m'),
 ]) +
 
+ruleCase('proxy configuration scrape failure is separate from the normal metrics scrape and backend health', [
+  ['up{job="haproxy",instance="fixture"}', '1x6'],
+  ['up{job="haproxy-proxy-info",instance="fixture"}', '0x5 1'],
+  ['up{job="nginx-upstream-healthcheck",instance="fixture"}', '1x6'],
+  ['up{job="nginx-proxy-info",instance="fixture"}', '1x6'],
+], [
+  fixture.alert('StaticTargetScrapeFailed', '4m'),
+  fixture.alert('StaticTargetScrapeFailed', '5m', [fixture.firing({ instance: 'fixture', job: 'haproxy-proxy-info', severity: 'warning' }, 'Prometheus cannot scrape haproxy-proxy-info at fixture.', 'Check the target process, listener, scrape path, and network reachability.')]),
+  fixture.alert('HAProxyBackendDown', '5m'),
+  fixture.alert('StaticTargetScrapeFailed', '6m'),
+]) +
+
 ruleCase('Apache status failure is distinct from exporter scrape success', [
   ['up{job="apache-exporter",instance="fixture"}', '1+0x6'],
   ['apache_up{job="apache-exporter",instance="fixture"}', '0+0x6'],

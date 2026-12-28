@@ -1,5 +1,46 @@
 local dashboard = import 'classic-timeseries.libsonnet';
+local proxyConnections = {
+  uid: 'obs-proxy-connections',
+  title: 'Configured proxy connections',
+  schemaVersion: 38,
+  tags: ['observability'],
+  time: { from: 'now-6h', to: 'now' },
+  refresh: '1m',
+  panels: [
+    local datasource = { type: 'prometheus', uid: 'prometheus' };
+    {
+      id: 1,
+      type: 'table',
+      title: 'Configured listener and backend names',
+      description: 'Configured logical connections at the end of the selected range, not runtime traffic or backend health. Missing data does not imply a healthy or empty proxy.',
+      datasource: datasource,
+      gridPos: { x: 0, y: 0, w: 24, h: 12 },
+      targets: [{
+        refId: 'A',
+        datasource: datasource,
+        expr: 'proxy_connection_info{job=~"haproxy-proxy-info|nginx-proxy-info"} == 1',
+        format: 'table',
+        instant: true,
+        range: false,
+      }],
+      fieldConfig: {
+        defaults: { custom: { filterable: true } },
+        overrides: [
+          {
+            matcher: { id: 'byType', options: 'time' },
+            properties: [{ id: 'custom.hidden', value: true }],
+          },
+          {
+            matcher: { id: 'byType', options: 'number' },
+            properties: [{ id: 'custom.hidden', value: true }],
+          },
+        ],
+      },
+    },
+  ],
+};
 {
+  'platform-dashboards/proxy-connections.json': std.manifestJsonEx(proxyConnections, '  ') + '\n',
   'platform-dashboards/scrape-health.json': std.manifestJsonEx(import 'scrape-health.libsonnet', '  ') + '\n',
   'platform-dashboards/platform-health.json': std.manifestJsonEx(dashboard('obs-platform-health', 'Platform health overview', [
     { title: 'Prometheus and Alertmanager config reload success', unit: 'short', expr: 'prometheus_config_last_reload_successful{job="prometheus"} or alertmanager_config_last_reload_successful{job="alertmanager"}' },

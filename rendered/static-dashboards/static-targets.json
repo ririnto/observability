@@ -45,7 +45,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(up{job=~\"apache-exporter|coredns|haproxy|nginx|nginx-health-traffic|nginx-upstream-healthcheck|node-exporter|vector\"} == bool 0)",
+          "expr": "sum(up{job=~\"apache-exporter|coredns|haproxy|haproxy-proxy-info|nginx|nginx-health-traffic|nginx-proxy-info|nginx-upstream-healthcheck|node-exporter|vector\"} == bool 0)",
           "format": "table",
           "instant": true,
           "legendFormat": "Unreachable scrape targets",
@@ -90,7 +90,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=~\"apache-exporter|coredns|haproxy|nginx|nginx-health-traffic|nginx-upstream-healthcheck|node-exporter|vector\"}",
+          "expr": "up{job=~\"apache-exporter|coredns|haproxy|haproxy-proxy-info|nginx|nginx-health-traffic|nginx-proxy-info|nginx-upstream-healthcheck|node-exporter|vector\"}",
           "format": "table",
           "instant": true,
           "legendFormat": "Scrape status",

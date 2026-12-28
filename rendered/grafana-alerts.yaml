@@ -12,7 +12,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: up{job=~"apache-exporter|coredns|haproxy|nginx|nginx-health-traffic|nginx-upstream-healthcheck|node-exporter|vector"} == 0
+              expr: up{job=~"apache-exporter|coredns|haproxy|haproxy-proxy-info|nginx|nginx-health-traffic|nginx-proxy-info|nginx-upstream-healthcheck|node-exporter|vector"} == 0
               instant: true
               range: false
               refId: A
