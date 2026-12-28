@@ -374,12 +374,12 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(container_network_transmit_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
-          "legendFormat": "Tx_{{pod}}"
+          "expr": "sum(irate(container_network_transmit_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
+          "legendFormat": "Tx_{{namespace}}/{{pod}}"
         },
         {
-          "expr": "sum(irate(container_network_receive_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
-          "legendFormat": "Rx_{{pod}}"
+          "expr": "sum(irate(container_network_receive_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
+          "legendFormat": "Rx_{{namespace}}/{{pod}}"
         }
       ],
       "title": "Transmit/Receive Bandwidth",
@@ -469,12 +469,12 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
-          "legendFormat": "Tx_{{pod}}"
+          "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
+          "legendFormat": "Tx_{{namespace}}/{{pod}}"
         },
         {
-          "expr": "sum(irate(container_network_receive_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (pod)",
-          "legendFormat": "Rx_{{pod}}"
+          "expr": "sum(irate(container_network_receive_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
+          "legendFormat": "Rx_{{namespace}}/{{pod}}"
         }
       ],
       "title": "Transmit/Receive Drops",

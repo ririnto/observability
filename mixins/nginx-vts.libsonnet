@@ -58,7 +58,17 @@ local alertGroups = [{
     dashboard {
       panels: [
         if std.member(['CPU Usage', 'Memory Usage', 'Transmit/Receive Bandwidth', 'Transmit/Receive Drops'], panel.title) && panel.type == 'timeseries' then
-          panel { targets: [target { expr: scopeResource(target.expr) } for target in panel.targets] }
+          panel {
+            targets: [
+              target {
+                expr: scopeResource(super.expr),
+              } + (if std.member(['Transmit/Receive Bandwidth', 'Transmit/Receive Drops'], panel.title) then {
+                     expr: std.strReplace(super.expr, ') by (pod)', ') by (namespace, pod)'),
+                     legendFormat: std.strReplace(super.legendFormat, '{{pod}}', '{{namespace}}/{{pod}}'),
+                   } else {})
+              for target in panel.targets
+            ],
+          }
         else panel
         for panel in super.panels
       ],
