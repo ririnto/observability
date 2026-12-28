@@ -30,6 +30,9 @@ local rolloutStuck = block([
   agreed('kube_statefulset_replicas'),
   '!= ' + agreed('kube_statefulset_status_replicas_updated'),
 ]) + '\nand on (%s) (max by (%s) (changes(kube_statefulset_status_replicas_updated{%s}[5m])) == 0)\n' % [statefulset, statefulset, ksm];
+local kubelet = jobs.selector('kubelet');
+local nodeIdentity = singleton('max by (cluster, instance, node) (kubelet_node_name{%s})' % kubelet, 'cluster, instance');
+local nodeEviction = '0 < sum by (cluster, eviction_signal, instance) (rate(kubelet_evictions{%s}[15m]))\n* on (cluster, instance) group_left(node) ' % kubelet + nodeIdentity + '\n';
 local ownerIdentity(key) = 'cluster, namespace, ' + key;
 local groupedOwners(metric, key, filter='') = 'group by (%s, owner_kind, owner_name) (%s{%s%s})' % [ownerIdentity(key), metric, ksm, filter];
 // Deduplicate exporter replicas, prefer a unique controller, and keep singleton owner references from older exports.
@@ -58,7 +61,9 @@ local alertGroups = [
     interval: std.get(group, 'interval', '1m'),
     rules: [
       rule { labels+: { owner: 'prometheus' } } +
-      (if rule.alert == 'KubeStatefulSetUpdateNotRolledOut' then { expr: rolloutStuck } else {})
+      (if rule.alert == 'KubeStatefulSetUpdateNotRolledOut' then { expr: rolloutStuck }
+       else if rule.alert == 'KubeNodeEviction' then { expr: nodeEviction }
+       else {})
       for rule in group.rules
     ],
   }

@@ -70,3 +70,20 @@ fixture.buildRuleCase(ruleFiles)('StatefulSet rollout evaluation is stable acros
                                        result('edge', 'east', 'rs', 'rollout', 'Rollout'),
                                      ]),
                                    ])
++ fixture.buildRuleCase(ruleFiles)('node eviction survives replicated scrapes and overlapping node identities',
+                                   [
+                                     ['kubelet_evictions{' + fixture.job('kubelet') + ',cluster="east",instance="stable",eviction_signal="memory.available",replica="a"}', '0+60x17'],
+                                     ['kubelet_evictions{' + fixture.job('kubelet') + ',cluster="east",instance="stable",eviction_signal="memory.available",replica="b"}', '0+60x17'],
+                                     ['kubelet_node_name{' + fixture.job('kubelet') + ',cluster="east",instance="stable",node="node-a",replica="a"}', '1x17'],
+                                     ['kubelet_node_name{' + fixture.job('kubelet') + ',cluster="east",instance="stable",node="node-a",replica="b"}', '1x17'],
+                                     ['kubelet_evictions{' + fixture.job('kubelet') + ',cluster="east",instance="reused",eviction_signal="memory.available"}', '0+60x17'],
+                                     ['kubelet_node_name{' + fixture.job('kubelet') + ',cluster="east",instance="reused",node="old"}', '1x15 stale'],
+                                     ['kubelet_node_name{' + fixture.job('kubelet') + ',cluster="east",instance="reused",node="new"}', '1x17'],
+                                     ['kubelet_evictions{' + fixture.job('kubelet') + ',cluster="west",instance="reused",eviction_signal="memory.available"}', '0+60x17'],
+                                     ['kubelet_node_name{' + fixture.job('kubelet') + ',cluster="west",instance="reused",node="other"}', '1x17'],
+                                   ],
+                                   [],
+                                   [
+                                     fixture.query('count by (cluster, node) (ALERTS{alertname="KubeNodeEviction",alertstate="firing"})', '15m', [[labels({ cluster: 'east', node: 'node-a' }), 1], [labels({ cluster: 'west', node: 'other' }), 1]]),
+                                     fixture.query('count by (cluster, node) (ALERTS{alertname="KubeNodeEviction",alertstate="firing"})', '17m', [[labels({ cluster: 'east', node: 'node-a' }), 1], [labels({ cluster: 'east', node: 'new' }), 1], [labels({ cluster: 'west', node: 'other' }), 1]]),
+                                   ])
