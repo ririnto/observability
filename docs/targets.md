@@ -10,7 +10,7 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 | Apache access logs (`apache-access`) | Scrape the listener that the [Vector configuration](../examples/vector/apache-http-status.yaml) defines. | Scrape failure and HTTP response class ratios. |
 | CoreDNS (`coredns`) | Enable the Prometheus plugin and scrape `coredns` at `/metrics`. | Scrape failure, DNS latency, SERVFAIL and forwarding failures. |
 | dnsmasq (`dnsmasq`) | Send a DNS A query to the resolver through the `dnsmasq` probe job. | Failed DNS response or missing matching answer, independently of probe exporter reachability. |
-| HAProxy (`haproxy`) | Configure a `prometheus-exporter` frontend and scrape `haproxy` at `/metrics`. | Scrape failure or a backend reporting `DOWN`. |
+| HAProxy (`haproxy`) | Configure a `prometheus-exporter` frontend and scrape `haproxy` at `/metrics` with `extra-counters`. | Scrape failure or a backend reporting `DOWN`. |
 | Monit (`monit`) | Probe the Monit HTTP XML status URL through the `monit` job. | Failed HTTP status or a response without the Monit XML root, not the state of every service managed by Monit. |
 | NGINX (`nginx`) | Scrape VTS at `/status/format/prometheus`. | Scrape failure or reduced request success. |
 | NGINX upstream health checks (`nginx-upstream-healthcheck`) | Expose HTTP or stream peer metrics at `/health-metrics` and optionally VTS as `nginx-health-traffic` at `/traffic-metrics`. | No ready primary or backup among non-administratively-down peers for one upstream and protocol. |
@@ -74,6 +74,17 @@ A shared upstream is displayed for each associated listener, while an unassociat
 Apache HTTP Server contributes configured connections only.
 Apache Exporter does not expose a backend identity.
 The alerts continue to use runtime signals alone.
+
+## Proxy runtime metrics
+
+The HAProxy scrape enables the native `extra-counters` parameter on the existing metrics job.
+The platform health dashboard distinguishes SSL handshake failures and HTTP/2 connection and stream protocol errors on frontend and backend proxies.
+These are diagnostic rates, not additional alert thresholds.
+Measure the scrape size and series count for each deployment because extra counters increase both.
+An absent counter does not imply zero errors.
+
+Apache Exporter also supplies the asynchronous connection gauges reported by `mod_status`.
+The platform health dashboard shows these by state, without summing the total and its constituent states.
 
 ## NGINX probe results
 
