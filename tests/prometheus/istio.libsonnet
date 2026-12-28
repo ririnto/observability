@@ -130,4 +130,19 @@ ruleCase('gRPC alerts use only classified status codes and clear after valid err
   fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighGRPCRequestErrorsCritical",alertstate="firing"})', '5m', []),
   fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighGRPCRequestErrorsCritical",alertstate="firing"})', '6m', [['{source_canonical_service="rpc-client"}', 1]]),
   fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighGRPCRequestErrorsCritical",alertstate="firing"})', '16m', []),
+]) +
+
+ruleCase('latency alerts combine only matched duration sum and count series before aggregation', [
+  ['istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="slow-client",destination_canonical_service="backend",pod="paired"}', '0+50000x8 400000+1000x8'],
+  ['istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="slow-client",destination_canonical_service="backend",pod="paired"}', '0+10x16'],
+  ['istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="slow-client",destination_canonical_service="backend",pod="missing-sum"}', '0+1000x16'],
+  ['istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="healthy-client",destination_canonical_service="backend",pod="paired"}', '0+1000x16'],
+  ['istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="healthy-client",destination_canonical_service="backend",pod="paired"}', '0+10x16'],
+  ['istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="healthy-client",destination_canonical_service="backend",pod="missing-count"}', '0+100000x16'],
+  ['istio_request_duration_milliseconds_sum{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unmatched-client",destination_canonical_service="backend",pod="missing-count"}', '0+100000x16'],
+  ['istio_request_duration_milliseconds_count{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unmatched-client",destination_canonical_service="backend",pod="missing-sum"}', '0+10x16'],
+], [], [
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighRequestLatencyWarning",alertstate="firing"})', '5m', []),
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighRequestLatencyWarning",alertstate="firing"})', '6m', [['{source_canonical_service="slow-client"}', 1]]),
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighRequestLatencyWarning",alertstate="firing"})', '16m', []),
 ])

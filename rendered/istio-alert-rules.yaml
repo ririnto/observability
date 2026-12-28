@@ -7,10 +7,7 @@ groups:
           description: |-
             Requests from Istio service {{$labels.source_canonical_service}}{{with $labels.source_workload_namespace}} in namespace {{.}}{{end}} to service {{$labels.destination_canonical_service}}{{with $labels.destination_workload_namespace}} in namespace {{.}}{{end}} on cluster {{$labels.cluster}} has an average latency of {{ printf "%.0f" $value }}ms, which is above the threshold of 4000.
           summary: High request latency between pods can indicate that there are performance issues within the k8s environment.
-        expr: |-
-          4000 < sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]))
-          /
-          clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])), 1)
+        expr: 4000 < sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]) and increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])) / clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m]) and increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m])), 1)
         for: 5m
         labels:
           owner: prometheus
