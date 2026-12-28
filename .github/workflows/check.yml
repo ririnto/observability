@@ -41,7 +41,7 @@ jobs:
       - name: Prepare Go tools
         run: go tool task prepare:ci
       - name: Restore golangci-lint cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/observability-golangci-lint
           key: golangci-lint-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum') }}
