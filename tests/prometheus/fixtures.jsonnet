@@ -10,4 +10,5 @@
   'proxy-connections.json': import 'proxy-connections.libsonnet',
   'rules.json': import 'rules.libsonnet',
   'scrape-health.json': import 'scrape-health.libsonnet',
+  'spring-jvm.json': import 'spring-jvm.libsonnet',
 }
