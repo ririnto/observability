@@ -255,7 +255,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: max by (job, instance, cluster, upstream) (nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
+              expr: max by (job, instance, cluster, namespace, upstream) (nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
               instant: true
               range: false
               refId: A
@@ -290,7 +290,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: max by (job, instance, cluster, upstream) (nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
+              expr: max by (job, instance, cluster, namespace, upstream) (nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
               instant: true
               range: false
               refId: A
@@ -535,7 +535,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: 0.05 < sum by (job, instance, cluster, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"5[0-9]{2}"}[5m])) / (20 <= sum by (job, instance, cluster, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"[1-5][0-9]{2}"}[5m])))
+              expr: 0.05 < sum by (job, instance, cluster, namespace, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"5[0-9]{2}"}[5m])) / (20 <= sum by (job, instance, cluster, namespace, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"[1-5][0-9]{2}"}[5m])))
               instant: true
               range: false
               refId: A

@@ -125,7 +125,7 @@ local proxyConnections = {
     { title: 'Envoy upstream connection overflows per second', unit: 'ops', expr: 'rate(envoy_cluster_upstream_cx_overflow{job="envoy"}[$__rate_interval])' },
     { title: 'Kernel OOM kills in five minutes', unit: 'short', expr: 'increase(node_vmstat_oom_kill{job="node-exporter"}[5m])' },
     { title: 'Platform scrape success', unit: 'short', expr: 'up{job=~"%s"}' % std.join('|', std.objectFields(import 'platform-jobs.libsonnet')) },
-    { title: 'Vector unintentional event loss per second', unit: 'eps', expr: 'sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job="vector",intentional="false"}[$__rate_interval]))' },
+    { title: 'Vector unintentional event loss per second', unit: 'eps', expr: 'sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{job="vector",intentional="false"}[$__rate_interval]))' },
     { title: 'HAProxy TLS and HTTP/2 protocol errors per second', description: 'Shows protocol errors and zero-error series with evidence of use. Zero-only counters without evidence are omitted. Missing data does not imply health; check scrape status.', unit: 'ops', expr: haproxyProtocolErrors },
     { title: 'Apache connections by state', unit: 'short', expr: 'apache_connections{job="apache-exporter"}' },
   ]), '  ') + '\n',

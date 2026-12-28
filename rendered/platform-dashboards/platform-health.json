@@ -472,7 +472,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[$__rate_interval]))",
           "range": true,
           "refId": "A"
         }

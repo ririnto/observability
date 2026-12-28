@@ -114,7 +114,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: (node_textfile_scrape_error{job="node-exporter"} == 1) and on (job, instance, cluster) (up{job="node-exporter"} == 1)
+              expr: (node_textfile_scrape_error{job="node-exporter"} == 1) and on (job, instance, cluster, namespace) (up{job="node-exporter"} == 1)
               instant: true
               range: false
               refId: A
@@ -153,7 +153,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: sum by (job, instance, component_id, cluster) (rate(vector_component_errors_total{job="vector"}[5m]))
+              expr: sum by (job, instance, component_id, cluster, namespace) (rate(vector_component_errors_total{job="vector"}[5m]))
               instant: true
               range: false
               refId: A
@@ -187,7 +187,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: 0 < sum by (job, instance, cluster, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))
+              expr: 0 < sum by (job, instance, cluster, namespace, component_id) (increase(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))
               instant: true
               range: false
               refId: A

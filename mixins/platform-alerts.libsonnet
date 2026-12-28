@@ -1,7 +1,7 @@
 local grafana = import 'grafana-alerts.libsonnet';
 local rule = import 'rule.libsonnet';
 local group(name, rules) = { name: name, interval: '1m', rules: rules };
-local springRequests(status) = 'sum by (job, instance, cluster, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"%s"}[5m]))' % status;
+local springRequests(status) = 'sum by (job, instance, cluster, namespace, application_group, application_name) (increase(http_server_requests_seconds_count{job="spring-actuator",status=~"%s"}[5m]))' % status;
 local groups = [
   group('monitoring-stack', [
     rule('PlatformTargetScrapeFailed',
@@ -43,7 +43,7 @@ local groups = [
          'Check the configured probe from the exporter and verify the expected service response.'),
   ] + [
     rule('NginxUpstreamNoReadyPeers',
-         'max by (job, instance, cluster, upstream) (nginx_%(p)shealthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_%(p)shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0' % { p: if protocol == 'http' then '' else 'stream_' },
+         'max by (job, instance, cluster, namespace, upstream) (nginx_%(p)shealthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_%(p)shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0' % { p: if protocol == 'http' then '' else 'stream_' },
          '5m',
          'No eligible peer is ready for {{ $labels.upstream }}.',
          'Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.') { labels+: { protocol: protocol } }

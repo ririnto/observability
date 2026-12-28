@@ -1000,7 +1000,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
+          "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance, cluster, namespace) (up{job=\"node-exporter\"} == 1))",
           "format": "time_series",
           "instant": false,
           "legendFormat": "Non-successful collectors",
@@ -1045,7 +1045,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
+          "expr": "sum((node_scrape_collector_success{job=\"node-exporter\"} == bool 0) and on (job, instance, cluster, namespace) (up{job=\"node-exporter\"} == 1))",
           "format": "table",
           "instant": true,
           "legendFormat": "Non-successful collectors",
@@ -1114,7 +1114,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
+          "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance, cluster, namespace) (up{job=\"node-exporter\"} == 1))",
           "format": "time_series",
           "instant": false,
           "legendFormat": "Collector duration",
@@ -1159,7 +1159,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance, cluster) (up{job=\"node-exporter\"} == 1))",
+          "expr": "max(node_scrape_collector_duration_seconds{job=\"node-exporter\"} and (node_scrape_collector_success{job=\"node-exporter\"} == 1) and on (job, instance, cluster, namespace) (up{job=\"node-exporter\"} == 1))",
           "format": "table",
           "instant": true,
           "legendFormat": "Collector duration",
@@ -1228,10 +1228,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[5m]))",
+          "expr": "sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[5m]))",
           "format": "time_series",
           "instant": false,
-          "legendFormat": "{{cluster}} {{instance}} {{component_id}}",
+          "legendFormat": "{{cluster}} {{namespace}} {{instance}} {{component_id}}",
           "range": true,
           "refId": "A"
         }
@@ -1273,10 +1273,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[5m]))",
+          "expr": "sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{job=\"vector\",intentional=\"false\"}[5m]))",
           "format": "table",
           "instant": true,
-          "legendFormat": "{{cluster}} {{instance}} {{component_id}}",
+          "legendFormat": "{{cluster}} {{namespace}} {{instance}} {{component_id}}",
           "range": false,
           "refId": "A"
         }

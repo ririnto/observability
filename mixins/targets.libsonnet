@@ -1,7 +1,7 @@
 local rate(metric, job) = 'sum(rate(%s{job="%s"}[5m]))' % [metric, job];
 local unhealthy(prefix) =
   'sum((nginx_%shealthcheck_check_status{job="nginx-upstream-healthcheck"} == bool 0) unless (nginx_%shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 1))' % [prefix, prefix];
-local nodeReachable = 'and on (job, instance, cluster) (up{job="node-exporter"} == 1)';
+local nodeReachable = 'and on (job, instance, cluster, namespace) (up{job="node-exporter"} == 1)';
 local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}';
 
 {
@@ -68,11 +68,11 @@ local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}
     },
     {
       title: 'Vector events discarded unintentionally',
-      expr: 'sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))',
-      name: '{{cluster}} {{instance}} {{component_id}}',
+      expr: 'sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{job="vector",intentional="false"}[5m]))',
+      name: '{{cluster}} {{namespace}} {{instance}} {{component_id}}',
       unit: 'eps',
     },
   ],
   nodeTextfileError: '(node_textfile_scrape_error{job="node-exporter"} == 1) ' + nodeReachable,
-  vectorErrors: 'sum by (job, instance, component_id, cluster) (rate(vector_component_errors_total{job="vector"}[5m]))',
+  vectorErrors: 'sum by (job, instance, component_id, cluster, namespace) (rate(vector_component_errors_total{job="vector"}[5m]))',
 }
