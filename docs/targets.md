@@ -78,7 +78,12 @@ The alerts continue to use runtime signals alone.
 ## Proxy runtime metrics
 
 The HAProxy scrape enables the native `extra-counters` parameter on the existing metrics job.
-The platform health dashboard distinguishes SSL handshake failures and HTTP/2 connection and stream protocol errors on frontend and backend proxies.
+The platform health dashboard combines SSL handshake failures and HTTP/2 connection and stream protocol errors on frontend and backend proxies.
+It shows zero-error series when a corresponding connection, session, frame, or error counter provides evidence of use in the selected range.
+A positive cumulative counter may represent activity before that range.
+An observed positive error rate remains visible even without matching activity evidence.
+A missing or stale counter is not a healthy zero.
+Consult scrape health when no series is returned.
 These are diagnostic rates, not additional alert thresholds.
 Measure the scrape size and series count for each deployment because extra counters increase both.
 An absent counter does not imply zero errors.

@@ -20,17 +20,26 @@ local haproxyFailures = failures('haproxy', 'haproxy_backend_status{job="haproxy
 local nginxFailures(protocol) =
   local prefix = if protocol == 'http' then '' else 'stream_';
   failures('nginx', 'max by (job, cluster, namespace, instance, upstream) (nginx_%(prefix)shealthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_%(prefix)shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0' % { prefix: prefix }, 'upstream', protocol);
-local haproxyCounterRate(side, metric) =
-  'label_replace(rate(haproxy_%s_%s{job="haproxy"}[5m]), "side", "%s", "", "")' % [side, metric, side];
-local haproxyTlsFailures = std.join(' or ', [
-  haproxyCounterRate(side, 'ssl_failed_handshake')
+local haproxyCounter(side, metric) = 'haproxy_%s_%s{job="haproxy"}' % [side, metric];
+local protocolErrors(side, metric, scope, signals) =
+  local counter = haproxyCounter(side, metric);
+  local rate = 'rate(%s[5m])' % counter;
+  local activity = std.join(' or ', [
+    'max_over_time(%s[$__range] @ end()) > 0' % haproxyCounter(side, signal)
+    for signal in signals
+  ]);
+  local visible = '((%s and (%s) and %s) or (%s > 0))' % [rate, activity, counter, rate];
+  'label_replace(label_replace(%s, "side", "%s", "", ""), "error_scope", "%s", "", "")' % [visible, side, scope];
+local sslSignals = ['ssl_sess', 'ssl_reused_sess', 'ssl_failed_handshake'];
+local http2Signals = ['h2_total_connections', 'h2_headers_rcvd', 'h2_detected_conn_protocol_errors', 'h2_detected_strm_protocol_errors'];
+local haproxyProtocolErrors = std.join(' or ', [
+  protocolErrors(side, signal[0], signal[1], signal[2])
   for side in ['frontend', 'backend']
-]);
-local haproxyHttp2Errors = std.join(' or ', [
-  'label_replace(%s, "error_scope", "%s", "", "")' % [haproxyCounterRate(side, 'h2_detected_%s_protocol_errors' % metric), scope]
-  for side in ['frontend', 'backend']
-  for metric in ['conn', 'strm']
-  for scope in [if metric == 'conn' then 'connection' else 'stream']
+  for signal in [
+    ['ssl_failed_handshake', 'handshake', sslSignals],
+    ['h2_detected_conn_protocol_errors', 'connection', http2Signals],
+    ['h2_detected_strm_protocol_errors', 'stream', http2Signals],
+  ]
 ]);
 local datasource = { type: 'prometheus', uid: 'prometheus' };
 local proxyConnections = {
@@ -117,8 +126,7 @@ local proxyConnections = {
     { title: 'Kernel OOM kills in five minutes', unit: 'short', expr: 'increase(node_vmstat_oom_kill{job="node-exporter"}[5m])' },
     { title: 'Platform scrape success', unit: 'short', expr: 'up{job=~"%s"}' % std.join('|', std.objectFields(import 'platform-jobs.libsonnet')) },
     { title: 'Vector unintentional event loss per second', unit: 'eps', expr: 'sum by (cluster, instance, component_id) (rate(vector_component_discarded_events_total{job="vector",intentional="false"}[$__rate_interval]))' },
-    { title: 'HAProxy TLS handshake failures per second', unit: 'ops', expr: haproxyTlsFailures },
-    { title: 'HAProxy HTTP/2 protocol errors per second', unit: 'ops', expr: haproxyHttp2Errors },
+    { title: 'HAProxy TLS and HTTP/2 protocol errors per second', description: 'Shows protocol errors and zero-error series with evidence of use. Zero-only counters without evidence are omitted. Missing data does not imply health; check scrape status.', unit: 'ops', expr: haproxyProtocolErrors },
     { title: 'Apache connections by state', unit: 'short', expr: 'apache_connections{job="apache-exporter"}' },
   ]), '  ') + '\n',
 }

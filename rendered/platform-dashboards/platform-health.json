@@ -485,6 +485,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "description": "Shows protocol errors and zero-error series with evidence of use. Zero-only counters without evidence are omitted. Missing data does not imply health; check scrape status.",
       "fieldConfig": {
         "defaults": {
           "min": 0,
@@ -512,52 +513,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(rate(haproxy_frontend_ssl_failed_handshake{job=\"haproxy\"}[5m]), \"side\", \"frontend\", \"\", \"\") or label_replace(rate(haproxy_backend_ssl_failed_handshake{job=\"haproxy\"}[5m]), \"side\", \"backend\", \"\", \"\")",
+          "expr": "label_replace(label_replace(((rate(haproxy_frontend_ssl_failed_handshake{job=\"haproxy\"}[5m]) and (max_over_time(haproxy_frontend_ssl_sess{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_ssl_reused_sess{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_ssl_failed_handshake{job=\"haproxy\"}[$__range] @ end()) > 0) and haproxy_frontend_ssl_failed_handshake{job=\"haproxy\"}) or (rate(haproxy_frontend_ssl_failed_handshake{job=\"haproxy\"}[5m]) > 0)), \"side\", \"frontend\", \"\", \"\"), \"error_scope\", \"handshake\", \"\", \"\") or label_replace(label_replace(((rate(haproxy_frontend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[5m]) and (max_over_time(haproxy_frontend_h2_total_connections{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_h2_headers_rcvd{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0) and haproxy_frontend_h2_detected_conn_protocol_errors{job=\"haproxy\"}) or (rate(haproxy_frontend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[5m]) > 0)), \"side\", \"frontend\", \"\", \"\"), \"error_scope\", \"connection\", \"\", \"\") or label_replace(label_replace(((rate(haproxy_frontend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[5m]) and (max_over_time(haproxy_frontend_h2_total_connections{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_h2_headers_rcvd{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_frontend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0) and haproxy_frontend_h2_detected_strm_protocol_errors{job=\"haproxy\"}) or (rate(haproxy_frontend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[5m]) > 0)), \"side\", \"frontend\", \"\", \"\"), \"error_scope\", \"stream\", \"\", \"\") or label_replace(label_replace(((rate(haproxy_backend_ssl_failed_handshake{job=\"haproxy\"}[5m]) and (max_over_time(haproxy_backend_ssl_sess{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_ssl_reused_sess{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_ssl_failed_handshake{job=\"haproxy\"}[$__range] @ end()) > 0) and haproxy_backend_ssl_failed_handshake{job=\"haproxy\"}) or (rate(haproxy_backend_ssl_failed_handshake{job=\"haproxy\"}[5m]) > 0)), \"side\", \"backend\", \"\", \"\"), \"error_scope\", \"handshake\", \"\", \"\") or label_replace(label_replace(((rate(haproxy_backend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[5m]) and (max_over_time(haproxy_backend_h2_total_connections{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_h2_headers_rcvd{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0) and haproxy_backend_h2_detected_conn_protocol_errors{job=\"haproxy\"}) or (rate(haproxy_backend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[5m]) > 0)), \"side\", \"backend\", \"\", \"\"), \"error_scope\", \"connection\", \"\", \"\") or label_replace(label_replace(((rate(haproxy_backend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[5m]) and (max_over_time(haproxy_backend_h2_total_connections{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_h2_headers_rcvd{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0 or max_over_time(haproxy_backend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[$__range] @ end()) > 0) and haproxy_backend_h2_detected_strm_protocol_errors{job=\"haproxy\"}) or (rate(haproxy_backend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[5m]) > 0)), \"side\", \"backend\", \"\", \"\"), \"error_scope\", \"stream\", \"\", \"\")",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "HAProxy TLS handshake failures per second",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "min": 0,
-          "unit": "ops"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 48
-      },
-      "id": 14,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(label_replace(rate(haproxy_frontend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[5m]), \"side\", \"frontend\", \"\", \"\"), \"error_scope\", \"connection\", \"\", \"\") or label_replace(label_replace(rate(haproxy_frontend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[5m]), \"side\", \"frontend\", \"\", \"\"), \"error_scope\", \"stream\", \"\", \"\") or label_replace(label_replace(rate(haproxy_backend_h2_detected_conn_protocol_errors{job=\"haproxy\"}[5m]), \"side\", \"backend\", \"\", \"\"), \"error_scope\", \"connection\", \"\", \"\") or label_replace(label_replace(rate(haproxy_backend_h2_detected_strm_protocol_errors{job=\"haproxy\"}[5m]), \"side\", \"backend\", \"\", \"\"), \"error_scope\", \"stream\", \"\", \"\")",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "HAProxy HTTP/2 protocol errors per second",
+      "title": "HAProxy TLS and HTTP/2 protocol errors per second",
       "type": "timeseries"
     },
     {
@@ -575,10 +536,10 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
-        "y": 56
+        "x": 12,
+        "y": 48
       },
-      "id": 15,
+      "id": 14,
       "options": {
         "legend": {
           "displayMode": "list",
