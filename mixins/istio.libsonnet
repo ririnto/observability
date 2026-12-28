@@ -2,13 +2,18 @@ local lib = import 'grafana-jsonnet-libs/istio-2-mixin/main.libsonnet';
 local requests = import 'istio-requests.libsonnet';
 local mixin = lib.new() + lib.withConfigMixin({ filteringSelector: 'job="integrations/istio"' });
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
-local requestCounts(protocol, label, status) = 'sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", %s, %s=~"%s", job="integrations/istio"}[5m]))' % [protocol, label, status];
+local byPath(expr) = 'sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (%s)' % expr;
+local requestCounts(protocol, label, status) = byPath('increase(istio_requests_total{reporter="source", %s, %s=~"%s", job="integrations/istio"}[5m])' % [protocol, label, status]);
+local duration(suffix) = 'increase(istio_request_duration_milliseconds_%s{reporter="source", job="integrations/istio"}[5m])' % suffix;
+local pairedDuration(suffix, other) = byPath(duration(suffix) + ' and ' + duration(other));
 local alertGroups = [
   group {
     interval: '1m',
     rules: [
       rule {
-        expr: if rule.alert == 'IstioListenerConfigConflictsCritical' then |||
+        expr: if rule.alert == 'IstioHighRequestLatencyWarning' then
+          '4000 < %s / clamp_min(%s, 1)' % [pairedDuration('sum', 'count'), pairedDuration('count', 'sum')]
+        else if rule.alert == 'IstioListenerConfigConflictsCritical' then |||
           sum by (job, cluster, pod) (
             {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
           ) > 0

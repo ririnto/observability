@@ -13,10 +13,7 @@ groups:
         data:
           - datasourceUid: prometheus
             model:
-              expr: |-
-                4000 < sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]))
-                /
-                clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])), 1)
+              expr: 4000 < sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m]) and increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m])) / clamp_min(sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_request_duration_milliseconds_count{reporter="source", job="integrations/istio"}[5m]) and increase(istio_request_duration_milliseconds_sum{reporter="source", job="integrations/istio"}[5m])), 1)
               instant: true
               range: false
               refId: A
