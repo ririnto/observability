@@ -11,7 +11,7 @@ local path = {
 };
 local labels(fields) = '{' + std.join(',', [k + '="' + fields[k] + '"' for k in std.objectFields(fields)]) + '}';
 local sample(metric, extra, step) = [
-  'istio_' + metric + labels(path { job: 'integrations/istio', reporter: 'source', request_protocol: 'http' } + extra),
+  'istio_' + metric + labels(path { job: fixture.jobName('integrations/istio'), reporter: 'source', request_protocol: 'http' } + extra),
   '0+%dx6' % step,
 ];
 local traffic(extra, step) = sample('requests_total', extra, step);
@@ -40,7 +40,7 @@ case('only source reports contribute and missing codes stay outside the error de
   traffic({ request_protocol: 'grpc', grpc_response_status: '0', response_code: '200' }, 120),
   traffic({ request_protocol: 'grpc', grpc_response_status: '99' }, 60),
   traffic(failed { reporter: 'destination' }, 600),
-  traffic(failed { job: 'another' }, 600),
+  traffic(failed { job: fixture.jobName('another') }, 600),
   traffic(failed { destination_workload_namespace: 'other' }, 600),
   traffic(failed { cluster: 'west' }, 600),
   traffic(ok { source_workload_namespace: 'other' }, 600),

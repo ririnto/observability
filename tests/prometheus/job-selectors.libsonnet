@@ -3,7 +3,7 @@ local fixture = import 'fixture.libsonnet';
 local labels(fields) = '{' + std.join(',', [key + '=' + std.escapeStringJson(fields[key]) for key in std.objectFields(fields)]) + '}';
 local sample(metric, job, fields, values) = [metric + labels(fields { job: job }), values];
 local configured(metric, key, fields, values) = sample(metric, jobs.names[key], fields, values);
-local decoy(metric, fields, values) = sample(metric, 'outside-configured-jobs', fields, values);
+local decoy(metric, fields, values) = sample(metric, fixture.jobName('outside-configured-jobs'), fields, values);
 local countFiring(alert, by, time, expected) =
   fixture.query('count by (%s) (ALERTS{alertname="%s",alertstate="firing"})' % [by, alert], time, expected);
 local dns = std.parseJson(importstr '../../rendered/coredns-dashboards/coredns.json');

@@ -1,4 +1,16 @@
+local jobs = import '../../mixins/jobs.libsonnet';
+local names = std.objectValues(jobs.names);
 {
+  jobName(key)::
+    if std.objectHas(jobs.names, key) then jobs.name(key)
+    else [name for name in [key] + [key + '-fixture-decoy-' + std.toString(i) for i in std.range(1, std.length(names))] if !std.member(names, name)][0],
+
+  job(key):: 'job=' + std.escapeStringJson(self.jobName(key)),
+
+  jobRegex(key)::
+    local quoted = std.escapeStringJson(if std.objectHas(jobs.names, key) then jobs.regex([key]) else self.jobName(key));
+    std.substr(quoted, 1, std.length(quoted) - 2),
+
   buildRuleCase(ruleFiles)::
     function(name, series, evaluations, queries=[], interval='1m') {
       rule_files: ruleFiles,
