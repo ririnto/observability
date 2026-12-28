@@ -64,6 +64,15 @@ The `coredns_dns_requests_total` metric has these labels.
 | | The plugin gauge has a `name` label. |
 | Process and Go runtime | `process_resident_memory_bytes`, `process_cpu_seconds_total`, and `go_goroutines` from the Prometheus client registry. |
 
+## Proxy failure diagnostics
+
+The configured proxy connections dashboard associates runtime backend failures with optional `proxy_connection_info` samples.
+Supply matching `instance`, `cluster`, and `namespace` inventory labels for the two scrape jobs.
+The `backend` label must identify the exact HAProxy backend or NGINX upstream, not its logical target name.
+NGINX also matches the runtime protocol.
+A shared upstream is displayed for each associated listener, while an unassociated runtime failure retains its backend identity.
+The alerts continue to use runtime signals alone.
+
 ## NGINX probe results
 
 | Value | Probe result |

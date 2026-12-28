@@ -24,7 +24,7 @@ function(targets) {
         'haproxy_backend_status{job="haproxy",state="DOWN"} == 1',
         '5m',
         'HAProxy backend {{ $labels.proxy }} is down at {{ $labels.instance }}.',
-        'Check server health and connectivity in the affected backend.'
+        'Check server health and connectivity in the affected backend. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.'
       ),
       rule(
         'NodeTextFileCollectorScrapeError',

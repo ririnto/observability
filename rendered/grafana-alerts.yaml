@@ -74,7 +74,7 @@ groups:
         title: ApacheStatusScrapeFailed
         uid: ApacheStatusScrapeFailed
       - annotations:
-          description: Check server health and connectivity in the affected backend.
+          description: Check server health and connectivity in the affected backend. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.
           summary: HAProxy backend {{ $labels.proxy }} is down at {{ $labels.instance }}.
         condition: B
         data:

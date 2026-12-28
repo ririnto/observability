@@ -33,8 +33,9 @@ ruleCase('Apache status failure is distinct from exporter scrape success', [
 ruleCase('HAProxy alert preserves the affected backend and ignores zero-valued down series', [
   ['haproxy_backend_status{job="haproxy",instance="fixture",proxy="unavailable",state="DOWN"}', '1+0x6'],
   ['haproxy_backend_status{job="haproxy",instance="fixture",proxy="available",state="DOWN"}', '0+0x6'],
+  ['proxy_connection_info{job="haproxy-proxy-info",instance="fixture",proxy="haproxy",backend="unavailable",source="main",target="api",protocol="http"}', '_ _ 1 1 stale'],
 ], [
-  fixture.alert('HAProxyBackendDown', '6m', [fixture.firing({ instance: 'fixture', job: 'haproxy', proxy: 'unavailable', state: 'DOWN', severity: 'warning' }, 'HAProxy backend unavailable is down at fixture.', 'Check server health and connectivity in the affected backend.')]),
+  fixture.alert('HAProxyBackendDown', '5m', [fixture.firing({ instance: 'fixture', job: 'haproxy', proxy: 'unavailable', state: 'DOWN', severity: 'warning' }, 'HAProxy backend unavailable is down at fixture.', 'Check server health and connectivity in the affected backend. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.')]),
 ]) +
 
 ruleCase('Node Exporter distinguishes a textfile error from a failed scrape', [
