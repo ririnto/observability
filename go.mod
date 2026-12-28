@@ -13,7 +13,7 @@ tool (
 )
 
 require (
-	cuelang.org/go v0.18.0
+	cuelang.org/go v0.18.1
 	github.com/dNationCloud/kubernetes-monitoring v3.0.0+incompatible
 	github.com/golangci/golangci-lint/v2 v2.16.0
 	github.com/grafana/grafonnet v0.0.0-20261023115942-8de2f3c83a38
@@ -453,11 +453,11 @@ require (
 	go.uber.org/zap v1.28.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/exp v0.0.0-20261120130654-b6de8d37927a // indirect
 	golang.org/x/exp/typeparams v0.0.0-20260908205506-85c1c2202aba // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
