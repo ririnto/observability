@@ -61,6 +61,68 @@
       ],
       "title": "Configured listener and backend names",
       "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Runtime HAProxy DOWN and NGINX no-ready-peer signals, with configured listener and backend names when available. Shared upstreams can appear for multiple configured listeners; these are not separate traffic measurements. Missing rows do not imply health.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 2,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max by (job, cluster, namespace, instance, backend, proxy, source, target, frontend, protocol) (proxy_connection_info{job=\"haproxy-proxy-info\",proxy=\"haproxy\",backend!=\"\"} == 1) * on (cluster, namespace, instance, backend) group_left() max by (job, cluster, namespace, instance, backend, proxy) (label_replace(label_replace((0 * (haproxy_backend_status{job=\"haproxy\",state=\"DOWN\"} == 1) + 1), \"backend\", \"$1\", \"proxy\", \"(.+)\"), \"proxy\", \"haproxy\", \"backend\", \".+\"))) or (max by (job, cluster, namespace, instance, backend, proxy) (label_replace(label_replace((0 * (haproxy_backend_status{job=\"haproxy\",state=\"DOWN\"} == 1) + 1), \"backend\", \"$1\", \"proxy\", \"(.+)\"), \"proxy\", \"haproxy\", \"backend\", \".+\")) unless on (cluster, namespace, instance, backend) max by (job, cluster, namespace, instance, backend, proxy, source, target, frontend, protocol) (proxy_connection_info{job=\"haproxy-proxy-info\",proxy=\"haproxy\",backend!=\"\"} == 1))) or ((max by (job, cluster, namespace, instance, backend, proxy, source, target, frontend, protocol) (proxy_connection_info{job=\"nginx-proxy-info\",proxy=\"nginx\",backend!=\"\",protocol=\"http\"} == 1) * on (cluster, namespace, instance, backend, protocol) group_left() label_replace(max by (job, cluster, namespace, instance, backend, proxy) (label_replace(label_replace((0 * (max by (job, cluster, namespace, instance, upstream) (nginx_healthcheck_peer_up{job=\"nginx-upstream-healthcheck\"} and (nginx_healthcheck_admin_down{job=\"nginx-upstream-healthcheck\"} == 0)) == 0) + 1), \"backend\", \"$1\", \"upstream\", \"(.+)\"), \"proxy\", \"nginx\", \"backend\", \".+\")), \"protocol\", \"http\", \"backend\", \".+\")) or (label_replace(max by (job, cluster, namespace, instance, backend, proxy) (label_replace(label_replace((0 * (max by (job, cluster, namespace, instance, upstream) (nginx_healthcheck_peer_up{job=\"nginx-upstream-healthcheck\"} and (nginx_healthcheck_admin_down{job=\"nginx-upstream-healthcheck\"} == 0)) == 0) + 1), \"backend\", \"$1\", \"upstream\", \"(.+)\"), \"proxy\", \"nginx\", \"backend\", \".+\")), \"protocol\", \"http\", \"backend\", \".+\") unless on (cluster, namespace, instance, backend, protocol) max by (job, cluster, namespace, instance, backend, proxy, source, target, frontend, protocol) (proxy_connection_info{job=\"nginx-proxy-info\",proxy=\"nginx\",backend!=\"\",protocol=\"http\"} == 1))) or ((max by (job, cluster, namespace, instance, backend, proxy, source, target, frontend, protocol) (proxy_connection_info{job=\"nginx-proxy-info\",proxy=\"nginx\",backend!=\"\",protocol=\"stream\"} == 1) * on (cluster, namespace, instance, backend, protocol) group_left() label_replace(max by (job, cluster, namespace, instance, backend, proxy) (label_replace(label_replace((0 * (max by (job, cluster, namespace, instance, upstream) (nginx_stream_healthcheck_peer_up{job=\"nginx-upstream-healthcheck\"} and (nginx_stream_healthcheck_admin_down{job=\"nginx-upstream-healthcheck\"} == 0)) == 0) + 1), \"backend\", \"$1\", \"upstream\", \"(.+)\"), \"proxy\", \"nginx\", \"backend\", \".+\")), \"protocol\", \"stream\", \"backend\", \".+\")) or (label_replace(max by (job, cluster, namespace, instance, backend, proxy) (label_replace(label_replace((0 * (max by (job, cluster, namespace, instance, upstream) (nginx_stream_healthcheck_peer_up{job=\"nginx-upstream-healthcheck\"} and (nginx_stream_healthcheck_admin_down{job=\"nginx-upstream-healthcheck\"} == 0)) == 0) + 1), \"backend\", \"$1\", \"upstream\", \"(.+)\"), \"proxy\", \"nginx\", \"backend\", \".+\")), \"protocol\", \"stream\", \"backend\", \".+\") unless on (cluster, namespace, instance, backend, protocol) max by (job, cluster, namespace, instance, backend, proxy, source, target, frontend, protocol) (proxy_connection_info{job=\"nginx-proxy-info\",proxy=\"nginx\",backend!=\"\",protocol=\"stream\"} == 1)))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Reported backend failures",
+      "type": "table"
     }
   ],
   "refresh": "1m",

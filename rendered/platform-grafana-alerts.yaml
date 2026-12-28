@@ -249,7 +249,7 @@ groups:
         title: ServiceProbeFailed
         uid: ServiceProbeFailed
       - annotations:
-          description: Check primary and backup peers, probe thresholds and recent reloads.
+          description: Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.
           summary: No eligible peer is ready for {{ $labels.upstream }}.
         condition: B
         data:
@@ -284,7 +284,7 @@ groups:
         title: NginxUpstreamNoReadyPeers (protocol=http, severity=warning)
         uid: NginxUpstreamNoReadyPeersHttp
       - annotations:
-          description: Check primary and backup peers, probe thresholds and recent reloads.
+          description: Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.
           summary: No eligible peer is ready for {{ $labels.upstream }}.
         condition: B
         data:

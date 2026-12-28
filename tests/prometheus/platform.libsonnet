@@ -56,7 +56,7 @@ cases('only stream is unavailable when HTTP has a ready backup and a separate up
   ['nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck",instance="proxy",upstream="disabled",peer="a"}', '0x8'],
   ['nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck",instance="proxy",upstream="disabled",peer="a"}', '1x8'],
 ], [
-  fixture.alert('NginxUpstreamNoReadyPeers', '5m', [fixture.firing({ job: 'nginx-upstream-healthcheck', instance: 'proxy', upstream: 'api', protocol: 'stream', severity: 'warning' }, 'No eligible peer is ready for api.', 'Check primary and backup peers, probe thresholds and recent reloads.')]),
+  fixture.alert('NginxUpstreamNoReadyPeers', '5m', [fixture.firing({ job: 'nginx-upstream-healthcheck', instance: 'proxy', upstream: 'api', protocol: 'stream', severity: 'warning' }, 'No eligible peer is ready for api.', 'Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.')]),
   fixture.alert('NginxUpstreamNoReadyPeers', '6m'),
 ]) +
 

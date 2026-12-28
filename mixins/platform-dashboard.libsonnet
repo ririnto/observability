@@ -1,4 +1,26 @@
 local dashboard = import 'classic-timeseries.libsonnet';
+local identity = 'cluster, namespace, instance, backend';
+local failures(proxy, metric, runtimeKey, protocol='') =
+  local keys = identity + (if protocol == '' then '' else ', protocol');
+  local runtime = 'max by (job, %s, proxy) (label_replace(label_replace((0 * (%s) + 1), "backend", "$1", "%s", "(.+)"), "proxy", "%s", "backend", ".+"))' % [
+    identity,
+    metric,
+    runtimeKey,
+    proxy,
+  ];
+  local classified = if protocol == '' then runtime else 'label_replace(%s, "protocol", "%s", "backend", ".+")' % [runtime, protocol];
+  local info = 'max by (job, %s, proxy, source, target, frontend, protocol) (proxy_connection_info{job="%s-proxy-info",proxy="%s",backend!=""%s} == 1)' % [
+    identity,
+    proxy,
+    proxy,
+    if protocol == '' then '' else ',protocol="%s"' % protocol,
+  ];
+  '((%s * on (%s) group_left() %s) or (%s unless on (%s) %s))' % [info, keys, classified, classified, keys, info];
+local haproxyFailures = failures('haproxy', 'haproxy_backend_status{job="haproxy",state="DOWN"} == 1', 'proxy');
+local nginxFailures(protocol) =
+  local prefix = if protocol == 'http' then '' else 'stream_';
+  failures('nginx', 'max by (job, cluster, namespace, instance, upstream) (nginx_%(prefix)shealthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_%(prefix)shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0' % { prefix: prefix }, 'upstream', protocol);
+local datasource = { type: 'prometheus', uid: 'prometheus' };
 local proxyConnections = {
   uid: 'obs-proxy-connections',
   title: 'Configured proxy connections',
@@ -7,7 +29,6 @@ local proxyConnections = {
   time: { from: 'now-6h', to: 'now' },
   refresh: '1m',
   panels: [
-    local datasource = { type: 'prometheus', uid: 'prometheus' };
     {
       id: 1,
       type: 'table',
@@ -19,6 +40,35 @@ local proxyConnections = {
         refId: 'A',
         datasource: datasource,
         expr: 'proxy_connection_info{job=~"haproxy-proxy-info|nginx-proxy-info"} == 1',
+        format: 'table',
+        instant: true,
+        range: false,
+      }],
+      fieldConfig: {
+        defaults: { custom: { filterable: true } },
+        overrides: [
+          {
+            matcher: { id: 'byType', options: 'time' },
+            properties: [{ id: 'custom.hidden', value: true }],
+          },
+          {
+            matcher: { id: 'byType', options: 'number' },
+            properties: [{ id: 'custom.hidden', value: true }],
+          },
+        ],
+      },
+    },
+    {
+      id: 2,
+      type: 'table',
+      title: 'Reported backend failures',
+      description: 'Runtime HAProxy DOWN and NGINX no-ready-peer signals, with configured listener and backend names when available. Shared upstreams can appear for multiple configured listeners; these are not separate traffic measurements. Missing rows do not imply health.',
+      datasource: datasource,
+      gridPos: { x: 0, y: 12, w: 24, h: 12 },
+      targets: [{
+        refId: 'A',
+        datasource: datasource,
+        expr: std.join(' or ', [haproxyFailures, nginxFailures('http'), nginxFailures('stream')]),
         format: 'table',
         instant: true,
         range: false,

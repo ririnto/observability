@@ -46,7 +46,7 @@ local groups = [
          'max by (job, instance, cluster, upstream) (nginx_%(p)shealthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_%(p)shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0' % { p: if protocol == 'http' then '' else 'stream_' },
          '5m',
          'No eligible peer is ready for {{ $labels.upstream }}.',
-         'Check primary and backup peers, probe thresholds and recent reloads.') { labels+: { protocol: protocol } }
+         'Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.') { labels+: { protocol: protocol } }
     for protocol in ['http', 'stream']
   ]),
   group('platform-runtime', [

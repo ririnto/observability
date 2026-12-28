@@ -70,7 +70,7 @@ groups:
           severity: warning
       - alert: NginxUpstreamNoReadyPeers
         annotations:
-          description: Check primary and backup peers, probe thresholds and recent reloads.
+          description: Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.
           summary: No eligible peer is ready for {{ $labels.upstream }}.
         expr: max by (job, instance, cluster, upstream) (nginx_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
         for: 5m
@@ -80,7 +80,7 @@ groups:
           severity: warning
       - alert: NginxUpstreamNoReadyPeers
         annotations:
-          description: Check primary and backup peers, probe thresholds and recent reloads.
+          description: Check primary and backup peers, probe thresholds and recent reloads. See Configured proxy connections (/d/obs-proxy-connections) for associated listeners.
           summary: No eligible peer is ready for {{ $labels.upstream }}.
         expr: max by (job, instance, cluster, upstream) (nginx_stream_healthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_stream_healthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0
         for: 5m
