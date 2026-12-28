@@ -116,4 +116,18 @@ ruleCase('HTTP alerts include HTTP/2 and compare failures only with classified r
     ['{source_canonical_service="unclassified-client"}', 1],
   ]),
   fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighHTTPRequestErrorsCritical",alertstate="firing"})', '16m', []),
+]) +
+
+ruleCase('gRPC alerts use only classified status codes and clear after valid errors recover', [
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="rpc-client",destination_canonical_service="backend",request_protocol="grpc",grpc_response_status="1"}', '0+5x8 40x8'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="rpc-client",destination_canonical_service="backend",request_protocol="grpc",grpc_response_status="16"}', '0+5x8 40x8'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="rpc-client",destination_canonical_service="backend",request_protocol="grpc",grpc_response_status="0"}', '0+90x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="rpc-client",destination_canonical_service="backend",request_protocol="grpc",grpc_response_status="99"}', '0+1000x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unknown-client",destination_canonical_service="backend",request_protocol="grpc",grpc_response_status="99"}', '0+1000x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="healthy-client",destination_canonical_service="backend",request_protocol="grpc",grpc_response_status="0"}', '0+100x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="healthy-client",destination_canonical_service="backend",request_protocol="http",response_code="500"}', '0+100x16'],
+], [], [
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighGRPCRequestErrorsCritical",alertstate="firing"})', '5m', []),
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighGRPCRequestErrorsCritical",alertstate="firing"})', '6m', [['{source_canonical_service="rpc-client"}', 1]]),
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighGRPCRequestErrorsCritical",alertstate="firing"})', '16m', []),
 ])
