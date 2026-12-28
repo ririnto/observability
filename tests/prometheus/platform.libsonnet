@@ -1,3 +1,4 @@
+local dashboard = import '../../rendered/platform-dashboards/platform-health.json';
 local fixture = import 'fixture.libsonnet';
 local cases = fixture.buildRuleCase(['../../rendered/platform-alert-rules.yaml']);
 local firing(time, names) = fixture.query('count by (alertname) (ALERTS{alertstate="firing"})', time, [
@@ -86,4 +87,36 @@ cases('Spring server errors use classified response volume when aborted requests
   ['http_server_requests_seconds_count{job="spring-actuator",instance="quiet",status="UNKNOWN"}', '0+10x15'],
 ], [], [
   fixture.query('count by (application_group, application_name, instance) (ALERTS{alertname="SpringHttpServerErrors",alertstate="firing"})', '11m', [['{application_group="file-exchange",application_name="worker",instance="busy"}', 1]]),
+])
+
++
+
+cases('runtime diagnostic panels preserve proxy side, error scope and connection states', [
+  ['haproxy_frontend_ssl_failed_handshake{job="haproxy",instance="proxy",cluster="east",proxy="fe_main",mod="ssl"}', '0+60x6'],
+  ['haproxy_backend_ssl_failed_handshake{job="haproxy",instance="proxy",cluster="east",proxy="be_main__api",mod="ssl"}', '0+120x6'],
+  ['haproxy_frontend_ssl_failed_handshake{job="other",instance="proxy",proxy="outside",mod="ssl"}', '0+600x6'],
+  ['haproxy_frontend_h2_detected_conn_protocol_errors{job="haproxy",instance="proxy",cluster="east",proxy="fe_main",mod="h2"}', '0+60x6'],
+  ['haproxy_frontend_h2_detected_strm_protocol_errors{job="haproxy",instance="proxy",cluster="east",proxy="fe_main",mod="h2"}', '0+120x6'],
+  ['haproxy_backend_h2_detected_conn_protocol_errors{job="haproxy",instance="proxy",cluster="east",proxy="be_main__api",mod="h2"}', '0+180x6'],
+  ['apache_connections{job="apache-exporter",instance="apache",state="total"}', '6x6'],
+  ['apache_connections{job="apache-exporter",instance="apache",state="writing"}', '2x6'],
+  ['apache_connections{job="apache-exporter",instance="apache",state="keepalive"}', '3x6'],
+  ['apache_connections{job="apache-exporter",instance="apache",state="closing"}', '1x6'],
+  ['apache_connections{job="other",instance="apache",state="total"}', '99x6'],
+], [], [
+  fixture.query(dashboard.panels[12].targets[0].expr, '5m', [
+    ['{job="haproxy",instance="proxy",cluster="east",proxy="fe_main",mod="ssl",side="frontend"}', 1],
+    ['{job="haproxy",instance="proxy",cluster="east",proxy="be_main__api",mod="ssl",side="backend"}', 2],
+  ]),
+  fixture.query(dashboard.panels[13].targets[0].expr, '5m', [
+    ['{job="haproxy",instance="proxy",cluster="east",proxy="fe_main",mod="h2",side="frontend",error_scope="connection"}', 1],
+    ['{job="haproxy",instance="proxy",cluster="east",proxy="fe_main",mod="h2",side="frontend",error_scope="stream"}', 2],
+    ['{job="haproxy",instance="proxy",cluster="east",proxy="be_main__api",mod="h2",side="backend",error_scope="connection"}', 3],
+  ]),
+  fixture.query(dashboard.panels[14].targets[0].expr, '5m', [
+    ['apache_connections{job="apache-exporter",instance="apache",state="total"}', 6],
+    ['apache_connections{job="apache-exporter",instance="apache",state="writing"}', 2],
+    ['apache_connections{job="apache-exporter",instance="apache",state="keepalive"}', 3],
+    ['apache_connections{job="apache-exporter",instance="apache",state="closing"}', 1],
+  ]),
 ])
