@@ -11,6 +11,7 @@ function(uid, title, panels) {
     {
       id: i + 1,
       title: p.title,
+      [if std.objectHas(p, 'description') then 'description']: p.description,
       type: 'timeseries',
       datasource: datasource,
       gridPos: { x: i % 2 * 12, y: std.floor(i / 2) * 8, w: 12, h: 8 },
