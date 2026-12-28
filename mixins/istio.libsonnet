@@ -2,6 +2,7 @@ local lib = import 'grafana-jsonnet-libs/istio-2-mixin/main.libsonnet';
 local requests = import 'istio-requests.libsonnet';
 local mixin = lib.new() + lib.withConfigMixin({ filteringSelector: 'job="integrations/istio"' });
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
+local httpRequests(status) = 'sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (increase(istio_requests_total{reporter="source", request_protocol=~"http|http2", response_code=~"%s", job="integrations/istio"}[5m]))' % status;
 local alertGroups = [
   group {
     interval: '1m',
@@ -11,7 +12,9 @@ local alertGroups = [
           sum by (job, cluster, pod) (
             {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
           ) > 0
-        ||| else std.strReplace(
+        ||| else if rule.alert == 'IstioHighHTTPRequestErrorsCritical' then
+          '5 < 100 * %s / clamp_min(%s, 1)' % [httpRequests('[45][0-9]{2}'), httpRequests('[1-5][0-9]{2}')]
+        else std.strReplace(
           rule.expr,
           ', source_canonical_service, destination_canonical_service)',
           ', source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace)'

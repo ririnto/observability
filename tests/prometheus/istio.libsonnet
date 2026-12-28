@@ -98,4 +98,22 @@ ruleCase('a zero-valued Istio scrape fires after five minutes and clears after a
   fixture.alert('IstioMetricsDown', '4m'),
   fixture.alert('IstioMetricsDown', '5m', [fixture.firing({ job: 'integrations/istio', cluster: 'test', pod: 'istiod-1', instance: 'istiod-1:15014', severity: 'critical' }, 'Istio metrics are down.', 'There are no available metrics for Istio integration from pod istiod-1 in cluster test.')]),
   fixture.alert('IstioMetricsDown', '6m'),
+]) +
+
+ruleCase('HTTP alerts include HTTP/2 and compare failures only with classified responses', [
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="http2-client",destination_canonical_service="backend",request_protocol="http2",response_code="503"}', '0+10x8 80x8'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="http2-client",destination_canonical_service="backend",request_protocol="http2",response_code="200"}', '0+90x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unclassified-client",destination_canonical_service="backend",request_protocol="http",response_code="503"}', '0+10x8 80x8'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unclassified-client",destination_canonical_service="backend",request_protocol="http",response_code="200"}', '0+90x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unclassified-client",destination_canonical_service="backend",request_protocol="http",response_code="0"}', '0+1000x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unclassified-client",destination_canonical_service="backend",request_protocol="http",response_code="600"}', '0+1000x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="unknown-only-client",destination_canonical_service="backend",request_protocol="http2",response_code="0"}', '0+1000x16'],
+  ['istio_requests_total{job="integrations/istio",cluster="test",reporter="source",source_canonical_service="healthy-client",destination_canonical_service="backend",request_protocol="http2",response_code="200"}', '0+100x16'],
+], [], [
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighHTTPRequestErrorsCritical",alertstate="firing"})', '5m', []),
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighHTTPRequestErrorsCritical",alertstate="firing"})', '6m', [
+    ['{source_canonical_service="http2-client"}', 1],
+    ['{source_canonical_service="unclassified-client"}', 1],
+  ]),
+  fixture.query('count by (source_canonical_service) (ALERTS{alertname="IstioHighHTTPRequestErrorsCritical",alertstate="firing"})', '16m', []),
 ])
