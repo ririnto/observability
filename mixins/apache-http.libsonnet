@@ -10,7 +10,7 @@ local expressions = {
       (sum by (instance) (apache_workers{state="busy"}) / sum by (instance) (apache_scoreboard) ) * 100 > 80
     |||,
     scoped: |||
-      (sum by (job, instance, cluster) (apache_workers{job="apache-exporter", state="busy"}) / (sum by (job, instance, cluster) (apache_scoreboard{job="apache-exporter"}) > 0) ) * 100 > 80
+      (sum by (job, instance, cluster, namespace) (apache_workers{job="apache-exporter", state="busy"}) / (sum by (job, instance, cluster, namespace) (apache_scoreboard{job="apache-exporter"}) > 0) ) * 100 > 80
     |||,
   },
   ApacheResponseTimeTooHigh: {

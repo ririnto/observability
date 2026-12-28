@@ -40,3 +40,15 @@ ruleCase('response time waits for sustained slow requests and resolves after rec
   fixture.alert('ApacheResponseTimeTooHigh', '16m', [fixture.firing({ job: 'apache-exporter', instance: 'apache:9117', severity: 'warning' }, 'Apache response time is too high.', 'Apache average response time is above the threshold of 5000 ms on apache:9117.\nThe current value is 6000 ms.')]),
   fixture.alert('ApacheResponseTimeTooHigh', '21m'),
 ])
++
+
+ruleCase('worker saturation in one namespace is not averaged with an idle server', [
+  ['apache_workers{job="apache-exporter",instance="shared:9117",cluster="east",namespace="north",state="busy"}', '90x16'],
+  ['apache_scoreboard{job="apache-exporter",instance="shared:9117",cluster="east",namespace="north",state="reply"}', '90x16'],
+  ['apache_scoreboard{job="apache-exporter",instance="shared:9117",cluster="east",namespace="north",state="open_slot"}', '10x16'],
+  ['apache_workers{job="apache-exporter",instance="shared:9117",cluster="east",namespace="south",state="busy"}', '10x16'],
+  ['apache_scoreboard{job="apache-exporter",instance="shared:9117",cluster="east",namespace="south",state="reply"}', '10x16'],
+  ['apache_scoreboard{job="apache-exporter",instance="shared:9117",cluster="east",namespace="south",state="open_slot"}', '90x16'],
+], [], [
+  fixture.query('count by(namespace,instance) (ALERTS{alertname="ApacheWorkersLoad",alertstate="firing"})', '15m', [['{namespace="north",instance="shared:9117"}', 1]]),
+])

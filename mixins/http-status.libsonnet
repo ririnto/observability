@@ -2,7 +2,7 @@ local dashboard = import 'classic-timeseries.libsonnet';
 local grafana = import 'grafana-alerts.libsonnet';
 local rule = import 'rule.libsonnet';
 local record = 'target_status_class:http_responses:increase5m';
-local adapter(source, metric, selector, label, suffix='[0-9]{2}', dimensions='job, cluster, instance') = {
+local adapter(source, metric, selector, label, suffix='[0-9]{2}', dimensions='job, cluster, namespace, instance') = {
   record: record,
   // Extract the first digit only after selecting valid, mutually exclusive codes/classes.
   expr: 'sum by (%s, status_class) (label_replace(increase(%s{%s,%s=~"[1-5]%s"}[5m]), "status_class", "${1}xx", "%s", "([1-5])%s"))' % [dimensions, metric, selector, label, suffix, label, suffix],
@@ -10,8 +10,8 @@ local adapter(source, metric, selector, label, suffix='[0-9]{2}', dimensions='jo
 };
 local counts = [
   adapter('nginx', 'nginx_vts_server_requests_total', 'job=~"nginx|nginx-health-traffic",host!="*"', 'code', 'xx'),
-  adapter('haproxy', 'haproxy_frontend_http_responses_total', 'job="haproxy"', 'code', 'xx', 'job, cluster, instance, proxy'),
-  adapter('envoy', 'envoy_http_downstream_rq_xx', 'job="envoy"', 'envoy_response_code_class', '', 'job, cluster, instance, envoy_http_conn_manager_prefix'),
+  adapter('haproxy', 'haproxy_frontend_http_responses_total', 'job="haproxy"', 'code', 'xx', 'job, cluster, namespace, instance, proxy'),
+  adapter('envoy', 'envoy_http_downstream_rq_xx', 'job="envoy"', 'envoy_response_code_class', '', 'job, cluster, namespace, instance, envoy_http_conn_manager_prefix'),
   adapter('istio', 'istio_requests_total', 'job="integrations/istio",reporter="source",request_protocol=~"http|http2"', 'response_code', dimensions='job, cluster, destination_workload_namespace, destination_canonical_service'),
   adapter('kubernetes', 'apiserver_request_total', 'job="kube-apiserver"', 'code'),
   adapter('spring', 'http_server_requests_seconds_count', 'job="spring-actuator"', 'status', dimensions='job, cluster, namespace, instance, application_group, application_name'),
