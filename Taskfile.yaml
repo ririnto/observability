@@ -210,6 +210,17 @@ tasks:
             assert target.cluster == "test" && target.instance == "edge-proxy" && target.namespace == "edge";
             true'
         done
+        printf '%s\n' '[{"targets":["base.invalid:9101"],"labels":{"instance":"base","cluster":"test"}},{"targets":["extra.invalid:9101"],"labels":{"instance":"extra","cluster":"test","extra_counters":"true"}},{"targets":["off.invalid:9101"],"labels":{"instance":"off","cluster":"test","extra_counters":"false"}}]' > "$directory/targets/haproxy.json"
+        for job in haproxy haproxy-extra; do
+          promtool check service-discovery --timeout=1s "$directory/prometheus.yml" "$job" > "$root/$job-discovered.json"
+        done
+        jsonnet --ext-code-file BASE="$root/haproxy-discovered.json" --ext-code-file EXTRA="$root/haproxy-extra-discovered.json" -e '
+          local active(targets) = [t.labels for t in targets if std.length(t.labels) > 0];
+          local base = active(std.extVar("BASE"));
+          local extra = active(std.extVar("EXTRA"));
+          assert std.sort([t.instance for t in base]) == ["base", "off"] && [t.instance for t in extra] == ["extra"];
+          assert std.all([t.job == "haproxy" && t.cluster == "test" && !std.objectHas(t, "extra_counters") for t in base + extra]);
+          true'
         promtool check service-discovery --timeout=1s "$directory/prometheus.yml" dnsmasq > "$root/probe.json"
         jsonnet --ext-code-file PROBE="$root/probe.json" --ext-str-file CONFIG="$root/prometheus/blackbox/blackbox.yml" -e '
           local target = std.extVar("PROBE")[0].labels;
