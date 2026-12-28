@@ -39,7 +39,7 @@ local proxyConnections = {
       targets: [{
         refId: 'A',
         datasource: datasource,
-        expr: 'proxy_connection_info{job=~"haproxy-proxy-info|nginx-proxy-info"} == 1',
+        expr: 'proxy_connection_info{job=~"apache-httpd-proxy-info|haproxy-proxy-info|nginx-proxy-info"} == 1',
         format: 'table',
         instant: true,
         range: false,

@@ -125,8 +125,9 @@ See [alert evaluation](design.md#alert-evaluation) for the Grafana behaviors tha
 
 ## Inspect configured proxy connections
 
-Populate the `haproxy-proxy-info` or `nginx-proxy-info` inventory when the corresponding monitoring listener exposes `/proxy_info`.
-Use the same target and applicable inventory labels as its existing metrics job without replacing the metrics path.
+Populate the `apache-httpd-proxy-info`, `haproxy-proxy-info`, or `nginx-proxy-info` inventory when the corresponding monitoring listener exposes `/proxy_info`.
+Keep the existing metrics jobs unchanged and use matching `instance`, `cluster`, and `namespace` inventory labels when the jobs use different addresses.
+For Apache, scrape the HTTP Server monitoring listener directly, not Apache Exporter.
 Open [Configured proxy connections](../rendered/platform-dashboards/proxy-connections.json) to inspect the configured listener and backend names separately for each target.
 
 ## Monitor HTTP response classes
@@ -217,7 +218,7 @@ See the [textfile collector model](../.claude/skills/formal-verification/referen
 
 ## Monitor Apache HTTP Server
 
-1. Enable `mod_status` at `/server-status` with `ExtendedStatus On`, restrict it to the exporter, and point the exporter's `--scrape-uri` at `/server-status?auto`.
+1. Enable `mod_status` at `/server-status` with `ExtendedStatus On`, restrict it to the exporter, and point the exporter's `--scrape_uri` at `/server-status?auto`.
 2. Scrape the exporter's `/metrics` as `apache-exporter` every 15 seconds or less.
    Attach `cluster` to the targets so that the worker alert keeps targets with the same `instance` label in different clusters separate.
 3. Select the `apache-exporter` job and an instance when you import the dashboard.

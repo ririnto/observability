@@ -187,22 +187,25 @@ tasks:
           assert target.__scrape_interval__ == std.parseYaml(std.extVar("SOURCE")).datasources[0].jsonData.timeInterval;
           assert target.job == "nginx" && target.cluster == "test" && target.__metrics_path__ == "/status/format/prometheus";
           true'
-        for job in haproxy-proxy-info nginx-proxy-info; do
+        for job in apache-httpd-proxy-info haproxy-proxy-info nginx-proxy-info; do
           promtool check service-discovery --timeout=1s "$directory/prometheus.yml" "$job" > "$root/proxy-empty.json"
           jsonnet --ext-code-file DISCOVERED="$root/proxy-empty.json" -e 'assert std.length(std.extVar("DISCOVERED")) == 0; true'
         done
-        for job in haproxy haproxy-proxy-info nginx-upstream-healthcheck nginx-proxy-info; do
+        for job in apache-exporter apache-httpd-proxy-info haproxy haproxy-proxy-info nginx-upstream-healthcheck nginx-proxy-info; do
+          address=proxy.invalid:9101
           case "$job" in
+            apache-exporter) path=/metrics; address=apache.invalid:9117 ;;
+            apache-httpd-proxy-info) path=/proxy_info; address=apache.invalid:8080 ;;
             haproxy) path=/metrics ;;
             nginx-upstream-healthcheck) path=/health-metrics ;;
             *) path=/proxy_info ;;
           esac
-          echo '[{"targets":["proxy.invalid:9101"],"labels":{"cluster":"test","instance":"edge-proxy","namespace":"edge"}}]' > "$directory/targets/$job.json"
+          printf '[{"targets":["%s"],"labels":{"cluster":"test","instance":"edge-proxy","namespace":"edge"}}]\n' "$address" > "$directory/targets/$job.json"
           promtool check service-discovery --timeout=1s "$directory/prometheus.yml" "$job" > "$root/proxy-discovered.json"
-          jsonnet --ext-code-file DISCOVERED="$root/proxy-discovered.json" --ext-str JOB="$job" --ext-str METRICS_PATH="$path" -e '
+          jsonnet --ext-code-file DISCOVERED="$root/proxy-discovered.json" --ext-str JOB="$job" --ext-str METRICS_PATH="$path" --ext-str ADDRESS="$address" -e '
             local targets = std.extVar("DISCOVERED");
             local target = targets[0].labels;
-            assert std.length(targets) == 1 && target.__address__ == "proxy.invalid:9101";
+            assert std.length(targets) == 1 && target.__address__ == std.extVar("ADDRESS");
             assert target.job == std.extVar("JOB") && target.__metrics_path__ == std.extVar("METRICS_PATH");
             assert target.cluster == "test" && target.instance == "edge-proxy" && target.namespace == "edge";
             true'

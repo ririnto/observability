@@ -7,6 +7,7 @@ local nodeCollectorSuccess = 'node_scrape_collector_success{job="node-exporter"}
 {
   scrapes: {
     'apache-exporter': { scrape_interval: '15s' },
+    'apache-httpd-proxy-info': { metrics_path: '/proxy_info' },
     coredns: {},
     haproxy: {},
     'haproxy-proxy-info': { metrics_path: '/proxy_info' },

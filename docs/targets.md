@@ -14,7 +14,7 @@ The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until
 | Monit (`monit`) | Probe the Monit HTTP XML status URL through the `monit` job. | Failed HTTP status or a response without the Monit XML root, not the state of every service managed by Monit. |
 | NGINX (`nginx`) | Scrape VTS at `/status/format/prometheus`. | Scrape failure or reduced request success. |
 | NGINX upstream health checks (`nginx-upstream-healthcheck`) | Expose HTTP or stream peer metrics at `/health-metrics` and optionally VTS as `nginx-health-traffic` at `/traffic-metrics`. | No ready primary or backup among non-administratively-down peers for one upstream and protocol. |
-| Proxy connections (`haproxy-proxy-info`, `nginx-proxy-info`) | Optional `/proxy_info` on the respective private monitoring listener. | Configured listener and backend names, not health or traffic. |
+| Proxy connections (`apache-httpd-proxy-info`, `haproxy-proxy-info`, `nginx-proxy-info`) | Optional `/proxy_info` on the respective private monitoring listener. | Configured listener and backend names, not health or traffic. |
 | Node Exporter (`node-exporter`) | Scrape Linux collectors at `/metrics`. | Scrape, host and collector failures, including kernel OOM kills from vmstat. |
 | Vector (`vector`) | Connect `internal_metrics` to a `prometheus_exporter` sink and scrape `/metrics`. | Scrape failure, sustained component errors or [unintentional event loss](https://vector.dev/docs/reference/configuration/sinks/prometheus_exporter/#component_discarded_events_total). |
 
@@ -71,6 +71,8 @@ Supply matching `instance`, `cluster`, and `namespace` inventory labels for the 
 The `backend` label must identify the exact HAProxy backend or NGINX upstream, not its logical target name.
 NGINX also matches the runtime protocol.
 A shared upstream is displayed for each associated listener, while an unassociated runtime failure retains its backend identity.
+Apache HTTP Server contributes configured connections only.
+Apache Exporter does not expose a backend identity.
 The alerts continue to use runtime signals alone.
 
 ## NGINX probe results
