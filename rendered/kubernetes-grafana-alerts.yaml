@@ -302,22 +302,17 @@ groups:
             model:
               expr: |-
                 (
-                  max by(namespace, statefulset, job, cluster) (
-                    kube_statefulset_status_current_revision{job="kube-state-metrics"}
-                      unless
-                    kube_statefulset_status_update_revision{job="kube-state-metrics"}
-                  )
-                    * on(namespace, statefulset, job, cluster)
-                  (
-                    kube_statefulset_replicas{job="kube-state-metrics"}
-                      !=
-                    kube_statefulset_status_replicas_updated{job="kube-state-metrics"}
-                  )
-                )  and on(namespace, statefulset, job, cluster) (
-                  changes(kube_statefulset_status_replicas_updated{job="kube-state-metrics"}[5m])
-                    ==
-                  0
+                  max by (namespace, statefulset, job, cluster) ((
+                    max by (namespace, statefulset, job, cluster, revision) (kube_statefulset_status_current_revision{job="kube-state-metrics"})
+                    and on (namespace, statefulset, job, cluster) (count by (namespace, statefulset, job, cluster) (max by (namespace, statefulset, job, cluster, revision) (kube_statefulset_status_current_revision{job="kube-state-metrics"})) == 1)
+                  ) unless max by (namespace, statefulset, job, cluster, revision) (kube_statefulset_status_update_revision{job="kube-state-metrics"}))
+                  and on (namespace, statefulset, job, cluster) (count by (namespace, statefulset, job, cluster) (max by (namespace, statefulset, job, cluster, revision) (kube_statefulset_status_update_revision{job="kube-state-metrics"})) == 1)
                 )
+                * on (namespace, statefulset, job, cluster) (
+                  (max by (namespace, statefulset, job, cluster) (kube_statefulset_replicas{job="kube-state-metrics"}) == min by (namespace, statefulset, job, cluster) (kube_statefulset_replicas{job="kube-state-metrics"}))
+                  != (max by (namespace, statefulset, job, cluster) (kube_statefulset_status_replicas_updated{job="kube-state-metrics"}) == min by (namespace, statefulset, job, cluster) (kube_statefulset_status_replicas_updated{job="kube-state-metrics"}))
+                )
+                and on (namespace, statefulset, job, cluster) (max by (namespace, statefulset, job, cluster) (changes(kube_statefulset_status_replicas_updated{job="kube-state-metrics"}[5m])) == 0)
               instant: true
               range: false
               refId: A

@@ -626,41 +626,92 @@ groups:
         record: namespace_workload_pod:kube_pod_owner:relabel
       - expr: |-
           group by (cluster, namespace, workload, workload_type, pod) (
-            label_join(
-              label_join(
-                group by (cluster, namespace, job_name, pod) (
-                  label_join(
-                    kube_pod_owner{job="kube-state-metrics", owner_kind="Job"}
-                  , "job_name", "", "owner_name")
+            label_join(label_join((
+              group by (cluster, namespace, pod, job_name) (label_join((
+                group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_kind="Job"})
+                and (
+                  (
+                    group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})
+                    and on (cluster, namespace, pod) (count by (cluster, namespace, pod) (group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})) == 1)
+                  )
+                  or (
+                    (
+                      group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics"})
+                      and on (cluster, namespace, pod) (count by (cluster, namespace, pod) (group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics"})) == 1)
+                    )
+                    unless on (cluster, namespace, pod) group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})
+                  )
                 )
-                * on (cluster, namespace, job_name) group_left(owner_kind, owner_name)
-                group by (cluster, namespace, job_name, owner_kind, owner_name) (
-                  kube_job_owner{job="kube-state-metrics", owner_kind!="Pod", owner_kind!=""}
+              ), "job_name", "", "owner_name"))
+              * on (cluster, namespace, job_name) group_left(owner_kind, owner_name)
+              (
+                group by (cluster, namespace, job_name, owner_kind, owner_name) (kube_job_owner{job="kube-state-metrics",owner_kind!="Pod",owner_kind!=""})
+                and (
+                  (
+                    group by (cluster, namespace, job_name, owner_kind, owner_name) (kube_job_owner{job="kube-state-metrics",owner_is_controller="true"})
+                    and on (cluster, namespace, job_name) (count by (cluster, namespace, job_name) (group by (cluster, namespace, job_name, owner_kind, owner_name) (kube_job_owner{job="kube-state-metrics",owner_is_controller="true"})) == 1)
+                  )
+                  or (
+                    (
+                      group by (cluster, namespace, job_name, owner_kind, owner_name) (kube_job_owner{job="kube-state-metrics"})
+                      and on (cluster, namespace, job_name) (count by (cluster, namespace, job_name) (group by (cluster, namespace, job_name, owner_kind, owner_name) (kube_job_owner{job="kube-state-metrics"})) == 1)
+                    )
+                    unless on (cluster, namespace, job_name) group by (cluster, namespace, job_name, owner_kind, owner_name) (kube_job_owner{job="kube-state-metrics",owner_is_controller="true"})
+                  )
                 )
-              , "workload", "", "owner_name")
-            , "workload_type", "", "owner_kind")
-
-            OR
-
-            label_replace(
-              label_replace(
-                label_replace(
-                  kube_pod_owner{job="kube-state-metrics", owner_kind="ReplicaSet"}
-                  , "replicaset", "$1", "owner_name", "(.+)"
-                )
-                * on(cluster, namespace, replicaset) group_left(owner_kind, owner_name)
-                group by (cluster, namespace, replicaset, owner_kind, owner_name) (
-                  kube_replicaset_owner{job="kube-state-metrics", owner_kind!="Deployment", owner_kind!=""}
-                )
-              , "workload", "$1", "owner_name", "(.+)")
-              OR
-              label_replace(
-                group by (cluster, namespace, pod, owner_name, owner_kind) (
-                  kube_pod_owner{job="kube-state-metrics", owner_kind!="ReplicaSet", owner_kind!="DaemonSet", owner_kind!="StatefulSet", owner_kind!="Job", owner_kind!="Node", owner_kind!=""}
-                )
-                , "workload", "$1", "owner_name", "(.+)"
               )
-            , "workload_type", "$1", "owner_kind", "(.+)")
+            ), "workload", "", "owner_name"), "workload_type", "", "owner_kind")
+            or label_join(label_join((
+              group by (cluster, namespace, pod, replicaset) (label_join((
+                group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_kind="ReplicaSet"})
+                and (
+                  (
+                    group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})
+                    and on (cluster, namespace, pod) (count by (cluster, namespace, pod) (group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})) == 1)
+                  )
+                  or (
+                    (
+                      group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics"})
+                      and on (cluster, namespace, pod) (count by (cluster, namespace, pod) (group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics"})) == 1)
+                    )
+                    unless on (cluster, namespace, pod) group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})
+                  )
+                )
+              ), "replicaset", "", "owner_name"))
+              * on (cluster, namespace, replicaset) group_left(owner_kind, owner_name)
+              (
+                group by (cluster, namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{job="kube-state-metrics",owner_kind!="Deployment",owner_kind!=""})
+                and (
+                  (
+                    group by (cluster, namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{job="kube-state-metrics",owner_is_controller="true"})
+                    and on (cluster, namespace, replicaset) (count by (cluster, namespace, replicaset) (group by (cluster, namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{job="kube-state-metrics",owner_is_controller="true"})) == 1)
+                  )
+                  or (
+                    (
+                      group by (cluster, namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{job="kube-state-metrics"})
+                      and on (cluster, namespace, replicaset) (count by (cluster, namespace, replicaset) (group by (cluster, namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{job="kube-state-metrics"})) == 1)
+                    )
+                    unless on (cluster, namespace, replicaset) group by (cluster, namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{job="kube-state-metrics",owner_is_controller="true"})
+                  )
+                )
+              )
+            ), "workload", "", "owner_name"), "workload_type", "", "owner_kind")
+            or label_join(label_join((
+              group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_kind!="ReplicaSet",owner_kind!="DaemonSet",owner_kind!="StatefulSet",owner_kind!="Job",owner_kind!="Node",owner_kind!=""})
+              and (
+                (
+                  group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})
+                  and on (cluster, namespace, pod) (count by (cluster, namespace, pod) (group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})) == 1)
+                )
+                or (
+                  (
+                    group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics"})
+                    and on (cluster, namespace, pod) (count by (cluster, namespace, pod) (group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics"})) == 1)
+                  )
+                  unless on (cluster, namespace, pod) group by (cluster, namespace, pod, owner_kind, owner_name) (kube_pod_owner{job="kube-state-metrics",owner_is_controller="true"})
+                )
+              )
+            ), "workload", "", "owner_name"), "workload_type", "", "owner_kind")
           )
         record: namespace_workload_pod:kube_pod_owner:relabel
   - interval: 1m
