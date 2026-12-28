@@ -1,6 +1,9 @@
 # Target metrics reference
 
-Use these job names for the applications and exporters you run.
+These are the default job names for the applications and exporters you run.
+Customize names in [`mixins/jobs.libsonnet`](../mixins/jobs.libsonnet) and regenerate the artifacts before packaging.
+Use the same names in externally managed Kubernetes and Istio scrape configurations.
+Inventory filenames retain their logical role names even when a scrape job name changes.
 The [bundle](../mixins/deployment.jsonnet) leaves target inventories empty until an operator supplies addresses.
 
 | Component | Collection contract | What the alert detects |
@@ -79,7 +82,7 @@ The alerts continue to use runtime signals alone.
 
 The HAProxy scrape uses `/metrics` by default.
 Set `"extra_counters": "true"` in a target's `labels` in `prometheus/targets/haproxy.json` to request the native `extra-counters` parameter.
-Each target is scraped once under the `haproxy` job label, regardless of this setting.
+Each target is scraped once under the configured HAProxy job label, regardless of this setting.
 The optional counters do not affect the base health and HTTP response alerts.
 The platform health dashboard combines SSL handshake failures and HTTP/2 connection and stream protocol errors on frontend and backend proxies.
 It shows zero-error series when a corresponding connection, session, frame, or error counter provides evidence of use in the selected range.

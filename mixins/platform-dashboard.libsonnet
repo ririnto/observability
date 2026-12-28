@@ -1,4 +1,5 @@
 local dashboard = import 'classic-timeseries.libsonnet';
+local jobs = import 'jobs.libsonnet';
 local identity = 'cluster, namespace, instance, backend';
 local failures(proxy, metric, runtimeKey, protocol='') =
   local keys = identity + (if protocol == '' then '' else ', protocol');
@@ -9,18 +10,18 @@ local failures(proxy, metric, runtimeKey, protocol='') =
     proxy,
   ];
   local classified = if protocol == '' then runtime else 'label_replace(%s, "protocol", "%s", "backend", ".+")' % [runtime, protocol];
-  local info = 'max by (job, %s, proxy, source, target, frontend, protocol) (proxy_connection_info{job="%s-proxy-info",proxy="%s",backend!=""%s} == 1)' % [
+  local info = 'max by (job, %s, proxy, source, target, frontend, protocol) (proxy_connection_info{%s,proxy="%s",backend!=""%s} == 1)' % [
     identity,
-    proxy,
+    jobs.selector(proxy + '-proxy-info'),
     proxy,
     if protocol == '' then '' else ',protocol="%s"' % protocol,
   ];
   '((%s * on (%s) group_left() %s) or (%s unless on (%s) %s))' % [info, keys, classified, classified, keys, info];
-local haproxyFailures = failures('haproxy', 'haproxy_backend_status{job="haproxy",state="DOWN"} == 1', 'proxy');
+local haproxyFailures = failures('haproxy', 'haproxy_backend_status{' + jobs.selector('haproxy') + ',state="DOWN"} == 1', 'proxy');
 local nginxFailures(protocol) =
   local prefix = if protocol == 'http' then '' else 'stream_';
-  failures('nginx', 'max by (job, cluster, namespace, instance, upstream) (nginx_%(prefix)shealthcheck_peer_up{job="nginx-upstream-healthcheck"} and (nginx_%(prefix)shealthcheck_admin_down{job="nginx-upstream-healthcheck"} == 0)) == 0' % { prefix: prefix }, 'upstream', protocol);
-local haproxyCounter(side, metric) = 'haproxy_%s_%s{job="haproxy"}' % [side, metric];
+  failures('nginx', 'max by (job, cluster, namespace, instance, upstream) (nginx_%(prefix)shealthcheck_peer_up{%(selector)s} and (nginx_%(prefix)shealthcheck_admin_down{%(selector)s} == 0)) == 0' % { prefix: prefix, selector: jobs.selector('nginx-upstream-healthcheck') }, 'upstream', protocol);
+local haproxyCounter(side, metric) = 'haproxy_%s_%s{%s}' % [side, metric, jobs.selector('haproxy')];
 local protocolErrors(side, metric, scope, signals) =
   local counter = haproxyCounter(side, metric);
   local rate = 'rate(%s[5m])' % counter;
@@ -60,7 +61,7 @@ local proxyConnections = {
       targets: [{
         refId: 'A',
         datasource: datasource,
-        expr: 'proxy_connection_info{job=~"apache-httpd-proxy-info|haproxy-proxy-info|nginx-proxy-info"} == 1',
+        expr: 'proxy_connection_info{' + jobs.selectors(['apache-httpd-proxy-info', 'haproxy-proxy-info', 'nginx-proxy-info']) + '} == 1',
         format: 'table',
         instant: true,
         range: false,
@@ -114,19 +115,19 @@ local proxyConnections = {
   'platform-dashboards/proxy-connections.json': std.manifestJsonEx(proxyConnections, '  ') + '\n',
   'platform-dashboards/scrape-health.json': std.manifestJsonEx(import 'scrape-health.libsonnet', '  ') + '\n',
   'platform-dashboards/platform-health.json': std.manifestJsonEx(dashboard('obs-platform-health', 'Platform health overview', [
-    { title: 'Prometheus and Alertmanager config reload success', unit: 'short', expr: 'prometheus_config_last_reload_successful{job="prometheus"} or alertmanager_config_last_reload_successful{job="alertmanager"}' },
-    { title: 'Prometheus rule evaluation failures per second', unit: 'ops', expr: 'rate(prometheus_rule_evaluation_failures_total{job="prometheus"}[$__rate_interval])' },
-    { title: 'Prometheus alert delivery errors per second', unit: 'ops', expr: 'rate(prometheus_notifications_errors_total{job="prometheus"}[$__rate_interval])' },
-    { title: 'Alertmanager failed notifications per second', unit: 'ops', expr: 'sum without (reason) (rate(alertmanager_notifications_failed_total{job="alertmanager"}[$__rate_interval]))' },
-    { title: 'DNS and Monit probe success', unit: 'short', expr: 'probe_success{job=~"dnsmasq|monit"}' },
-    { title: 'Node.js p99 event loop lag', unit: 's', expr: 'nodejs_eventloop_lag_p99_seconds{job="nodejs"}' },
-    { title: 'JMX collection errors', unit: 'short', expr: 'jmx_scrape_error{job="jvm-exporter"}' },
-    { title: 'JVM heap used relative to maximum', unit: 'percentunit', expr: 'jvm_memory_used_bytes{job="jvm-exporter",area="heap"} / (jvm_memory_max_bytes{job="jvm-exporter",area="heap"} > 0)' },
-    { title: 'Envoy upstream connection overflows per second', unit: 'ops', expr: 'rate(envoy_cluster_upstream_cx_overflow{job="envoy"}[$__rate_interval])' },
-    { title: 'Kernel OOM kills in five minutes', unit: 'short', expr: 'increase(node_vmstat_oom_kill{job="node-exporter"}[5m])' },
-    { title: 'Platform scrape success', unit: 'short', expr: 'up{job=~"%s"}' % std.join('|', std.objectFields(import 'platform-jobs.libsonnet')) },
-    { title: 'Vector unintentional event loss per second', unit: 'eps', expr: 'sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{job="vector",intentional="false"}[$__rate_interval]))' },
+    { title: 'Prometheus and Alertmanager config reload success', unit: 'short', expr: 'prometheus_config_last_reload_successful{' + jobs.selector('prometheus') + '} or alertmanager_config_last_reload_successful{' + jobs.selector('alertmanager') + '}' },
+    { title: 'Prometheus rule evaluation failures per second', unit: 'ops', expr: 'rate(prometheus_rule_evaluation_failures_total{' + jobs.selector('prometheus') + '}[$__rate_interval])' },
+    { title: 'Prometheus alert delivery errors per second', unit: 'ops', expr: 'rate(prometheus_notifications_errors_total{' + jobs.selector('prometheus') + '}[$__rate_interval])' },
+    { title: 'Alertmanager failed notifications per second', unit: 'ops', expr: 'sum without (reason) (rate(alertmanager_notifications_failed_total{' + jobs.selector('alertmanager') + '}[$__rate_interval]))' },
+    { title: 'DNS and Monit probe success', unit: 'short', expr: 'probe_success{' + jobs.selectors(['dnsmasq', 'monit']) + '}' },
+    { title: 'Node.js p99 event loop lag', unit: 's', expr: 'nodejs_eventloop_lag_p99_seconds{' + jobs.selector('nodejs') + '}' },
+    { title: 'JMX collection errors', unit: 'short', expr: 'jmx_scrape_error{' + jobs.selector('jvm-exporter') + '}' },
+    { title: 'JVM heap used relative to maximum', unit: 'percentunit', expr: 'jvm_memory_used_bytes{' + jobs.selector('jvm-exporter') + ',area="heap"} / (jvm_memory_max_bytes{' + jobs.selector('jvm-exporter') + ',area="heap"} > 0)' },
+    { title: 'Envoy upstream connection overflows per second', unit: 'ops', expr: 'rate(envoy_cluster_upstream_cx_overflow{' + jobs.selector('envoy') + '}[$__rate_interval])' },
+    { title: 'Kernel OOM kills in five minutes', unit: 'short', expr: 'increase(node_vmstat_oom_kill{' + jobs.selector('node-exporter') + '}[5m])' },
+    { title: 'Platform scrape success', unit: 'short', expr: 'up{%s}' % jobs.selectors(std.objectFields(import 'platform-jobs.libsonnet')) },
+    { title: 'Vector unintentional event loss per second', unit: 'eps', expr: 'sum by (cluster, namespace, instance, component_id) (rate(vector_component_discarded_events_total{' + jobs.selector('vector') + ',intentional="false"}[$__rate_interval]))' },
     { title: 'HAProxy TLS and HTTP/2 protocol errors per second', description: 'Shows protocol errors and zero-error series with evidence of use. Zero-only counters without evidence are omitted. Missing data does not imply health; check scrape status.', unit: 'ops', expr: haproxyProtocolErrors },
-    { title: 'Apache connections by state', unit: 'short', expr: 'apache_connections{job="apache-exporter"}' },
+    { title: 'Apache connections by state', unit: 'short', expr: 'apache_connections{' + jobs.selector('apache-exporter') + '}' },
   ]), '  ') + '\n',
 }

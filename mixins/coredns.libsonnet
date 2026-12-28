@@ -1,5 +1,6 @@
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
-local selector = 'job="coredns"';
+local jobs = import 'jobs.libsonnet';
+local selector = jobs.selector('coredns');
 local mixin = (import 'coredns-mixin/mixin.libsonnet') {
   _config+:: {
     corednsSelector: selector,

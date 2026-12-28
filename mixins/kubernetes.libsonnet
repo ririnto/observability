@@ -1,4 +1,19 @@
-local mixin = (import 'kubernetes-mixin/mixin.libsonnet') + { _config+:: { datasourceName: 'prometheus' } };
+local jobs = import 'jobs.libsonnet';
+local mixin = (import 'kubernetes-mixin/mixin.libsonnet') + {
+  _config+:: {
+    datasourceName: 'prometheus',
+    cadvisorSelector: jobs.selector('cadvisor'),
+    kubeletSelector: jobs.selector('kubelet'),
+    kubeStateMetricsSelector: jobs.selector('kube-state-metrics'),
+    nodeExporterSelector: jobs.selector('node-exporter'),
+    kubeSchedulerSelector: jobs.selector('kube-scheduler'),
+    kubeControllerManagerSelector: jobs.selector('kube-controller-manager'),
+    kubeApiserverSelector: jobs.selector('kube-apiserver'),
+    kubeProxySelector: jobs.selector('kube-proxy'),
+    windowsExporterSelector: jobs.selector('kubernetes-windows-exporter'),
+    notKubeDnsCoreDnsSelector: jobs.selectors(['kube-dns', 'coredns'], negative=true),
+  },
+};
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local alertGroups = [
   group {

@@ -2,7 +2,9 @@ local ds = { type: 'prometheus', uid: '${datasource}' };
 local dimensions = ['cluster', 'source_workload_namespace', 'source_canonical_service', 'destination_workload_namespace', 'destination_canonical_service'];
 // Keep the path separator and URL delimiters out of IDs and data links.
 local identity = std.join(',', [d + '=~"[a-zA-Z0-9_.-]+",' + d + '!="unknown"' for d in dimensions]);
-local common = 'job="integrations/istio",reporter="source",request_protocol=~"$protocol"';
+local jobs = import 'jobs.libsonnet';
+local selector = jobs.selector('integrations/istio');
+local common = selector + ',reporter="source",request_protocol=~"$protocol"';
 local scope = common + ',cluster=~"$cluster",destination_workload_namespace=~"$namespace"';
 local selected = common + ',' + identity + ',' + std.join(',', [d + '="$' + d + '"' for d in dimensions]);
 local rate(metric, filters) = 'rate(' + metric + '{' + filters + '}[5m])';
@@ -66,7 +68,7 @@ local cluster = {
   label: 'Cluster',
   datasource: ds,
   type: 'query',
-  query: 'label_values(istio_requests_total{job="integrations/istio",reporter="source"}, cluster)',
+  query: 'label_values(istio_requests_total{%s,reporter="source"}, cluster)' % selector,
   refresh: 2,
   sort: 1,
   multi: true,
@@ -77,7 +79,7 @@ local cluster = {
 local namespace = cluster {
   name: 'namespace',
   label: 'Destination namespace',
-  query: 'label_values(istio_requests_total{job="integrations/istio",reporter="source",cluster=~"$cluster"}, destination_workload_namespace)',
+  query: 'label_values(istio_requests_total{%s,reporter="source",cluster=~"$cluster"}, destination_workload_namespace)' % selector,
   allValue: '.*',
 };
 local rank = {

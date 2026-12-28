@@ -1,8 +1,9 @@
+local jobs = import 'jobs.libsonnet';
 local identity = 'cluster, namespace, instance, application_group, application_name, id';
 local spring(metric, job='spring-actuator') =
-  'max by (%s) (%s{job="%s",instance!="",id!=""})' % [identity, metric, job];
+  'max by (%s) (%s{%s,instance!="",id!=""})' % [identity, metric, jobs.selector(job)];
 local exporter(metric) =
-  'max by (%s) (label_replace(%s{job="jvm-exporter",instance!="",pool!=""}, "id", "$1", "pool", "(.+)"))' % [identity, metric];
+  'max by (%s) (label_replace(%s{%s,instance!="",pool!=""}, "id", "$1", "pool", "(.+)"))' % [identity, metric, jobs.selector('jvm-exporter')];
 local prefer(metric, alternatives) =
   std.join(' or on (%s) ' % identity, [spring(metric)] + [exporter(name) for name in alternatives] + [spring(metric, 'jvm-exporter')]);
 local memory = [
