@@ -1,25 +1,22 @@
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local mixin = import 'grafana-jsonnet-libs/apache-http-mixin/mixin.libsonnet';
+local jobs = import 'jobs.libsonnet';
 local expressions = {
   ApacheRestart: {
     upstream: 'apache_uptime_seconds_total / 60 < 1',
-    scoped: 'apache_uptime_seconds_total{job="apache-exporter"} / 60 < 1',
+    scoped: 'apache_uptime_seconds_total{' + jobs.selector('apache-exporter') + '} / 60 < 1',
   },
   ApacheWorkersLoad: {
     upstream: |||
       (sum by (instance) (apache_workers{state="busy"}) / sum by (instance) (apache_scoreboard) ) * 100 > 80
     |||,
-    scoped: |||
-      (sum by (job, instance, cluster, namespace) (apache_workers{job="apache-exporter", state="busy"}) / (sum by (job, instance, cluster, namespace) (apache_scoreboard{job="apache-exporter"}) > 0) ) * 100 > 80
-    |||,
+    scoped: '(sum by (job, instance, cluster, namespace) (apache_workers{' + jobs.selector('apache-exporter') + ', state="busy"}) / (sum by (job, instance, cluster, namespace) (apache_scoreboard{' + jobs.selector('apache-exporter') + '}) > 0) ) * 100 > 80\n',
   },
   ApacheResponseTimeTooHigh: {
     upstream: |||
       increase(apache_duration_ms_total[5m])/increase(apache_accesses_total[5m]) > 5000
     |||,
-    scoped: |||
-      increase(apache_duration_ms_total{job="apache-exporter"}[5m])/(increase(apache_accesses_total{job="apache-exporter"}[5m]) > 0) > 5000
-    |||,
+    scoped: 'increase(apache_duration_ms_total{' + jobs.selector('apache-exporter') + '}[5m])/(increase(apache_accesses_total{' + jobs.selector('apache-exporter') + '}[5m]) > 0) > 5000\n',
   },
 };
 local alertGroups = [

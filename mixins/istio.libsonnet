@@ -1,10 +1,12 @@
 local lib = import 'grafana-jsonnet-libs/istio-2-mixin/main.libsonnet';
 local requests = import 'istio-requests.libsonnet';
-local mixin = lib.new() + lib.withConfigMixin({ filteringSelector: 'job="integrations/istio"' });
+local jobs = import 'jobs.libsonnet';
+local selector = jobs.selector('integrations/istio');
+local mixin = lib.new() + lib.withConfigMixin({ filteringSelector: selector });
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local byPath(expr) = 'sum by (job, cluster, source_canonical_service, destination_canonical_service, source_workload_namespace, destination_workload_namespace) (%s)' % expr;
-local requestCounts(protocol, label, status) = byPath('increase(istio_requests_total{reporter="source", %s, %s=~"%s", job="integrations/istio"}[5m])' % [protocol, label, status]);
-local duration(suffix) = 'increase(istio_request_duration_milliseconds_%s{reporter="source", job="integrations/istio"}[5m])' % suffix;
+local requestCounts(protocol, label, status) = byPath('increase(istio_requests_total{reporter="source", %s, %s=~"%s", %s}[5m])' % [protocol, label, status, selector]);
+local duration(suffix) = 'increase(istio_request_duration_milliseconds_%s{reporter="source", %s}[5m])' % [suffix, selector];
 local pairedDuration(suffix, other) = byPath(duration(suffix) + ' and ' + duration(other));
 local alertGroups = [
   group {
@@ -15,9 +17,9 @@ local alertGroups = [
           '4000 < %s / clamp_min(%s, 1)' % [pairedDuration('sum', 'count'), pairedDuration('count', 'sum')]
         else if rule.alert == 'IstioListenerConfigConflictsCritical' then |||
           sum by (job, cluster, pod) (
-            {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
+            {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", %s}
           ) > 0
-        ||| else if rule.alert == 'IstioHighHTTPRequestErrorsCritical' then
+        ||| % selector else if rule.alert == 'IstioHighHTTPRequestErrorsCritical' then
           local protocol = 'request_protocol=~"http|http2"';
           '5 < 100 * %s / clamp_min(%s, 1)' % [requestCounts(protocol, 'response_code', '[45][0-9]{2}'), requestCounts(protocol, 'response_code', '[1-5][0-9]{2}')]
         else if rule.alert == 'IstioHighGRPCRequestErrorsCritical' then

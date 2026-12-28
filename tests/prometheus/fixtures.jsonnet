@@ -4,6 +4,7 @@
   'http-status.json': import 'http-status.libsonnet',
   'istio-requests.json': import 'istio-requests.libsonnet',
   'istio.json': import 'istio.libsonnet',
+  'job-selectors.json': import 'job-selectors.libsonnet',
   'namespace.json': import 'namespace.libsonnet',
   'nginx-vts.json': import 'nginx-vts.libsonnet',
   'node-exporter.json': import 'node-exporter.libsonnet',

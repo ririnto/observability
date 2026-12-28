@@ -1,3 +1,4 @@
+local jobs = import 'jobs.libsonnet';
 local scrapes = (import 'targets.libsonnet').scrapes + (import 'platform-jobs.libsonnet');
 local scrapeInterval = '1m';
 local inventory(job) = 'targets/' + job + '.json';
@@ -5,6 +6,8 @@ local haproxySelection(action) = [
   { source_labels: ['extra_counters'], regex: 'true', action: action },
   { regex: 'extra_counters', action: 'labeldrop' },
 ];
+local publicNames = std.objectValues(jobs.names);
+local haproxyExtra = [name for name in ['haproxy-extra'] + ['haproxy-extra-' + std.toString(i) for i in std.range(1, std.length(publicNames))] if !std.member(publicNames, name)][0];
 local useAlertmanager = std.extVar('ENGINE') == 'prometheus';
 
 {
@@ -26,16 +29,16 @@ local useAlertmanager = std.extVar('ENGINE') == 'prometheus';
     rule_files: ['rules/*.yaml'],
     scrape_configs: [
       scrapes[job] {
-        job_name: job,
+        job_name: jobs.name(job),
         file_sd_configs: [{ files: [inventory(job)] }],
       } + (if job == 'haproxy' then { relabel_configs: haproxySelection('drop') } else {})
       for job in std.objectFields(scrapes)
     ] + [{
-      job_name: 'haproxy-extra',
+      job_name: haproxyExtra,
       file_sd_configs: [{ files: [inventory('haproxy')] }],
       params: { 'extra-counters': [''] },
       relabel_configs: haproxySelection('keep') + [
-        { source_labels: ['job'], regex: 'haproxy-extra', target_label: 'job', replacement: 'haproxy' },
+        { source_labels: ['job'], regex: haproxyExtra, target_label: 'job', replacement: std.strReplace(jobs.name('haproxy'), '$', '$$') },
       ],
     }],
     [if useAlertmanager then 'alerting']: {

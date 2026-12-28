@@ -1,5 +1,6 @@
+local jobs = import 'jobs.libsonnet';
 local mixin = (import 'node-exporter/docs/node-mixin/mixin.libsonnet') + {
-  _config+:: { nodeExporterSelector: 'job="node-exporter"' },
+  _config+:: { nodeExporterSelector: jobs.selector('node-exporter') },
 };
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local networkErrorDirections = {

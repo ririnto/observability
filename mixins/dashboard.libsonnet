@@ -1,3 +1,4 @@
+local jobs = import 'jobs.libsonnet';
 local prometheus = { type: 'prometheus', uid: 'prometheus' };
 local fieldColor(hex) = { mode: 'fixed', fixedColor: hex };
 local panel(id, title, viz, queries, unit, options, gridPos, custom={}) = {
@@ -93,7 +94,7 @@ function(targets) {
       'stat',
       [{
         name: 'Unreachable scrape targets',
-        expr: 'sum(up{job=~"%s"} == bool 0)' % std.join('|', targets.jobs),
+        expr: 'sum(up{%s} == bool 0)' % jobs.selectors(targets.jobs),
       }],
       'short',
       { colorMode: 'none', graphMode: 'none', reduceOptions: { calcs: ['lastNotNull'], values: false } },
@@ -105,7 +106,7 @@ function(targets) {
       'table',
       [{
         name: 'Scrape status',
-        expr: 'up{job=~"%s"}' % std.join('|', targets.jobs),
+        expr: 'up{%s}' % jobs.selectors(targets.jobs),
       }],
       'none',
       { showHeader: true },
