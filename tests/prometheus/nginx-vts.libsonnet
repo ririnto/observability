@@ -10,6 +10,7 @@ local allPods(panelTitle, targetIndex) =
     ['namespace', '.*'],
     ['pod', '.*'],
     ['job', fixture.jobRegex('nginx')],
+    ['upstream', '(api|admin)'],
   ], panel.targets[targetIndex].expr);
 
 ruleCase('All pods in the enhanced dashboard includes only pods of the selected VTS job', [
@@ -45,6 +46,23 @@ ruleCase('network panels distinguish equal pod names across selected namespaces'
   fixture.query(allPods('Transmit/Receive Drops', 0), '5m', [['{namespace="edge",pod="proxy"}', 3], ['{namespace="app",pod="proxy"}', 30]]),
   fixture.query(allPods('Transmit/Receive Drops', 1), '5m', [['{namespace="edge",pod="proxy"}', 4], ['{namespace="app",pod="proxy"}', 40]]),
 ]) +
+
+(local response = 'nginx_vts_upstream_response_seconds{';
+ local backend = ',backend="10.0.0.10:8080"';
+ local west = fixture.job('nginx') + ',cluster="west",namespace="edge"' + backend;
+ local apiA = response + west + ',pod="proxy-a",instance="proxy-a:80",upstream="api"}';
+ local apiB = response + west + ',pod="proxy-b",instance="proxy-b:80",upstream="api"}';
+ local adminA = response + west + ',pod="proxy-a",instance="proxy-a:80",upstream="admin"}';
+ ruleCase('backend latency preserves separate gauges across proxies and upstreams', [
+   [apiA, '0.125x5'],
+   [apiB, '0.25x5'],
+   [adminA, '0.5x5'],
+   [response + fixture.job('nginx') + ',cluster="east",namespace="edge",pod="proxy-a",instance="proxy-a:80",upstream="api"' + backend + '}', '2x5'],
+   [response + fixture.job('other') + ',cluster="west",namespace="edge",pod="proxy-a",instance="proxy-a:80",upstream="api"' + backend + '}', '4x5'],
+   [response + west + ',pod="proxy-a",instance="proxy-a:80",upstream="metrics"}', '8x5'],
+ ], [], [
+   fixture.query(allPods('Upstream Backend Response', 0), '5m', [[apiA, 0.125], [apiB, 0.25], [adminA, 0.5]]),
+ ])) +
 
 ruleCase('both severities distinguish jobs and clusters, wait five minutes, and recover', [
   ['nginx_vts_server_requests_total{' + fixture.job('nginx') + ',cluster="west",host="site",code="2xx"}', '0+90x13'],
