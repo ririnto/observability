@@ -106,7 +106,7 @@ An empty inventory and a target that never reported cannot be distinguished from
 | Kubernetes | [`kubernetes-alert-rules.yaml`](../rendered/kubernetes-alert-rules.yaml) | [`kubernetes-recording-rules.yaml`](../rendered/kubernetes-recording-rules.yaml) | [`kubernetes-dashboards/`](../rendered/kubernetes-dashboards/) | [`kubernetes-grafana-alerts.yaml`](../rendered/kubernetes-grafana-alerts.yaml) in `Kubernetes` |
 | Node Exporter | [`node-exporter-alert-rules.yaml`](../rendered/node-exporter-alert-rules.yaml) | [`node-exporter-recording-rules.yaml`](../rendered/node-exporter-recording-rules.yaml) | [`node-exporter-dashboards/`](../rendered/node-exporter-dashboards/) | [`node-exporter-grafana-alerts.yaml`](../rendered/node-exporter-grafana-alerts.yaml) in `Node Exporter` |
 | Istio | [`istio-alert-rules.yaml`](../rendered/istio-alert-rules.yaml) | None | [`istio-dashboards/`](../rendered/istio-dashboards/) | [`istio-grafana-alerts.yaml`](../rendered/istio-grafana-alerts.yaml) in `Istio` |
-| NGINX VTS | [`nginx-vts-alert-rules.yaml`](../rendered/nginx-vts-alert-rules.yaml) | None | [`nginx-vts-dashboards/`](../rendered/nginx-vts-dashboards/) | [`nginx-vts-grafana-alerts.yaml`](../rendered/nginx-vts-grafana-alerts.yaml) in `NGINX VTS` |
+| NGINX | [`nginx-vts-alert-rules.yaml`](../rendered/nginx-vts-alert-rules.yaml) | None | [`nginx-vts-dashboards/`](../rendered/nginx-vts-dashboards/) | [`nginx-vts-grafana-alerts.yaml`](../rendered/nginx-vts-grafana-alerts.yaml) in `NGINX VTS` |
 | Apache HTTP Server | [`apache-http-alert-rules.yaml`](../rendered/apache-http-alert-rules.yaml) | None | [`apache-http-dashboards/`](../rendered/apache-http-dashboards/) | [`apache-http-grafana-alerts.yaml`](../rendered/apache-http-grafana-alerts.yaml) in `Apache HTTP Server` |
 | CoreDNS | [`coredns-alert-rules.yaml`](../rendered/coredns-alert-rules.yaml) | None | [`coredns-dashboards/`](../rendered/coredns-dashboards/) | [`coredns-grafana-alerts.yaml`](../rendered/coredns-grafana-alerts.yaml) in `CoreDNS` |
 
@@ -211,11 +211,26 @@ See the [textfile collector model](../.claude/skills/formal-verification/referen
 
 ## Monitor NGINX VTS
 
-1. Enable the [NGINX VTS module](https://github.com/vozlt/nginx-module-vts) and scrape its Prometheus display endpoint at least once a minute.
-   Use `/status/format/prometheus` when the display location is `/status`.
-2. Attach `cluster` to the VTS targets so the dashboards can separate clusters.
-3. Select named hosts, or **All** to count each request once across all named hosts.
-   For **Nginx VTS Enhanced**, attach `namespace` and `pod` to the targets and load the Kubernetes recording rules, because its resource panels also read kubelet cAdvisor and kube-state-metrics.
+1. Scrape either endpoint at least once a minute.
+   - Enable the [NGINX VTS module](https://github.com/vozlt/nginx-module-vts) and populate the `nginx` inventory with the VTS Prometheus endpoint.
+     Use `/status/format/prometheus` when the display location is `/status`.
+   - Point the [official NGINX Prometheus Exporter](https://github.com/nginx/nginx-prometheus-exporter) at the private `stub_status` URL and populate the `nginx-exporter` inventory with the exporter listener.
+2. Keep `cluster` and `namespace` consistent across scrapes of the same process.
+   When the scrape `instance` differs from the NGINX process address, add the target label `nginx_instance` with the NGINX address and port.
+   For example, label an exporter target at `proxy.example.org:9113` with `nginx_instance="proxy.example.org:8080"` when NGINX listens there.
+   If VTS uses a separate monitoring listener, set the same label on its target as well.
+   Use a different port for each NGINX process on the same machine.
+3. In the existing Nginx VTS dashboards, keep **Job** on **All** to prefer VTS when both jobs monitor the same process.
+   The common panels show status, process-wide HTTP requests and connections.
+   Host and upstream filters apply to VTS panels.
+   Those panels need VTS series for the selected feature.
+   For **Nginx VTS Enhanced**, attach `namespace` and `pod` to the targets and load the Kubernetes recording rules for the resource panels.
+
+Set `nginx_target_host` on targets when discovery provides the machine name.
+Otherwise **Requests by host** and the virtual-host alert derive it from the process address, omitting the port.
+Use a consistent machine name across processes you want to aggregate in the same cluster and namespace.
+The virtual-host and upstream backend alerts require more than 5% HTTP 5xx responses and at least 20 classified requests in five minutes, sustained for five minutes.
+The aggregate VTS success alert, the upstream peer checks and the optional `/proxy_info` inventory continue to use their respective endpoints.
 
 ## Monitor Apache HTTP Server
 

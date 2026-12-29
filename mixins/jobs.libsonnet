@@ -25,6 +25,7 @@ local escapeRegex(value) =
     'kubernetes-windows-exporter': 'kubernetes-windows-exporter',
     monit: 'monit',
     nginx: 'nginx',
+    'nginx-exporter': 'nginx-exporter',
     'nginx-health-traffic': 'nginx-health-traffic',
     'nginx-proxy-info': 'nginx-proxy-info',
     'nginx-upstream-healthcheck': 'nginx-upstream-healthcheck',

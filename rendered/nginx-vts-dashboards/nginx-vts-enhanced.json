@@ -3,12 +3,129 @@
   "graphTooltip": 1,
   "panels": [
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "description": "1 indicates a VTS response or a successful stub_status scrape. Missing samples indicate unknown status.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "v10.0.0",
+      "targets": [
+        {
+          "expr": "max by (cluster, namespace, instance) (label_replace(0 * nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"} + 1, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\")) or on (cluster, namespace, instance) max by (cluster, namespace, instance) (label_replace(nginx_up{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\"))",
+          "legendFormat": "{{cluster}} {{namespace}} {{instance}}"
+        }
+      ],
+      "title": "NGINX status",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "description": "Process-wide HTTP request rate. Use the VTS status-class panel to inspect selected virtual hosts.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 101,
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "v10.0.0",
+      "targets": [
+        {
+          "expr": "max by (cluster, namespace, instance) (label_replace(rate(nginx_vts_main_connections{status=\"requests\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and nginx_vts_main_connections{status=\"requests\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\")) or on (cluster, namespace, instance) max by (cluster, namespace, instance) (label_replace(rate(nginx_http_requests_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and nginx_http_requests_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\"))",
+          "legendFormat": "{{cluster}} {{namespace}} {{instance}}"
+        }
+      ],
+      "title": "Total requests",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "description": "Total HTTP request rate across NGINX processes on each machine.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 102,
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "v10.0.0",
+      "targets": [
+        {
+          "expr": "sum by (cluster, namespace, nginx_host) (label_replace(label_replace(topk by (cluster, namespace, instance) (1, max by (cluster, namespace, instance, nginx_target_host) (label_replace(rate(nginx_vts_main_connections{status=\"requests\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and nginx_vts_main_connections{status=\"requests\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\"))) or on (cluster, namespace, instance) topk by (cluster, namespace, instance) (1, max by (cluster, namespace, instance, nginx_target_host) (label_replace(rate(nginx_http_requests_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and nginx_http_requests_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\"))), \"nginx_host\", \"${ipv6}${name}${bare_ipv6}\", \"instance\", \"\\\\[(?P<ipv6>[^]]+)\\\\](:[0-9]+)?|(?P<name>[^]:]+)(:[0-9]+)?|(?P<bare_ipv6>[0-9a-fA-F:]*:[0-9a-fA-F:]+)\"), \"nginx_host\", \"$1\", \"nginx_target_host\", \"(.+)\"))",
+          "legendFormat": "{{cluster}} {{namespace}} {{nginx_host}}"
+        }
+      ],
+      "title": "Requests by host",
+      "type": "timeseries"
+    },
+    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 0
+        "y": 7
       },
       "id": 1,
       "title": "CPU Usage",
@@ -119,7 +236,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 1
+        "y": 8
       },
       "id": 2,
       "options": {
@@ -131,15 +248,15 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", container!~\"POD|\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
+          "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", container!~\"POD|\"} and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (container)",
           "legendFormat": "{{container}}"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"cpu\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"})",
+          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}))",
           "legendFormat": "PodRequests"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"cpu\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"})",
+          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}))",
           "legendFormat": "PodLimits"
         }
       ],
@@ -152,7 +269,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 15
       },
       "id": 3,
       "title": "Memory Usage",
@@ -263,7 +380,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 16
       },
       "id": 4,
       "options": {
@@ -275,15 +392,15 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(container_memory_working_set_bytes{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", id!=\"\", container!~\"POD|\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
+          "expr": "sum(container_memory_working_set_bytes{cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\", id!=\"\", container!~\"POD|\"} and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (container)",
           "legendFormat": "{{container}}"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"memory\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
+          "expr": "sum(\nkube_pod_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (container)",
           "legendFormat": "PodRequests - {{container}}"
         },
         {
-          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"memory\", cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (container)",
+          "expr": "sum(\nkube_pod_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"} and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (container)",
           "legendFormat": "PodLimits - {{container}}"
         }
       ],
@@ -296,7 +413,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 23
       },
       "id": 5,
       "title": "Network Bandwidth",
@@ -362,7 +479,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 24
       },
       "id": 6,
       "options": {
@@ -374,12 +491,12 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(container_network_transmit_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
-          "legendFormat": "Tx_{{namespace}}/{{pod}}"
+          "expr": "sum(irate(container_network_transmit_bytes_total{cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (cluster, namespace, pod)",
+          "legendFormat": "Tx_{{cluster}} {{namespace}}/{{pod}}"
         },
         {
-          "expr": "sum(irate(container_network_receive_bytes_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
-          "legendFormat": "Rx_{{namespace}}/{{pod}}"
+          "expr": "sum(irate(container_network_receive_bytes_total{cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (cluster, namespace, pod)",
+          "legendFormat": "Rx_{{cluster}} {{namespace}}/{{pod}}"
         }
       ],
       "title": "Transmit/Receive Bandwidth",
@@ -391,7 +508,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 31
       },
       "id": 7,
       "title": "Network Drops",
@@ -457,7 +574,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 32
       },
       "id": 8,
       "options": {
@@ -469,12 +586,12 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
-          "legendFormat": "Tx_{{namespace}}/{{pod}}"
+          "expr": "sum(irate(container_network_transmit_packets_dropped_total{cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (cluster, namespace, pod)",
+          "legendFormat": "Tx_{{cluster}} {{namespace}}/{{pod}}"
         },
         {
-          "expr": "sum(irate(container_network_receive_packets_dropped_total{cluster=\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace!=\"\", pod!=\"\", status=\"active\"}) by (namespace, pod)",
-          "legendFormat": "Rx_{{namespace}}/{{pod}}"
+          "expr": "sum(irate(container_network_receive_packets_dropped_total{cluster=~\"$cluster\", namespace=~\"$namespace\", pod=~\"$pod\"}[5m]) and on (cluster, namespace, pod) (nginx_vts_main_connections{status=\"active\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", namespace!=\"\", pod!=\"\"} or nginx_up{namespace!=\"\", pod!=\"\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"})) by (cluster, namespace, pod)",
+          "legendFormat": "Rx_{{cluster}} {{namespace}}/{{pod}}"
         }
       ],
       "title": "Transmit/Receive Drops",
@@ -486,7 +603,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 32
+        "y": 39
       },
       "id": 9,
       "title": "Server",
@@ -509,7 +626,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 33
+        "y": 40
       },
       "id": 10,
       "options": {
@@ -521,8 +638,8 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(nginx_vts_main_connections{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", status=~\"active|writing|reading|waiting\"}) by (status)",
-          "legendFormat": "{{status}}"
+          "expr": "max by (cluster, namespace, instance, status) (label_replace(nginx_vts_main_connections{status=~\"active|writing|reading|waiting\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"instance\", \"$1\", \"nginx_instance\", \"(.+)\")) or on (cluster, namespace, instance, status) max by (cluster, namespace, instance, status) (label_replace(label_replace({__name__=~\"nginx_connections_(active|writing|reading|waiting)\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, \"status\", \"${status}\", \"__name__\", \"nginx_connections_(?P<status>active|writing|reading|waiting)\"), \"instance\", \"$1\", \"nginx_instance\", \"(.+)\"))",
+          "legendFormat": "{{cluster}} {{namespace}} {{instance}} {{status}}"
         }
       ],
       "title": "Server Connections",
@@ -546,7 +663,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 33
+        "y": 40
       },
       "id": 11,
       "options": {
@@ -558,7 +675,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(nginx_vts_server_cache_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\"}[5m])) by (status)",
+          "expr": "sum(irate(nginx_vts_server_cache_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\", host!=\"*\"}[5m])) by (status)",
           "legendFormat": "{{status}}"
         }
       ],
@@ -582,7 +699,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 47
       },
       "id": 12,
       "options": {
@@ -594,7 +711,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(nginx_vts_server_requests_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\", code!=\"total\"}[5m])) by (code)",
+          "expr": "sum(irate(nginx_vts_server_requests_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\", host!=\"*\", code!=\"total\"}[5m])) by (code)",
           "legendFormat": "{{code}}"
         }
       ],
@@ -620,7 +737,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 47
       },
       "id": 13,
       "options": {
@@ -632,7 +749,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\"}[5m])) by (direction)",
+          "expr": "sum(irate(nginx_vts_server_bytes_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host=~\"^$host$\", host!=\"*\"}[5m])) by (direction)",
           "legendFormat": "{{direction}}"
         }
       ],
@@ -645,7 +762,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 47
+        "y": 54
       },
       "id": 14,
       "title": "Upstream",
@@ -669,7 +786,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 48
+        "y": 55
       },
       "id": 15,
       "options": {
@@ -681,7 +798,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(nginx_vts_upstream_requests_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\", code!=\"total\"}[5m])) by (code)",
+          "expr": "sum(irate(nginx_vts_upstream_requests_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\", code!=\"total\"}[5m])) by (code)",
           "legendFormat": "{{code}}"
         }
       ],
@@ -707,7 +824,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 48
+        "y": 55
       },
       "id": 16,
       "options": {
@@ -719,7 +836,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(irate(nginx_vts_upstream_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}[5m])) by (direction)",
+          "expr": "sum(irate(nginx_vts_upstream_bytes_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}[5m])) by (direction)",
           "legendFormat": "{{direction}}"
         }
       ],
@@ -743,7 +860,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 55
+        "y": 62
       },
       "id": 17,
       "options": {
@@ -755,7 +872,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "nginx_vts_upstream_response_seconds{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}"
+          "expr": "nginx_vts_upstream_response_seconds{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}"
         }
       ],
       "title": "Upstream Backend Response",
@@ -779,22 +896,32 @@
         "type": "datasource"
       },
       {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "$datasource"
         },
         "hide": 0,
-        "includeAll": false,
+        "includeAll": true,
         "label": "Cluster",
-        "multi": false,
+        "multi": true,
         "name": "cluster",
-        "query": "label_values(nginx_vts_server_bytes_total, cluster)",
+        "query": "label_values({__name__=~\"nginx_vts_main_connections|nginx_up\"}, cluster)",
         "refresh": 2,
         "regex": "",
         "sort": 5,
         "type": "query"
       },
       {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "$datasource"
@@ -804,7 +931,7 @@
         "label": "Job",
         "multi": true,
         "name": "job",
-        "query": "label_values(nginx_vts_server_bytes_total{cluster=\"$cluster\"}, job)",
+        "query": "label_values({__name__=~\"nginx_vts_main_connections|nginx_up\", cluster=~\"$cluster\"}, job)",
         "refresh": 2,
         "regex": "",
         "sort": 5,
@@ -825,7 +952,7 @@
         "label": "Namespace",
         "multi": true,
         "name": "namespace",
-        "query": "label_values(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\"}, namespace)",
+        "query": "label_values({__name__=~\"nginx_vts_main_connections|nginx_up\", cluster=~\"$cluster\", job=~\"$job\"}, namespace)",
         "refresh": 2,
         "regex": "",
         "sort": 5,
@@ -846,13 +973,18 @@
         "label": "Pod",
         "multi": true,
         "name": "pod",
-        "query": "label_values(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\"}, pod)",
+        "query": "label_values({__name__=~\"nginx_vts_main_connections|nginx_up\", cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\"}, pod)",
         "refresh": 2,
         "regex": "",
         "sort": 5,
         "type": "query"
       },
       {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "$datasource"
@@ -862,13 +994,18 @@
         "label": "Host",
         "multi": true,
         "name": "host",
-        "query": "label_values(nginx_vts_server_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host!=\"*\"}, host)",
+        "query": "label_values(nginx_vts_server_bytes_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", host!=\"*\"}, host)",
         "refresh": 2,
         "regex": "",
         "sort": 5,
         "type": "query"
       },
       {
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
         "datasource": {
           "type": "prometheus",
           "uid": "$datasource"
@@ -878,7 +1015,7 @@
         "label": "Upstream",
         "multi": true,
         "name": "upstream",
-        "query": "label_values(nginx_vts_upstream_bytes_total{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, upstream)",
+        "query": "label_values(nginx_vts_upstream_bytes_total{cluster=~\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\"}, upstream)",
         "refresh": 2,
         "regex": "",
         "sort": 5,
