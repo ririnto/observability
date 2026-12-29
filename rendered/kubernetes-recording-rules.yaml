@@ -808,8 +808,10 @@ groups:
           histogram_quantile(
             0.99,
             sum(rate(kubelet_pleg_relist_duration_seconds_bucket{job="kubelet"}[5m])) by (cluster, instance, le)
-            * on(cluster, instance) group_left (node)
-            max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})
+            * on (cluster, instance) group_left(node) (
+              max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})
+              and on (cluster, instance) (count by (cluster, instance) (max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})) == 1)
+            )
           )
         labels:
           quantile: "0.99"
@@ -818,8 +820,10 @@ groups:
           histogram_quantile(
             0.9,
             sum(rate(kubelet_pleg_relist_duration_seconds_bucket{job="kubelet"}[5m])) by (cluster, instance, le)
-            * on(cluster, instance) group_left (node)
-            max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})
+            * on (cluster, instance) group_left(node) (
+              max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})
+              and on (cluster, instance) (count by (cluster, instance) (max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})) == 1)
+            )
           )
         labels:
           quantile: "0.9"
@@ -828,8 +832,10 @@ groups:
           histogram_quantile(
             0.5,
             sum(rate(kubelet_pleg_relist_duration_seconds_bucket{job="kubelet"}[5m])) by (cluster, instance, le)
-            * on(cluster, instance) group_left (node)
-            max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})
+            * on (cluster, instance) group_left(node) (
+              max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})
+              and on (cluster, instance) (count by (cluster, instance) (max by (cluster, instance, node) (kubelet_node_name{job="kubelet"})) == 1)
+            )
           )
         labels:
           quantile: "0.5"

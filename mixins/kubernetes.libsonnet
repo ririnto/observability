@@ -86,6 +86,12 @@ local alertGroups = [
   for group in mixin.prometheusAlerts.groups
 ];
 local apiCodeRecord = 'code_verb:apiserver_request_total:increase1h';
+local plegRecord = 'node_quantile:kubelet_pleg_relist_duration_seconds:histogram_quantile';
+local plegLatency(quantile) = 'histogram_quantile' + block([
+  quantile + ',',
+  'sum(rate(kubelet_pleg_relist_duration_seconds_bucket{%s}[5m])) by (cluster, instance, le)' % kubelet,
+  '* on (cluster, instance) group_left(node) ' + nodeIdentity,
+]) + '\n';
 local recordingGroups = [
   local adapted =
     if group.name == 'kube-apiserver-availability.rules' then
@@ -100,6 +106,12 @@ local recordingGroups = [
     else if group.name == 'k8s.rules.pod_owner' then group {
       rules: [
         if rule.record == 'namespace_workload_pod:kube_pod_owner:relabel' && !std.objectHas(rule, 'labels') then rule { expr: genericOwner } else rule
+        for rule in group.rules
+      ],
+    }
+    else if group.name == 'kubelet.rules' then group {
+      rules: [
+        if rule.record == plegRecord then rule { expr: plegLatency(rule.labels.quantile) } else rule
         for rule in group.rules
       ],
     }

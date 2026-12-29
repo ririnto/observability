@@ -154,3 +154,40 @@ fixture.buildRuleCase(ruleFiles)('StatefulSet rollout evaluation is stable acros
                                      fixture.query(firing, '16m', stable),
                                      fixture.query(firing, '36m', stable + [[labels({ cluster: 'east', instance: 'reused', node: 'new' }), 1]]),
                                    ])
++ fixture.buildRuleCase(ruleFiles)('PLEG quantiles survive overlapping node identities',
+                                   local kubelet = jobs.name('kubelet');
+                                   local buckets(cluster, instance, replica) = [
+                                     series('kubelet_pleg_relist_duration_seconds_bucket',
+                                            { cluster: cluster, instance: instance, replica: replica, le: bound },
+                                            if bound == '10' then '0x15' else '0+60x15',
+                                            job=kubelet)
+                                     for bound in ['10', '20', '+Inf']
+                                   ];
+                                   local node(cluster, instance, name, replica, values='1x15') =
+                                     series('kubelet_node_name', { cluster: cluster, instance: instance, node: name, replica: replica }, values, job=kubelet);
+                                   std.flattenArrays([buckets('east', 'stable', replica) + [node('east', 'stable', 'node-a', replica)] for replica in ['a', 'b']]) +
+                                   buckets('east', 'reused', 'a') +
+                                   buckets('west', 'reused', 'a') + [
+                                     node('east', 'reused', 'old', 'a', '1x7 stale'),
+                                     node('east', 'reused', 'new', 'b'),
+                                     node('west', 'reused', 'other', 'a'),
+                                   ],
+                                   [],
+                                   local record = 'node_quantile:kubelet_pleg_relist_duration_seconds:histogram_quantile';
+                                   local firing = 'count by (cluster, instance, node) (ALERTS{alertname="KubeletPlegDurationHigh",alertstate="firing"})';
+                                   local stable = [
+                                     { cluster: 'east', instance: 'stable', node: 'node-a' },
+                                     { cluster: 'west', instance: 'reused', node: 'other' },
+                                   ];
+                                   local recovered = stable + [{ cluster: 'east', instance: 'reused', node: 'new' }];
+                                   local values(nodes) = [
+                                     [record + labels(identity { quantile: quantile.label }), quantile.value]
+                                     for identity in nodes
+                                     for quantile in [{ label: '0.99', value: 19.9 }, { label: '0.9', value: 19 }, { label: '0.5', value: 15 }]
+                                   ];
+                                   [
+                                     fixture.query(record, '7m', values(stable)),
+                                     fixture.query(record, '15m', values(recovered)),
+                                     fixture.query(firing, '7m', [[labels(identity), 1] for identity in stable]),
+                                     fixture.query(firing, '15m', [[labels(identity), 1] for identity in recovered]),
+                                   ])
