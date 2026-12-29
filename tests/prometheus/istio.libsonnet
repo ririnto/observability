@@ -73,9 +73,10 @@ ruleCase('Istiod validation failures and xDS rejections fire on counter growth a
   fixture.alert('IstioXDSConfigRejectionsWarning', '9m'),
 ]) +
 
-ruleCase('listener conflicts fire after one minute with either or both gauges and clear at zero', [
-  ['pilot_conflict_inbound_listener{' + fixture.job('integrations/istio') + ',cluster="test",pod="istiod-1"}', '3x6 0'],
-  ['pilot_conflict_outbound_listener_tcp_over_current_tcp{' + fixture.job('integrations/istio') + ',cluster="test",pod="istiod-1"}', '2x6 0'],
+ruleCase('listener conflicts distinguish namespaces with either or both gauges and clear at zero', [
+  ['pilot_conflict_inbound_listener{' + fixture.job('integrations/istio') + ',cluster="test",namespace="istio-system",pod="istiod-1"}', '3x6 0'],
+  ['pilot_conflict_outbound_listener_tcp_over_current_tcp{' + fixture.job('integrations/istio') + ',cluster="test",namespace="istio-system",pod="istiod-1"}', '2x6 0'],
+  ['pilot_conflict_inbound_listener{' + fixture.job('integrations/istio') + ',cluster="test",namespace="mesh-preview",pod="istiod-1"}', '4x6 0'],
   ['pilot_conflict_inbound_listener{' + fixture.job('integrations/istio') + ',cluster="other",pod="istiod-1"}', '10x6 0'],
   ['pilot_conflict_outbound_listener_tcp_over_current_tcp{' + fixture.job('integrations/istio') + ',cluster="test",pod="istiod-2"}', '7x6 0'],
   ['pilot_conflict_inbound_listener{' + fixture.job('other') + ',cluster="test",pod="istiod-1"}', '11x7'],
@@ -84,7 +85,8 @@ ruleCase('listener conflicts fire after one minute with either or both gauges an
 ], [
   fixture.alert('IstioListenerConfigConflictsCritical', '0m'),
   fixture.alert('IstioListenerConfigConflictsCritical', '1m', [
-    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster test reports 5 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
+    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', namespace: 'istio-system', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster test reports 5 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
+    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', namespace: 'mesh-preview', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster test reports 4 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
     fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'other', pod: 'istiod-1', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-1 on cluster other reports 10 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
     fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', pod: 'istiod-2', severity: 'critical' }, 'Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.', 'istiod-2 on cluster test reports 7 inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.'),
   ]),
