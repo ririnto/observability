@@ -26,6 +26,12 @@ local scopeResource(expr) =
   local podFilter = ' and on (cluster, namespace, pod) nginx_vts_main_connections{cluster="$cluster", job=~"$job", namespace!="", pod!="", status="active"}';
   if std.length(parts) == 2 then parts[0] + podFilter + ') by (' + parts[1]
   else std.substr(expr, 0, std.length(expr) - 1) + podFilter + ')';
+// VTS already averages the response duration within each exporter.
+local backendResponse(expr) =
+  local prefix = 'sum(nginx_vts_upstream_response_seconds{';
+  local suffix = '}) by (backend)';
+  assert std.startsWith(expr, prefix) && std.endsWith(expr, suffix) : 'Unrecognized VTS backend response query: ' + expr;
+  std.substr(expr, 4, std.length(expr) - 4 - std.length(') by (backend)'));
 local grafanaAlerts = import 'grafana-alerts.libsonnet';
 local upstreamAlert = config.defaultTemplate.L1.appTemplates.nginxVts.alert;
 local requestRate = 'sum by (job, cluster) (rate(nginx_vts_server_requests_total{job=~".+", host!="*", code=~"%s"}[5m]))';
@@ -67,6 +73,13 @@ local alertGroups = [{
                      legendFormat: std.strReplace(super.legendFormat, '{{pod}}', '{{namespace}}/{{pod}}'),
                    } else {})
               for target in panel.targets
+            ],
+          }
+        else if panel.type == 'timeseries' && panel.title == 'Upstream Backend Response' then
+          panel {
+            targets: [
+              std.objectRemoveKey(target, 'legendFormat') { expr: backendResponse(target.expr) }
+              for target in super.targets
             ],
           }
         else panel

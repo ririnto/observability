@@ -755,8 +755,7 @@
       "pluginVersion": "v10.0.0",
       "targets": [
         {
-          "expr": "sum(nginx_vts_upstream_response_seconds{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}) by (backend)",
-          "legendFormat": "{{backend}}"
+          "expr": "nginx_vts_upstream_response_seconds{cluster=\"$cluster\", job=~\"$job\", namespace=~\"$namespace\", pod=~\"$pod\", upstream=~\"^$upstream$\"}"
         }
       ],
       "title": "Upstream Backend Response",
