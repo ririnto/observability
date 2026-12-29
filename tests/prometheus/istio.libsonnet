@@ -61,14 +61,22 @@ ruleCase('a single healthy service pair leaves traffic alerts inactive', [
   fixture.alert('IstioHighGRPCRequestErrorsCritical', '6m'),
 ]) +
 
-ruleCase('Istiod validation failures and xDS rejections fire on counter growth and clear', [
-  ['galley_validation_failed{' + fixture.job('integrations/istio') + ',cluster="test",pod="istiod-1"}', '0+2x4 8x4'],
-  ['pilot_total_xds_rejects{' + fixture.job('integrations/istio') + ',cluster="test",pod="istiod-1"}', '0+4x4 16x4'],
+ruleCase('Istiod validation failures and xDS rejections distinguish control-plane namespaces', [
+  ['galley_validation_failed{' + fixture.job('integrations/istio') + ',cluster="test",namespace="istio-system",pod="istiod-1",group="networking.istio.io",version="v1",resource="virtualservices",reason="invalid"}', '0+2x4 8x4'],
+  ['galley_validation_failed{' + fixture.job('integrations/istio') + ',cluster="test",namespace="mesh-preview",pod="istiod-1",group="networking.istio.io",version="v1",resource="virtualservices",reason="invalid"}', '0+3x4 12x4'],
+  ['pilot_total_xds_rejects{' + fixture.job('integrations/istio') + ',cluster="test",namespace="istio-system",pod="istiod-1",type="cds"}', '0+4x4 16x4'],
+  ['pilot_total_xds_rejects{' + fixture.job('integrations/istio') + ',cluster="test",namespace="mesh-preview",pod="istiod-1",type="lds"}', '0+5x4 20x4'],
 ], [
   fixture.alert('IstioGalleyValidationFailuresWarning', '1m'),
   fixture.alert('IstioXDSConfigRejectionsWarning', '1m'),
-  fixture.alert('IstioGalleyValidationFailuresWarning', '2m', [fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', pod: 'istiod-1', severity: 'warning' }, 'Istio Galley is reporting failures for a number of configurations.', 'istiod-1 on cluster test has had 4 Galley validation failures, which is above the thresold of 0.')]),
-  fixture.alert('IstioXDSConfigRejectionsWarning', '2m', [fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', pod: 'istiod-1', severity: 'warning' }, 'Istio Pilot is seeing a number of xDS rejections from envoy proxies.', 'istiod-1 on cluster test has had 8 xDS rejections from envoy proxies, which is above the threshold of 0.')]),
+  fixture.alert('IstioGalleyValidationFailuresWarning', '2m', [
+    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', namespace: 'istio-system', pod: 'istiod-1', severity: 'warning' }, 'Istio Galley is reporting failures for a number of configurations.', 'istiod-1 on cluster test has had 4 Galley validation failures, which is above the thresold of 0.'),
+    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', namespace: 'mesh-preview', pod: 'istiod-1', severity: 'warning' }, 'Istio Galley is reporting failures for a number of configurations.', 'istiod-1 on cluster test has had 6 Galley validation failures, which is above the thresold of 0.'),
+  ]),
+  fixture.alert('IstioXDSConfigRejectionsWarning', '2m', [
+    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', namespace: 'istio-system', pod: 'istiod-1', severity: 'warning' }, 'Istio Pilot is seeing a number of xDS rejections from envoy proxies.', 'istiod-1 on cluster test has had 8 xDS rejections from envoy proxies, which is above the threshold of 0.'),
+    fixture.firing({ job: fixture.jobName('integrations/istio'), cluster: 'test', namespace: 'mesh-preview', pod: 'istiod-1', severity: 'warning' }, 'Istio Pilot is seeing a number of xDS rejections from envoy proxies.', 'istiod-1 on cluster test has had 10 xDS rejections from envoy proxies, which is above the threshold of 0.'),
+  ]),
   fixture.alert('IstioGalleyValidationFailuresWarning', '9m'),
   fixture.alert('IstioXDSConfigRejectionsWarning', '9m'),
 ]) +

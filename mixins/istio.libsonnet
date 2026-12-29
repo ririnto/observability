@@ -25,6 +25,8 @@ local alertGroups = [
         else if rule.alert == 'IstioHighGRPCRequestErrorsCritical' then
           local protocol = 'request_protocol="grpc"';
           '5 < 100 * %s / clamp_min(%s, 1)' % [requestCounts(protocol, 'grpc_response_status', '[1-9]|1[0-6]'), requestCounts(protocol, 'grpc_response_status', '0|[1-9]|1[0-6]')]
+        else if std.member(['IstioGalleyValidationFailuresWarning', 'IstioXDSConfigRejectionsWarning'], rule.alert) then
+          std.strReplace(rule.expr, 'sum by (job, cluster, pod)', 'sum by (job, cluster, namespace, pod)')
         else std.strReplace(
           rule.expr,
           ', source_canonical_service, destination_canonical_service)',
