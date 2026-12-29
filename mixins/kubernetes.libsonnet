@@ -33,6 +33,10 @@ local rolloutStuck = block([
 local kubelet = jobs.selector('kubelet');
 local nodeIdentity = singleton('max by (cluster, instance, node) (kubelet_node_name{%s})' % kubelet, 'cluster, instance');
 local nodeEviction = '0 < sum by (cluster, eviction_signal, instance) (rate(kubelet_evictions{%s}[15m]))\n* on (cluster, instance) group_left(node) ' % kubelet + nodeIdentity + '\n';
+local nodePodCapacity = '0.95 < ' + block([
+  'max by (cluster, instance) (1 < kubelet_running_pods{%s})' % kubelet,
+  '* on (cluster, instance) group_left(node) ' + nodeIdentity,
+]) + '\n/ on (cluster, node) group_left()\nmax by (cluster, node) (kube_node_status_capacity{%s, resource="pods"} != 1)\n' % ksm;
 local ownerIdentity(key) = 'cluster, namespace, ' + key;
 local groupedOwners(metric, key, filter='') = 'group by (%s, owner_kind, owner_name) (%s{%s%s})' % [ownerIdentity(key), metric, ksm, filter];
 // Deduplicate exporter replicas, prefer a unique controller, and keep singleton owner references from older exports.
@@ -63,6 +67,7 @@ local alertGroups = [
       rule { labels+: { owner: 'prometheus' } } +
       (if rule.alert == 'KubeStatefulSetUpdateNotRolledOut' then { expr: rolloutStuck }
        else if rule.alert == 'KubeNodeEviction' then { expr: nodeEviction }
+       else if rule.alert == 'KubeletTooManyPods' then { expr: nodePodCapacity }
        else {})
       for rule in group.rules
     ],

@@ -70,6 +70,43 @@ fixture.buildRuleCase(ruleFiles)('StatefulSet rollout evaluation is stable acros
                                        result('edge', 'east', 'rs', 'rollout', 'Rollout'),
                                      ]),
                                    ])
++ fixture.buildRuleCase(ruleFiles)('pod capacity alerts survive overlapping kubelet node identities',
+                                   [
+                                     series('kubelet_running_pods', { cluster: 'east', instance: 'stable', replica: replica }, '96x36', job=jobs.name('kubelet'))
+                                     for replica in ['a', 'b']
+                                   ] + [
+                                     series('kubelet_node_name', { cluster: 'east', instance: 'stable', node: 'node-a', replica: replica }, '1x36', job=jobs.name('kubelet'))
+                                     for replica in ['a', 'b']
+                                   ] + [
+                                     series('kubelet_running_pods', { cluster: cluster, instance: 'reused' }, '96x36', job=jobs.name('kubelet'))
+                                     for cluster in ['east', 'west']
+                                   ] + [
+                                     series('kubelet_node_name', { cluster: 'east', instance: 'reused', node: 'old' }, '1x19 stale', job=jobs.name('kubelet')),
+                                     series('kubelet_node_name', { cluster: 'east', instance: 'reused', node: 'new' }, '1x36', job=jobs.name('kubelet')),
+                                     series('kubelet_node_name', { cluster: 'west', instance: 'reused', node: 'west-node' }, '1x36', job=jobs.name('kubelet')),
+                                     series('kubelet_running_pods', { cluster: 'west', instance: 'healthy' }, '95x36', job=jobs.name('kubelet')),
+                                     series('kubelet_node_name', { cluster: 'west', instance: 'healthy', node: 'healthy' }, '1x36', job=jobs.name('kubelet')),
+                                   ] + [
+                                     series('kube_node_status_capacity', { cluster: node.cluster, node: node.name, resource: 'pods', instance: instance }, '100x36')
+                                     for node in [
+                                       { cluster: 'east', name: 'node-a' },
+                                       { cluster: 'east', name: 'old' },
+                                       { cluster: 'east', name: 'new' },
+                                       { cluster: 'west', name: 'west-node' },
+                                       { cluster: 'west', name: 'healthy' },
+                                     ]
+                                     for instance in replicas
+                                   ],
+                                   [],
+                                   local firing = 'count by (cluster, instance, node) (ALERTS{alertname="KubeletTooManyPods",alertstate="firing"})';
+                                   local stable = [
+                                     [labels({ cluster: 'east', instance: 'stable', node: 'node-a' }), 1],
+                                     [labels({ cluster: 'west', instance: 'reused', node: 'west-node' }), 1],
+                                   ];
+                                   [
+                                     fixture.query(firing, '16m', stable),
+                                     fixture.query(firing, '36m', stable + [[labels({ cluster: 'east', instance: 'reused', node: 'new' }), 1]]),
+                                   ])
 + fixture.buildRuleCase(ruleFiles)('node eviction survives replicated scrapes and overlapping node identities',
                                    [
                                      ['kubelet_evictions{' + fixture.job('kubelet') + ',cluster="east",instance="stable",eviction_signal="memory.available",replica="a"}', '0+60x17'],
