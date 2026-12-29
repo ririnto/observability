@@ -501,7 +501,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx\",host!=\"*\"}[5m]))",
+          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx\",host!=\"*\",code!=\"total\"}[5m]))",
           "format": "time_series",
           "instant": false,
           "legendFormat": "Requests",
@@ -546,7 +546,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx\",host!=\"*\"}[5m]))",
+          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx\",host!=\"*\",code!=\"total\"}[5m]))",
           "format": "table",
           "instant": true,
           "legendFormat": "Requests",
@@ -615,7 +615,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx-health-traffic\",host!=\"*\"}[5m]))",
+          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx-health-traffic\",host!=\"*\",code!=\"total\"}[5m]))",
           "format": "time_series",
           "instant": false,
           "legendFormat": "Requests",
@@ -660,7 +660,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx-health-traffic\",host!=\"*\"}[5m]))",
+          "expr": "sum(rate(nginx_vts_server_requests_total{job=\"nginx-health-traffic\",host!=\"*\",code!=\"total\"}[5m]))",
           "format": "table",
           "instant": true,
           "legendFormat": "Requests",
