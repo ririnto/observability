@@ -95,15 +95,18 @@ local dashboard = {
         tooltip: { mode: 'multi' },
       },
       targets: [
+        local forwardingLatency = panel.title == 'Request duration 99th quantile' && target.refId == 'B';
         {
           refId: target.refId,
-          legendFormat: target.legendFormat,
+          [if !forwardingLatency then 'legendFormat']: target.legendFormat,
           datasource: datasource,
           instant: stat,
           range: !stat,
           expr:
             if panel.title == 'Cached' then '%s / (%s > 0)' % [cacheHits, cacheRequests]
             else if target.legendFormat == 'misses' then '%s - %s' % [cacheRequests, cacheHits]
+            else if forwardingLatency then
+              'histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name="forward",%s}[5m])) by (cluster, namespace, to, le))' % instanceSelector
             else useProxyMetrics(std.strReplace(
               std.strReplace(target.expr, selector + '}', instanceSelector + '}'),
               '$instance',

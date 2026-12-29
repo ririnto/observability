@@ -182,9 +182,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name=\"forward\",job=\"coredns\",instance=~\"${instance:regex}\"}[5m])) by (to, le))",
+          "expr": "histogram_quantile(0.99, sum(rate(coredns_proxy_request_duration_seconds_bucket{proxy_name=\"forward\",job=\"coredns\",instance=~\"${instance:regex}\"}[5m])) by (cluster, namespace, to, le))",
           "instant": false,
-          "legendFormat": "forward {{to}}",
           "range": true,
           "refId": "B"
         }
