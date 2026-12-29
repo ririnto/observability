@@ -49,7 +49,7 @@ groups:
           - datasourceUid: prometheus
             model:
               expr: |-
-                0 < sum by (job, cluster, pod) (increase(galley_validation_failed{pod=~"istiod.*", job="integrations/istio"}[5m]))
+                0 < sum by (job, cluster, namespace, pod) (increase(galley_validation_failed{pod=~"istiod.*", job="integrations/istio"}[5m]))
               instant: true
               range: false
               refId: A
@@ -123,7 +123,7 @@ groups:
           - datasourceUid: prometheus
             model:
               expr: |-
-                0 < sum by (job, cluster, pod) (increase(pilot_total_xds_rejects{pod=~"istiod.*", job="integrations/istio"}[5m]))
+                0 < sum by (job, cluster, namespace, pod) (increase(pilot_total_xds_rejects{pod=~"istiod.*", job="integrations/istio"}[5m]))
               instant: true
               range: false
               refId: A

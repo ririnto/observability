@@ -18,7 +18,7 @@ groups:
             {{$labels.pod}} on cluster {{$labels.cluster}} has had {{ printf "%.0f" $value }} Galley validation failures, which is above the thresold of 0.
           summary: Istio Galley is reporting failures for a number of configurations.
         expr: |-
-          0 < sum by (job, cluster, pod) (increase(galley_validation_failed{pod=~"istiod.*", job="integrations/istio"}[5m]))
+          0 < sum by (job, cluster, namespace, pod) (increase(galley_validation_failed{pod=~"istiod.*", job="integrations/istio"}[5m]))
         for: 1m
         labels:
           owner: prometheus
@@ -42,7 +42,7 @@ groups:
             {{$labels.pod}} on cluster {{$labels.cluster}} has had {{ printf "%.0f" $value }} xDS rejections from envoy proxies, which is above the threshold of 0.
           summary: Istio Pilot is seeing a number of xDS rejections from envoy proxies.
         expr: |-
-          0 < sum by (job, cluster, pod) (increase(pilot_total_xds_rejects{pod=~"istiod.*", job="integrations/istio"}[5m]))
+          0 < sum by (job, cluster, namespace, pod) (increase(pilot_total_xds_rejects{pod=~"istiod.*", job="integrations/istio"}[5m]))
         for: 1m
         labels:
           owner: prometheus
