@@ -14,6 +14,7 @@ local nodeCollectorSuccess = 'node_scrape_collector_success{' + jobs.selector('n
     haproxy: {},
     'haproxy-proxy-info': { metrics_path: '/proxy_info' },
     nginx: { metrics_path: '/status/format/prometheus' },
+    'nginx-exporter': {},
     'nginx-health-traffic': { metrics_path: '/traffic-metrics' },
     'nginx-proxy-info': { metrics_path: '/proxy_info' },
     'nginx-upstream-healthcheck': { metrics_path: '/health-metrics' },

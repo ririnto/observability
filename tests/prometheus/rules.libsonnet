@@ -18,10 +18,12 @@ ruleCase('proxy configuration scrape failure is separate from the normal metrics
   ['up{' + fixture.job('haproxy-proxy-info') + ',instance="fixture"}', '0x5 1'],
   ['up{' + fixture.job('nginx-upstream-healthcheck') + ',instance="fixture"}', '1x6'],
   ['up{' + fixture.job('nginx-proxy-info') + ',instance="fixture"}', '1x6'],
+  ['up{' + fixture.job('nginx-exporter') + ',instance="fixture"}', '0x5 1'],
 ], [
   fixture.alert('StaticTargetScrapeFailed', '4m'),
   fixture.alert('StaticTargetScrapeFailed', '5m', [
     fixture.firing({ instance: 'fixture', job: fixture.jobName('haproxy-proxy-info'), severity: 'warning' }, 'Prometheus cannot scrape %s at fixture.' % fixture.jobName('haproxy-proxy-info'), 'Check the target process, listener, scrape path, and network reachability.'),
+    fixture.firing({ instance: 'fixture', job: fixture.jobName('nginx-exporter'), severity: 'warning' }, 'Prometheus cannot scrape %s at fixture.' % fixture.jobName('nginx-exporter'), 'Check the target process, listener, scrape path, and network reachability.'),
     fixture.firing({ instance: 'fixture', job: fixture.jobName('apache-httpd-proxy-info'), severity: 'warning' }, 'Prometheus cannot scrape %s at fixture.' % fixture.jobName('apache-httpd-proxy-info'), 'Check the target process, listener, scrape path, and network reachability.'),
   ]),
   fixture.alert('ApacheStatusScrapeFailed', '5m'),

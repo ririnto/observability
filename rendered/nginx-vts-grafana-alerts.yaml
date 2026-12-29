@@ -73,3 +73,139 @@ groups:
         noDataState: OK
         title: NginxVTSSuccessRateLow (severity=warning)
         uid: NginxVTSSuccessRateLow
+      - annotations:
+          description: Check the stub_status endpoint, the exporter scrape URI and access rules.
+          summary: The NGINX exporter cannot read status for {{ $labels.instance }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: (max by (cluster, namespace, instance) (label_replace(0 * nginx_vts_main_connections{status="active"} + 1, "instance", "$1", "nginx_instance", "(.+)")) or on (cluster, namespace, instance) max by (cluster, namespace, instance) (label_replace(nginx_up{}, "instance", "$1", "nginx_instance", "(.+)"))) == 0
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NginxStubStatusScrapeFailed
+          severity: warning
+        noDataState: OK
+        title: NginxStubStatusScrapeFailed
+        uid: NginxStubStatusScrapeFailed
+      - annotations:
+          description: Check worker_connections, open-file limits and NGINX error logs.
+          summary: NGINX is dropping accepted connections at {{ $labels.instance }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0 < (max by (cluster, namespace, instance) (label_replace((increase(nginx_vts_main_connections{status="accepted"}[5m]) - ignoring (status) increase(nginx_vts_main_connections{status="handled"}[5m])) and ignoring (status) nginx_vts_main_connections{status="accepted"} and ignoring (status) nginx_vts_main_connections{status="handled"}, "instance", "$1", "nginx_instance", "(.+)")) or on (cluster, namespace, instance) max by (cluster, namespace, instance) (label_replace((increase(nginx_connections_accepted[5m]) - ignoring (status) increase(nginx_connections_handled[5m])) and ignoring (status) nginx_connections_accepted and ignoring (status) nginx_connections_handled, "instance", "$1", "nginx_instance", "(.+)")))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NginxConnectionsDropped
+          severity: warning
+        noDataState: OK
+        title: NginxConnectionsDropped
+        uid: NginxConnectionsDropped
+      - annotations:
+          description: Inspect the virtual host error logs and compare the NGINX processes serving it.
+          summary: NGINX is returning sustained 5xx responses for {{ $labels.host }} on {{ $labels.nginx_host }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.05 < sum by (cluster, namespace, nginx_host, host) (label_replace(label_replace(topk by (cluster, namespace, instance, code, host) (1, max by (cluster, namespace, instance, code, host, nginx_target_host) (label_replace(increase(nginx_vts_server_requests_total{host!="*", host!="", code="5xx"}[5m]), "instance", "$1", "nginx_instance", "(.+)"))), "nginx_host", "${ipv6}${name}${bare_ipv6}", "instance", "\\[(?P<ipv6>[^]]+)\\](:[0-9]+)?|(?P<name>[^]:]+)(:[0-9]+)?|(?P<bare_ipv6>[0-9a-fA-F:]*:[0-9a-fA-F:]+)"), "nginx_host", "$1", "nginx_target_host", "(.+)")) / (20 <= sum by (cluster, namespace, nginx_host, host) (label_replace(label_replace(topk by (cluster, namespace, instance, code, host) (1, max by (cluster, namespace, instance, code, host, nginx_target_host) (label_replace(increase(nginx_vts_server_requests_total{host!="*", host!="", code=~"[1-5]xx"}[5m]), "instance", "$1", "nginx_instance", "(.+)"))), "nginx_host", "${ipv6}${name}${bare_ipv6}", "instance", "\\[(?P<ipv6>[^]]+)\\](:[0-9]+)?|(?P<name>[^]:]+)(:[0-9]+)?|(?P<bare_ipv6>[0-9a-fA-F:]*:[0-9a-fA-F:]+)"), "nginx_host", "$1", "nginx_target_host", "(.+)")))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NginxVTSHostErrorsHigh
+          severity: warning
+        noDataState: OK
+        title: NginxVTSHostErrorsHigh
+        uid: NginxVTSHostErrorsHigh
+      - annotations:
+          description: Inspect backend errors and upstream retry behavior at {{ $labels.instance }}.
+          summary: NGINX is observing sustained 5xx responses for {{ $labels.upstream }} backend {{ $labels.backend }}.
+        condition: B
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: 0.05 < sum by (cluster, namespace, instance, upstream, backend) (max by (cluster, namespace, instance, code, upstream, backend) (label_replace(increase(nginx_vts_upstream_requests_total{upstream!="", backend!="", code="5xx"}[5m]), "instance", "$1", "nginx_instance", "(.+)"))) / (20 <= sum by (cluster, namespace, instance, upstream, backend) (max by (cluster, namespace, instance, code, upstream, backend) (label_replace(increase(nginx_vts_upstream_requests_total{upstream!="", backend!="", code=~"[1-5]xx"}[5m]), "instance", "$1", "nginx_instance", "(.+)"))))
+              instant: true
+              range: false
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+          - datasourceUid: __expr__
+            model:
+              expression: is_null($A) == 0
+              refId: B
+              type: math
+            refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+        execErrState: Error
+        for: 5m
+        isPaused: true
+        labels:
+          owner: grafana
+          prometheus_alertname: NginxVTSUpstreamBackendErrorsHigh
+          severity: warning
+        noDataState: OK
+        title: NginxVTSUpstreamBackendErrorsHigh
+        uid: NginxVTSUpstreamBackendErrorsHigh

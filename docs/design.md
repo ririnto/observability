@@ -60,8 +60,13 @@ The [dashboard adapter](../mixins/istio.libsonnet) widens row headers for the Cl
 
 ### NGINX VTS
 
-The [enhanced dashboard](../mixins/nginx-vts.libsonnet) filters by the VTS pod identity before aggregation, otherwise **All** includes unrelated workloads.
-The success rate excludes the duplicate `host="*"` aggregate and handles a missing success series so it can distinguish all-error traffic from no traffic.
+The [NGINX adapter](../mixins/nginx-vts.libsonnet) prefers VTS for each process identified by cluster, namespace and NGINX address including its port.
+The VTS global request and connection counters come from the same NGINX counters as the official exporter's `stub_status` metrics.
+The enhanced dashboard filters resource data by the selected NGINX pods before aggregation.
+The success rate excludes the duplicate `host="*"` aggregate and distinguishes all-error traffic from no traffic.
+The virtual-host alert sums classified traffic across processes on a machine before calculating the error ratio.
+The upstream alert retains the process, upstream and backend so operators can identify the affected peer.
+VTS status-class and upstream metrics remain optional for installations using the official exporter.
 
 ### Apache HTTP Server
 
