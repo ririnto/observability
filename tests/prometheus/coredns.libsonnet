@@ -1,5 +1,43 @@
 local fixture = import 'fixture.libsonnet';
 local ruleCase = fixture.buildRuleCase(['../../rendered/coredns-alert-rules.yaml']);
+local dashboard = import '../../rendered/coredns-dashboards/coredns.json';
+local forwardingLatency =
+  local panel = [p for p in dashboard.panels if p.title == 'Request duration 99th quantile'][0];
+  std.strReplace(panel.targets[1].expr, '${instance:regex}', '.+');
+
+ruleCase('forwarding latency groups replicas only within the same cluster and namespace',
+         local label(name, value) = name + '=' + std.escapeStringJson(value);
+         local scope = [
+           { cluster: 'west', namespace: 'dns', instance: 'dns-a:9153', rate: '100', fast: true },
+           { cluster: 'west', namespace: 'dns', instance: 'dns-b:9153', rate: '100', fast: true },
+           { cluster: 'east', namespace: 'dns', instance: 'dns-a:9153', rate: '1', fast: false },
+           { cluster: 'west', namespace: 'other', instance: 'dns-a:9153', rate: '1', fast: false },
+         ];
+         [
+           [
+             'coredns_proxy_request_duration_seconds_bucket{' + std.join(',', [
+               fixture.job('coredns'),
+               label('cluster', target.cluster),
+               label('namespace', target.namespace),
+               label('instance', target.instance),
+               'proxy_name="forward"',
+               'to="10.0.0.2:53"',
+               'rcode="NOERROR"',
+               label('le', bucket),
+             ]) + '}',
+             if bucket == '0.512' && !target.fast then '0x6' else '0+' + target.rate + 'x6',
+           ]
+           for target in scope
+           for bucket in ['0.512', '8.192', '+Inf']
+         ],
+         [],
+         [
+           fixture.query(forwardingLatency, '6m', [
+             ['{cluster="west",namespace="dns",to="10.0.0.2:53"}', 0.50688],
+             ['{cluster="east",namespace="dns",to="10.0.0.2:53"}', 8.1152],
+             ['{cluster="west",namespace="other",to="10.0.0.2:53"}', 8.1152],
+           ]),
+         ]) +
 
 ruleCase('sustained DNS latency fires for the affected zone and view', [
   ['coredns_dns_request_duration_seconds_bucket{' + fixture.job('coredns') + ',instance="dns:9153",server="dns://:53",zone="example.org.",view="internal",le="4.096"}', '0x15'],
