@@ -124,3 +124,33 @@ fixture.buildRuleCase(ruleFiles)('StatefulSet rollout evaluation is stable acros
                                      fixture.query('count by (cluster, node) (ALERTS{alertname="KubeNodeEviction",alertstate="firing"})', '15m', [[labels({ cluster: 'east', node: 'node-a' }), 1], [labels({ cluster: 'west', node: 'other' }), 1]]),
                                      fixture.query('count by (cluster, node) (ALERTS{alertname="KubeNodeEviction",alertstate="firing"})', '17m', [[labels({ cluster: 'east', node: 'node-a' }), 1], [labels({ cluster: 'east', node: 'new' }), 1], [labels({ cluster: 'west', node: 'other' }), 1]]),
                                    ])
++ fixture.buildRuleCase(ruleFiles)('pod startup latency alerts survive overlapping kubelet node identities',
+                                   local kubelet = jobs.name('kubelet');
+                                   local buckets(cluster, instance, replica, fast=false) = [
+                                     series('kubelet_pod_worker_duration_seconds_bucket',
+                                            { cluster: cluster, instance: instance, replica: replica, operation_type: 'create', le: bound },
+                                            if bound == '60' && !fast then '0x36' else '0+60x36',
+                                            job=kubelet)
+                                     for bound in ['60', '100', '+Inf']
+                                   ];
+                                   local node(cluster, instance, name, replica, values='1x36') =
+                                     series('kubelet_node_name', { cluster: cluster, instance: instance, node: name, replica: replica }, values, job=kubelet);
+                                   std.flattenArrays([buckets('east', 'stable', replica) + [node('east', 'stable', 'node-a', replica)] for replica in ['a', 'b']]) +
+                                   buckets('east', 'reused', 'a') +
+                                   buckets('west', 'reused', 'a') +
+                                   buckets('west', 'fast', 'a', fast=true) + [
+                                     node('east', 'reused', 'old', 'a', '1x19 stale'),
+                                     node('east', 'reused', 'new', 'b'),
+                                     node('west', 'reused', 'other', 'a'),
+                                     node('west', 'fast', 'fast', 'a'),
+                                   ],
+                                   [],
+                                   local firing = 'count by (cluster, instance, node) (ALERTS{alertname="KubeletPodStartUpLatencyHigh",alertstate="firing"})';
+                                   local stable = [
+                                     [labels({ cluster: 'east', instance: 'stable', node: 'node-a' }), 1],
+                                     [labels({ cluster: 'west', instance: 'reused', node: 'other' }), 1],
+                                   ];
+                                   [
+                                     fixture.query(firing, '16m', stable),
+                                     fixture.query(firing, '36m', stable + [[labels({ cluster: 'east', instance: 'reused', node: 'new' }), 1]]),
+                                   ])

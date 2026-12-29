@@ -37,6 +37,16 @@ local nodePodCapacity = '0.95 < ' + block([
   'max by (cluster, instance) (1 < kubelet_running_pods{%s})' % kubelet,
   '* on (cluster, instance) group_left(node) ' + nodeIdentity,
 ]) + '\n/ on (cluster, node) group_left()\nmax by (cluster, node) (kube_node_status_capacity{%s, resource="pods"} != 1)\n' % ksm;
+local podStartupLatency = |||
+  60
+  < histogram_quantile(0.99,
+    sum by (cluster, instance, le) (
+      topk by (cluster, instance, le, operation_type) (1,
+        rate(kubelet_pod_worker_duration_seconds_bucket{%s}[5m])
+      )
+    )
+  )
+||| % kubelet + '* on (cluster, instance) group_left(node) ' + nodeIdentity + '\n';
 local ownerIdentity(key) = 'cluster, namespace, ' + key;
 local groupedOwners(metric, key, filter='') = 'group by (%s, owner_kind, owner_name) (%s{%s%s})' % [ownerIdentity(key), metric, ksm, filter];
 // Deduplicate exporter replicas, prefer a unique controller, and keep singleton owner references from older exports.
@@ -68,6 +78,7 @@ local alertGroups = [
       (if rule.alert == 'KubeStatefulSetUpdateNotRolledOut' then { expr: rolloutStuck }
        else if rule.alert == 'KubeNodeEviction' then { expr: nodeEviction }
        else if rule.alert == 'KubeletTooManyPods' then { expr: nodePodCapacity }
+       else if rule.alert == 'KubeletPodStartUpLatencyHigh' then { expr: podStartupLatency }
        else {})
       for rule in group.rules
     ],
