@@ -16,7 +16,7 @@ local alertGroups = [
         expr: if rule.alert == 'IstioHighRequestLatencyWarning' then
           '4000 < %s / clamp_min(%s, 1)' % [pairedDuration('sum', 'count'), pairedDuration('count', 'sum')]
         else if rule.alert == 'IstioListenerConfigConflictsCritical' then |||
-          sum by (job, cluster, pod) (
+          sum by (job, cluster, namespace, pod) (
             {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", %s}
           ) > 0
         ||| % selector else if rule.alert == 'IstioHighHTTPRequestErrorsCritical' then

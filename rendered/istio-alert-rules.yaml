@@ -29,7 +29,7 @@ groups:
             {{$labels.pod}} on cluster {{$labels.cluster}} reports {{ printf "%.0f" $value }} inbound and or outbound listener conflict entries in the current push, which is above the threshold of 0.
           summary: Istio Pilot is seeing a number of inbound and or outbound listener conflicts by envoy proxies.
         expr: |-
-          0 < sum by (job, cluster, pod) (
+          0 < sum by (job, cluster, namespace, pod) (
             {__name__=~"pilot_conflict_inbound_listener|pilot_conflict_outbound_listener_tcp_over_current_tcp", pod=~"istiod.*", job="integrations/istio"}
           )
         for: 1m
