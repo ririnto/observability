@@ -1,4 +1,5 @@
 local dashboard = import '../../mixins/scrape-health.libsonnet';
+local static = import '../../rendered/static-dashboards/static-targets.json';
 local fixture = import 'fixture.libsonnet';
 local query(panelType, time, samples, job='.*', instance='.*', window='10m') =
   local expr = [p.targets[0].expr for p in dashboard.panels if p.type == panelType][0];
@@ -24,4 +25,33 @@ fixture.buildRuleCase([])('scrape status preserves target identity and shows onl
   query('table', '7m', [], job='unknown'),
   query('timeseries', '6m', [['up' + east, 1], ['up' + west, 0]], job='node-exporter', instance='shared'),
   query('timeseries', '2m', [], instance='old'),
-])
+]) +
+
+fixture.buildRuleCase([])('static NGINX traffic panels count only one copy of each request',
+                          local inputs = [
+                            { job: 'nginx', host: 'legacy-web', code: '2xx', increment: '60' },
+                            { job: 'nginx', host: 'legacy-web', code: '5xx', increment: '120' },
+                            { job: 'nginx', host: 'legacy-web', code: 'total', increment: '180' },
+                            { job: 'nginx', host: 'current-web', code: '2xx', increment: '60' },
+                            { job: 'nginx', host: '*', code: '2xx', increment: '120' },
+                            { job: 'nginx', host: '*', code: '5xx', increment: '120' },
+                            { job: 'nginx-health-traffic', host: 'health-proxy', code: '2xx', increment: '300' },
+                            { job: 'nginx-health-traffic', host: 'health-proxy', code: 'total', increment: '300' },
+                            { job: 'nginx-health-traffic', host: '*', code: '2xx', increment: '300' },
+                          ];
+                          [
+                            [
+                              'nginx_vts_server_requests_total{' + fixture.job(input.job) + ',host="' + input.host + '",code="' + input.code + '"}',
+                              '0+' + input.increment + 'x6',
+                            ]
+                            for input in inputs
+                          ],
+                          [],
+                          [
+                            fixture.query([p.targets[0].expr for p in static.panels if p.title == group.title + suffix][0], '6m', [['{}', group.rate]])
+                            for group in [
+                              { title: 'NGINX virtual-host requests', rate: 4 },
+                              { title: 'Health-check NGINX virtual-host requests', rate: 5 },
+                            ]
+                            for suffix in ['', ' now']
+                          ])
